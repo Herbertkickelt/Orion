@@ -1,6 +1,6 @@
-export type GameStateStatus = 'TITLE' | 'PLAYING' | 'COMBAT' | 'VICTORY' | 'DEFEAT';
+export type GameStateStatus = 'TITLE' | 'PLAYING' | 'COMBAT' | 'EVENT' | 'VICTORY' | 'DEFEAT';
 
-export type RaceId = 'terran' | 'mechanoid' | 'psilon' | 'klackon' | 'silicoid';
+export type RaceId = 'terran' | 'mechanoid' | 'psilon' | 'klackon' | 'silicoid' | 'draconis' | 'zeedian' | 'orionSyndicate';
 
 export interface RaceTrait {
   id: RaceId;
@@ -15,6 +15,7 @@ export interface RaceTrait {
     growth?: number;
     combat?: number;
     culture?: number;
+    trade?: number;
   };
 }
 
@@ -80,7 +81,7 @@ export interface PopUnit {
   id: string;
   species: RaceId;
   job: 'worker' | 'scientist' | 'administrator';
-  happiness: number; // 0 to 100
+  happiness: number;
 }
 
 export type PlanetType = 'terran' | 'ocean' | 'arid' | 'barren' | 'tundra' | 'volcanic' | 'gaia';
@@ -117,7 +118,7 @@ export interface StarSystem {
   megastructure?: Megastructure;
   isOrion?: boolean;
   nebula?: boolean;
-  culturalInfluence: Record<string, number>; // empireId -> percentage control
+  culturalInfluence: Record<string, number>;
 }
 
 export type HullSize = 'scout' | 'destroyer' | 'cruiser' | 'battleship' | 'dreadnought';
@@ -217,10 +218,20 @@ export interface CombatState {
   winner: string | null;
 }
 
+export interface RandomEvent {
+  id: string;
+  title: string;
+  description: string;
+  effectType: 'bonus_bc' | 'tech_boost' | 'pirate_attack' | 'comet_discovery';
+  effectValue: number;
+}
+
 export interface GameSettings {
   galaxySize: 'small' | 'medium' | 'massive';
   difficulty: 'easy' | 'normal' | 'hard';
   aiCount: number;
+  selectedAiRaces: RaceId[];
+  randomEventsEnabled: boolean;
 }
 
 export interface GameState {
@@ -231,6 +242,7 @@ export interface GameState {
   systems: StarSystem[];
   fleets: Fleet[];
   activeCombat: CombatState | null;
+  activeEvent: RandomEvent | null;
   settings: GameSettings;
   victoryType?: 'conquest' | 'tech' | 'culture';
 }

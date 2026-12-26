@@ -1,4 +1,4 @@
-import { RaceTrait, TechItem, Building, Megastructure, ShipHull, ShipComponent } from '../types/game';
+import { RaceTrait, TechItem, Building, ShipHull, ShipComponent, RandomEvent } from '../types/game';
 
 export const RACES: Record<string, RaceTrait> = {
   terran: {
@@ -45,41 +45,92 @@ export const RACES: Record<string, RaceTrait> = {
     color: '#F59E0B',
     description: 'Rock-based lifeforms unaffected by hostile planet conditions or pollution.',
     bonuses: { combat: 0.2, culture: 0.1 }
+  },
+  draconis: {
+    id: 'draconis',
+    name: 'Draconis Star Empire',
+    adjective: 'Draconian',
+    leader: 'Emperor Krixus',
+    color: '#EF4444',
+    description: 'Fierce reptilian warlords with formidable warship attack bonuses and aggressive expansionism.',
+    bonuses: { combat: 0.3, production: 0.1 }
+  },
+  zeedian: {
+    id: 'zeedian',
+    name: 'Zeedian Collective',
+    adjective: 'Zeedian',
+    leader: 'Prime Overseer Zix',
+    color: '#14B8A6',
+    description: 'Psionic telepathic masters who excel in diplomacy, intelligence gathering, and cultural influence.',
+    bonuses: { culture: 0.3, research: 0.1 }
+  },
+  orionSyndicate: {
+    id: 'orionSyndicate',
+    name: 'Orion Trade Syndicate',
+    adjective: 'Syndicate',
+    leader: 'Director Cash',
+    color: '#EAB308',
+    description: 'Master merchants and smugglers generating massive MegaCredit revenues from interstellar trade.',
+    bonuses: { trade: 0.35, production: 0.1 }
   }
 };
 
+export const RANDOM_EVENTS: RandomEvent[] = [
+  {
+    id: 'event_boom',
+    title: 'Interstellar Economic Boom',
+    description: 'A surge in merchant activity across trade lanes has injected substantial capital into your imperial treasuries.',
+    effectType: 'bonus_bc',
+    effectValue: 300
+  },
+  {
+    id: 'event_breakthrough',
+    title: 'Ancient Precursor Cache',
+    description: 'Scout probes discovered a derelict precursor research station, yielding valuable scientific breakthroughs.',
+    effectType: 'tech_boost',
+    effectValue: 200
+  },
+  {
+    id: 'event_pirates',
+    title: 'Space Pirate Raid',
+    description: 'A rogue armada of deep-space marauders launched a surprise raid on outer colonies!',
+    effectType: 'pirate_attack',
+    effectValue: 50
+  },
+  {
+    id: 'event_comet',
+    title: 'Rich Mineral Comet Sighting',
+    description: 'A comet rich in rare neutronium and heavy isotopes entered orbit around a colony system.',
+    effectType: 'comet_discovery',
+    effectValue: 150
+  }
+];
+
 export const TECHNOLOGIES: TechItem[] = [
-  // Computers
   { id: 'comp_1', name: 'Positronic Computer', category: 'computers', tier: 1, cost: 50, description: 'Advanced processing cores for targeting and guidance.', prereqs: [], unlocks: { shipComponent: 'comp_basic' } },
   { id: 'comp_2', name: 'Subspace Scanner', category: 'computers', tier: 2, cost: 120, description: 'Long-range sensors revealing enemy fleet movements.', prereqs: ['comp_1'], unlocks: { shipComponent: 'sensor_subspace' } },
   { id: 'comp_3', name: 'Quantum AI Matrix', category: 'computers', tier: 3, cost: 300, description: 'Autonomous battlefield AI calculating tactical evasion.', prereqs: ['comp_2'], unlocks: { shipComponent: 'comp_quantum' } },
 
-  // Construction
   { id: 'const_1', name: 'Automated Factories', category: 'construction', tier: 1, cost: 40, description: 'Robotic assembly lines boosting industrial output.', prereqs: [], unlocks: { building: 'factory' } },
   { id: 'const_2', name: 'Orbital Shipyard', category: 'construction', tier: 2, cost: 110, description: 'Advanced space docks accelerating starship production.', prereqs: ['const_1'], unlocks: { building: 'orbitalShipyard' } },
   { id: 'const_3', name: 'Neutronium Armor', category: 'construction', tier: 3, cost: 250, description: 'Ultra-dense molecular armor resisting heavy plasma weaponry.', prereqs: ['const_2'], unlocks: { shipComponent: 'armor_neutronium', hull: 'dreadnought' } },
 
-  // Force Fields
   { id: 'field_1', name: 'Deflector Shields', category: 'forceFields', tier: 1, cost: 60, description: 'Electromagnetic energy barrier deflecting incoming energy bolts.', prereqs: [], unlocks: { shipComponent: 'shield_deflector', building: 'planetaryShield' } },
   { id: 'field_2', name: 'Class III Shield', category: 'forceFields', tier: 2, cost: 150, description: 'Heavy multi-layered shielding absorbing massive explosive yields.', prereqs: ['field_1'], unlocks: { shipComponent: 'shield_class3' } },
   { id: 'field_3', name: 'Planetary Dissolver Shield', category: 'forceFields', tier: 3, cost: 350, description: 'Impenetrable planetary defense shield against orbital bombardment.', prereqs: ['field_2'], unlocks: { building: 'planetaryShield' } },
 
-  // Planetology
   { id: 'planet_1', name: 'Controlled Atmosphere', category: 'planetology', tier: 1, cost: 50, description: 'Atmospheric domes allowing colonization of arid worlds.', prereqs: [], unlocks: { building: 'hydroponicsFarm' } },
   { id: 'planet_2', name: 'Advanced Soil Enrichment', category: 'planetology', tier: 2, cost: 120, description: 'Genetically engineered crops multiplying food yields.', prereqs: ['planet_1'], unlocks: { building: 'culturalCenter' } },
   { id: 'planet_3', name: 'Ecological Restoration', category: 'planetology', tier: 3, cost: 280, description: 'Terraforming harsh volcanic worlds into lush garden planets.', prereqs: ['planet_2'], unlocks: {} },
 
-  // Propulsion
   { id: 'prop_1', name: 'Nuclear Engines', category: 'propulsion', tier: 1, cost: 40, description: 'Reliable sublight and warp drives for star system transit.', prereqs: [], unlocks: { shipComponent: 'engine_nuclear' } },
   { id: 'prop_2', name: 'Subspace Interdriver', category: 'propulsion', tier: 2, cost: 110, description: 'Faster warp corridors cutting inter-system travel times.', prereqs: ['prop_1'], unlocks: { shipComponent: 'engine_subspace' } },
   { id: 'prop_3', name: 'Hyper-Drive Core', category: 'propulsion', tier: 3, cost: 270, description: 'Instantaneous fold-space propulsion across the galaxy.', prereqs: ['prop_2'], unlocks: { shipComponent: 'engine_hyper' } },
 
-  // Weapons
-  { id: 'weap_1', name: 'Laser Cannon', category: 'weapons', tier: 1, cost: 45, description: 'Focused beam energy weapon standard for corvette defense.', prereqs: [], unlocks: { shipComponent: 'weapon_laser' } },
+  { id: 'weap_1', name: 'Laser Beam', category: 'weapons', tier: 1, cost: 45, description: 'Focused beam energy weapon standard for corvette defense.', prereqs: [], unlocks: { shipComponent: 'weapon_laser' } },
   { id: 'weap_2', name: 'Plasma Torpedoes', category: 'weapons', tier: 2, cost: 130, description: 'Self-guided energetic plasma warheads punching through armor.', prereqs: ['weap_1'], unlocks: { shipComponent: 'weapon_plasma' } },
   { id: 'weap_3', name: 'Death Ray Disruptor', category: 'weapons', tier: 3, cost: 320, description: 'Devastating focal disintegration beam weapon.', prereqs: ['weap_2'], unlocks: { shipComponent: 'weapon_deathray' } },
 
-  // Megastructures
   { id: 'mega_1', name: 'Megastructure Engineering', category: 'megastructures', tier: 3, cost: 500, description: 'Enables construction of Dyson Spheres and Ringworlds.', prereqs: ['const_3', 'field_3'], unlocks: { megastructure: 'dysonSphere' } }
 ];
 

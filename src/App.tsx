@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { GameState, RaceId, StarSystem, Empire, Fleet } from './types/game';
-import { RACES, TECHNOLOGIES } from './data/gameData';
+import { GameState, RaceId, StarSystem, Empire, Fleet, GameSettings } from './types/game';
+import { RACES, TECHNOLOGIES, RANDOM_EVENTS } from './data/gameData';
 import { runAITurn } from './utils/ai';
 import { soundManager } from './utils/audio';
 
@@ -12,6 +12,7 @@ import { ShipDesignerView } from './components/ShipDesignerView';
 import { FleetView } from './components/FleetView';
 import { DiplomacyView } from './components/DiplomacyView';
 import { TacticalCombatModal } from './components/TacticalCombatModal';
+import { EventModal } from './components/EventModal';
 import { NewGameModal } from './components/NewGameModal';
 import { GameOverModal } from './components/GameOverModal';
 
@@ -24,17 +25,20 @@ export default function App() {
     systems: [],
     fleets: [],
     activeCombat: null,
+    activeEvent: null,
     settings: {
       galaxySize: 'massive',
       difficulty: 'normal',
-      aiCount: 2
+      aiCount: 2,
+      selectedAiRaces: ['mechanoid', 'psilon'],
+      randomEventsEnabled: true
     }
   });
 
   const [activeTab, setActiveTab] = useState<'starmap' | 'colonies' | 'tech' | 'shipyard' | 'fleets' | 'diplomacy'>('starmap');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
-  const handleStartGame = (raceId: RaceId, galaxySize: 'small' | 'medium' | 'massive', difficulty: 'easy' | 'normal' | 'hard') => {
+  const handleStartGame = (raceId: RaceId, settings: GameSettings) => {
     const playerRace = RACES[raceId];
     const playerEmpire: Empire = {
       id: 'emp_player',
@@ -43,7 +47,7 @@ export default function App() {
       leader: playerRace.leader,
       color: playerRace.color,
       isPlayer: true,
-      bc: 800,
+      bc: settings.difficulty === 'easy' ? 1000 : settings.difficulty === 'hard' ? 500 : 750,
       researchPoints: 0,
       currentTechId: 'comp_1',
       researchedTechs: [],
@@ -53,14 +57,14 @@ export default function App() {
       status: { emp_ai1: 'peace', emp_ai2: 'peace' }
     };
 
-    const aiRaces = Object.values(RACES).filter(r => r.id !== raceId);
+    const aiRacesPool = Object.keys(RACES).filter(r => r !== raceId);
     const aiEmpires: Empire[] = [
       {
         id: 'emp_ai1',
-        name: aiRaces[0].name,
-        race: aiRaces[0].id,
-        leader: aiRaces[0].leader,
-        color: aiRaces[0].color,
+        name: RACES[aiRacesPool[0]].name,
+        race: aiRacesPool[0] as RaceId,
+        leader: RACES[aiRacesPool[0]].leader,
+        color: RACES[aiRacesPool[0]].color,
         isPlayer: false,
         bc: 800,
         researchPoints: 0,
@@ -73,10 +77,10 @@ export default function App() {
       },
       {
         id: 'emp_ai2',
-        name: aiRaces[1].name,
-        race: aiRaces[1].id,
-        leader: aiRaces[1].leader,
-        color: aiRaces[1].color,
+        name: RACES[aiRacesPool[1]].name,
+        race: aiRacesPool[1] as RaceId,
+        leader: RACES[aiRacesPool[1]].leader,
+        color: RACES[aiRacesPool[1]].color,
         isPlayer: false,
         bc: 750,
         researchPoints: 0,
@@ -89,11 +93,11 @@ export default function App() {
       }
     ];
 
-    const systemCount = galaxySize === 'small' ? 12 : galaxySize === 'medium' ? 20 : 30;
+    const systemCount = settings.galaxySize === 'small' ? 12 : settings.galaxySize === 'medium' ? 22 : 32;
     const systemNames = [
       'Sol', 'Vega', 'Altair', 'Sirius', 'Rigel', 'Orion', 'Centauri', 'Deneb', 'Antares', 'Capella',
       'Polaris', 'Canopus', 'Arcturus', 'Spica', 'Betelgeuse', 'Aldebaran', 'Procyon', 'Fomalhaut',
-      'Regulus', 'Castor', 'Pollux', 'Bellatrix', 'Alnitak', 'Saiph', 'Mirfak', 'Achernar', 'Diphda', 'Hamal'
+      'Regulus', 'Castor', 'Pollux', 'Bellatrix', 'Alnitak', 'Saiph', 'Mirfak', 'Achernar', 'Diphda', 'Hamal', 'Canopus', 'Vega'
     ];
     
     const systems: StarSystem[] = [];
@@ -115,9 +119,8 @@ export default function App() {
             maxPopulation: 14,
             mineralRichness: i === 0 ? 'rich' : 'moderate',
             pops: i === 0 ? [
-              { id: 'p1', species: raceId, job: 'worker', happiness: 85 },
-              { id: 'p2', species: raceId, job: 'scientist', happiness: 90 },
-              { id: 'p3', species: raceId, job: 'administrator', happiness: 80 }
+              { id: 'p1', species: raceId, job: 'worker' as const, happiness: 85 },
+              { id: 'p2', species: raceId, job: 'scientist' as const, happiness: 90 }
             ] : [],
             foodAlloc: 30,
             prodAlloc: 50,
@@ -154,7 +157,8 @@ export default function App() {
       systems,
       fleets: initialFleets,
       activeCombat: null,
-      settings: { galaxySize, difficulty, aiCount: 2 }
+      activeEvent: null,
+      settings
     });
   };
 
@@ -225,6 +229,16 @@ export default function App() {
         systems: updatedSystems
       });
 
+      // Random event trigger check (15% chance per turn if enabled)
+      let triggeredEvent = null;
+      if (prev.settings.randomEventsEnabled && Math.random() < 0.15) {
+        triggeredEvent = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+        if (triggeredEvent.effectType === 'bonus_bc') {
+          const playerEmp = aiResult.empires.find(e => e.isPlayer);
+          if (playerEmp) playerEmp.bc += triggeredEvent.effectValue;
+        }
+      }
+
       const playerPlanetsCount = updatedSystems.reduce((acc, sys) => acc + sys.planets.filter(p => p.owner === prev.playerEmpireId).length, 0);
       const totalPlanetsCount = updatedSystems.reduce((acc, sys) => acc + sys.planets.length, 0);
 
@@ -244,6 +258,7 @@ export default function App() {
         fleets: aiResult.fleets,
         status: newStatus,
         victoryType,
+        activeEvent: triggeredEvent,
         activeCombat: aiResult.combatTriggered ? {
           systemId: aiResult.systems[0].id,
           attackerEmpireId: prev.playerEmpireId,
@@ -295,6 +310,10 @@ export default function App() {
 
       {gameState.activeCombat && (
         <TacticalCombatModal combat={gameState.activeCombat} onResolveCombat={handleResolveCombat} />
+      )}
+
+      {gameState.activeEvent && (
+        <EventModal event={gameState.activeEvent} onDismiss={() => setGameState(prev => ({ ...prev, activeEvent: null }))} />
       )}
 
       {gameState.status === 'PLAYING' && (
