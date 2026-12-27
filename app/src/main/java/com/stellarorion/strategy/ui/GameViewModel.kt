@@ -8,6 +8,7 @@ import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.data.local.*
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.ui.theme.OrionColors
 import com.stellarorion.strategy.network.DiscoveredHost
 import com.stellarorion.strategy.network.MultiplayerSyncManager
 import com.stellarorion.strategy.network.MultiplayerUiState
@@ -71,6 +72,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         sound.soundEnabled = _appPreferences.value.soundEnabled
+        OrionColors.colorblindMode = _appPreferences.value.colorblindMode
     }
 
     private val _showTurnSummary = MutableStateFlow(false)
@@ -137,6 +139,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _soundEnabled.value = next.soundEnabled
         _hudThemeMode.value = next.hudThemeMode
         _mapOverlayMode.value = next.mapOverlayMode
+        OrionColors.colorblindMode = next.colorblindMode
     }
 
     fun clearBanner() {

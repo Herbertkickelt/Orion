@@ -45,7 +45,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 23 | **Terraforming-Stufen & Planeten-Spezialisierung** (Fabrikwelt/Forschungswelt) | MoO2, GC4 | ✅ Spezialisierung implementiert: Fabrikwelt (+25% Prod), Forschungswelt (+25% RP), Handelszentrum (+15 BC), Umschalter in der Kolonie-Ansicht; Terraforming-Stufen bereits 🔶 vorhanden |
 | 24 | **Grenzen & Outpost-Expansion**: Einfluss-Zonen, Outposts auf leeren Systemen | GC4, Stellaris | 🔶 Outposts implementiert: Kolonieschiff → Außenposten auf leeren Systemen (+2 BC, +50 Einfluss, Grenz-Overlay zeigt sie); fehlt: komplettes Einfluss-Punktesystem mit Grenz-Kriechen |
 | 25 | **Victory-Refinement**: Diplomatie-Sieg per Rat, Wissens-Sieg, Besitz-Sieg mit Anteils-% | MoO2, Stellaris | ✅ mehrere Pfade vorhanden |
-| 26 | **Replay & Statistik-Grafiken**: Pop/Forschung/Produktion-Verlauf pro Imperium | Stellaris, GC4 | ❌ fehlend |
+| 26 | **Replay & Statistik-Grafiken**: Pop/Forschung/Produktion-Verlauf pro Imperium | Stellaris, GC4 | ✅ Kern implementiert: Score-Verlaufskurven aller Imperien pro Runde (bis 240 Runden History) im Codex-Tab „Charts"; fehlt: Replay-Playback |
 | 27 | **Datgetriebene Moddbarkeit**: Rassen/Techs/Events aus JSON laden | Stellaris (Kläranlage der Genrefähigkeit) | 🔶 Engine datenbasiert, kein Mod-Ordner |
 | 28 | **Tutorial-Kampagne** (geführte 10 Runden) + Kontext-Hilfe überall | Stellaris, ES2 | ❌ fehlend |
 | 29 | **In-Game-Enzyklopädie mit Querverweisen** (Codex vertiefen: „Wer hat X?") | MoO2, Stellaris Wiki-Ersatz | 🔶 Codex vorhanden, Querverweise fehlen |
@@ -62,7 +62,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 35 | **Galaxie-Generator-Optionen**: Alter, Anomalie-Dichte, Monster an/aus, Ressourcen-Reichtum | Stellaris, ISG | ✅ Kern implementiert: Wurmlöcher an/aus, Wächter an/aus, Anomalie-Dichte OFF/NORMAL/HIGH (Umschalter) in den Kampagnen-Parametern; fehlt: Ressourcen-Reichtum-Regler, Galaxie-Alter |
 | 36 | **Kart-Overlays erweitern**: Ressourcen-, Sicherheits-, Bevölkerungs-Dichte-Ansicht | GC4 | ✅ implementiert: 7 Overlays (Standard/Sensoren/Handel/Grenzen + Neu: Ressourcen-Ringe nach Reichtum, Bevölkerungs-Heatmap, Sicherheits-Ringe grün/rot) |
 | 37 | **Audio-Tiefe**: pro-Rasse-Themes, taktische Kampf-Musik, Voice-Alerts | MoO2 (Remaster), ES2 | 🔶 Sound-Engine vorhanden, Themes dünn |
-| 38 | **Farbblind-Modus & Symbol-Unterscheidung** | moderne UX | ❌ fehlend |
+| 38 | **Farbblind-Modus & Symbol-Unterscheidung** | moderne UX | ✅ implementiert: Einstellungen → Farbblind-freundliche Signale (Okabe-Ito Himmelblau/Zinnober statt Grün/Rot, global wirksam) |
 | 39 | **Achievement-Meta mit hart zu bekommenden Trophäen** („Solo gegen 7 auf Impossible") | Stellaris, Paradox | 🔶 Achievements vorhanden |
 | 40 | **Screenshot/Fotomodus mit HUD-Frei** | Stellaris, ES2 | ❌ fehlend |
 

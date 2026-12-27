@@ -45,7 +45,9 @@ data class AppPreferences(
     val confirmEndTurn: Boolean = false,
     val animationsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
-    val uiScale: UiScale = UiScale.STANDARD
+    val uiScale: UiScale = UiScale.STANDARD,
+    /** Roadmap #38: swap red/green signal colors for colorblind-safe sky/vermillion. */
+    val colorblindMode: Boolean = false
 )
 
 /** Loads/saves [AppPreferences] as JSON in a tiny SharedPreferences store. */

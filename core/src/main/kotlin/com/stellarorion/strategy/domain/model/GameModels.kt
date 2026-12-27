@@ -774,7 +774,20 @@ data class GameState(
     /** Fraktion quest chain (roadmap #13). */
     val storyArc: StoryArcState = StoryArcState(),
     /** Antares incursion waves (roadmap #14). */
-    val antares: AntaresState = AntaresState()
+    val antares: AntaresState = AntaresState(),
+    /** Per-turn empire snapshots for the statistics charts (roadmap #26). */
+    val statsHistory: List<TurnStat> = emptyList()
+)
+
+/** One snapshot row per empire per turn (capped by the engine). */
+@Serializable
+data class TurnStat(
+    val turn: Int,
+    val empireId: String,
+    val bc: Int,
+    val pops: Int,
+    val techs: Int,
+    val score: Int
 )
 
 /** Staged quest chain: "The Antares Key". */

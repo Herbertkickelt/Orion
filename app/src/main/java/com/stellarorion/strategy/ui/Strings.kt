@@ -170,7 +170,10 @@ data class AppStrings(
     val buyLabel: String,
     val sellLabel: String,
     val trainAgent: String,
-    val commandPoints: String
+    val commandPoints: String,
+    val colorblind: String,
+    val colorblindDesc: String,
+    val statisticsTitle: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -271,7 +274,9 @@ val EnglishStrings = AppStrings(
     galacticSenate = "GALACTIC SENATE COUNCIL", treasuryMarket = "TREASURY, TAXATION & GALACTIC MARKET",
     foundOutpost = "Found Outpost (colony ship)", outpostFound = "OUTPOST", colonyFocus = "COLONY FOCUS",
     techMarket = "TECH MARKET", buyLabel = "Buy", sellLabel = "Sell",
-    trainAgent = "Train Agent (300 BC)", commandPoints = "COMMAND"
+    trainAgent = "Train Agent (300 BC)", commandPoints = "COMMAND",
+    colorblind = "Colorblind-friendly signals", colorblindDesc = "Sky blue / vermillion instead of green / red",
+    statisticsTitle = "EMPIRE STATISTICS"
 )
 
 val GermanStrings = AppStrings(
@@ -349,7 +354,9 @@ val GermanStrings = AppStrings(
     galacticSenate = "GALAKTISCHER SENATSRAT", treasuryMarket = "SCHATZAMT, STEUERN & GALAKTISCHER MARKT",
     foundOutpost = "Außenposten gründen (Kolonieschiff)", outpostFound = "AUSSENPOSTEN", colonyFocus = "KOLONIE-FOKUS",
     techMarket = "TECHNOLOGIE-MARKT", buyLabel = "Kaufen", sellLabel = "Verkaufen",
-    trainAgent = "Agent ausbilden (300 BC)", commandPoints = "KOMMANDO"
+    trainAgent = "Agent ausbilden (300 BC)", commandPoints = "KOMMANDO",
+    colorblind = "Farbblind-freundliche Signale", colorblindDesc = "Himmelblau / Zinnober statt Grün / Rot",
+    statisticsTitle = "IMPERIUMS-STATISTIK"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {

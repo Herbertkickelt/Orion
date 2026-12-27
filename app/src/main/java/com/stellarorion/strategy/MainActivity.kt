@@ -415,6 +415,7 @@ fun StellarOrionApp(vm: GameViewModel) {
             CodexDialog(
                 achievements = achievements,
                 currentTheme = hudThemeMode,
+                gameState = gameState,
                 onSetTheme = { vm.setHudTheme(it) },
                 onDismiss = { showCodex = false }
             )

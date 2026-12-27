@@ -923,6 +923,7 @@ fun SaveLoadDialog(
 fun CodexDialog(
     achievements: List<AchievementEntity>,
     currentTheme: HudThemeMode,
+    gameState: GameState,
     onSetTheme: (HudThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -963,7 +964,7 @@ fun CodexDialog(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Races (28)", "Hulls (8)", "Tech", "Trophies").forEachIndexed { idx, title ->
+                    listOf("Races (28)", "Hulls (8)", "Tech", "Trophies", "Charts").forEachIndexed { idx, title ->
                         OutlinedButton(
                             onClick = { tab = idx },
                             modifier = Modifier.weight(1f).heightIn(min = 42.dp),
@@ -977,6 +978,37 @@ fun CodexDialog(
 
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (tab) {
+                        4 -> {
+                            val str = LocalAppStrings.current
+                            item { Text(str.statisticsTitle, style = MaterialTheme.typography.titleMedium, color = accent) }
+                            item {
+                                val empireRows = gameState.statsHistory.groupBy { it.empireId }
+                                val maxTurn = (empireRows.values.maxOfOrNull { it.maxOfOrNull { s -> s.turn } ?: 1 } ?: 1).coerceAtLeast(2)
+                                val maxScore = (empireRows.values.maxOfOrNull { it.maxOfOrNull { s -> s.score } ?: 1 } ?: 1).coerceAtLeast(1)
+                                Surface(color = OrionColors.SpaceBlack, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().height(190.dp)) {
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val w = size.width
+                                        val h = size.height
+                                        // grid
+                                        for (g in 1..3) drawLine(OrionColors.BorderSubtle.copy(alpha = 0.4f), Offset(0f, h * g / 4), Offset(w, h * g / 4), 1f)
+                                        empireRows.forEach { (empId, rows) ->
+                                            val emp = gameState.empires.firstOrNull { it.id == empId }
+                                            val color = if (empId == "emp_player_1" || emp?.isPlayer == true) accent else Color(emp?.colorHex ?: 0xFF94A3B8)
+                                            val sorted = rows.sortedBy { it.turn }
+                                            var prev: Offset? = null
+                                            sorted.forEach { s ->
+                                                val px = (s.turn.toFloat() / maxTurn) * w
+                                                val py = h - (s.score.toFloat() / maxScore) * (h - 12f) - 6f
+                                                val pt = Offset(px, py)
+                                                prev?.let { drawLine(color, it, pt, strokeWidth = 2.5f) }
+                                                prev = pt
+                                            }
+                                        }
+                                    }
+                                }
+                                Text("Score per turn — empire colors", style = MaterialTheme.typography.labelSmall, color = OrionColors.TextSecondary)
+                            }
+                        }
                         0 -> items(RaceId.entries.filter { it != RaceId.CUSTOM }) { rId ->
                             val r = GameData.RACES.getValue(rId)
                             Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(8.dp)) {

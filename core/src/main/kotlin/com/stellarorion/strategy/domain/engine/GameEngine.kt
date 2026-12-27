@@ -1362,6 +1362,23 @@ object GameEngine {
             }
         }
 
+        // 8. Statistics history (roadmap #26): one snapshot per empire, capped at 240 turns.
+        val statsHistory = buildList {
+            addAll(state.statsHistory)
+            empires.forEach { emp ->
+                add(
+                    TurnStat(
+                        turn = nextTurn,
+                        empireId = emp.id,
+                        bc = emp.bc,
+                        pops = systems.sumOf { s -> s.planets.filter { it.owner == emp.id }.sumOf { it.pops.size } },
+                        techs = emp.researchedTechs.size,
+                        score = emp.empireScore
+                    )
+                )
+            }
+        }.let { if (it.size > 240 * max(1, empires.size)) it.takeLast(240 * empires.size) else it }
+
         val nextState = state.copy(
             turn = nextTurn,
             playerEmpireId = firstPlayerId,
@@ -1379,6 +1396,7 @@ object GameEngine {
             crisis = crisis,
             storyArc = storyArc,
             antares = antares,
+            statsHistory = statsHistory,
             lastTurnSummary = summary.ifEmpty { listOf("Turn $nextTurn processed smoothly.") }
         )
         return TurnResult(nextState, logs)
