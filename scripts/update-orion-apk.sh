@@ -71,5 +71,17 @@ fi
 
 # --- Installation: Android ersetzt die alte Version automatisch ---------------------
 echo "==> Starte Android-Installer (auf dem Geraet 'Installieren' bestaetigen)..."
-termux-open "$APK_PATH"
+termux-open --content-type application/vnd.android.package-archive "$APK_PATH"
+
+# Fallback: Kopie in den gemeinsamen Download-Ordner (installierbar per Dateimanager)
+if [ -d "$HOME/storage/downloads" ]; then
+    cp "$APK_PATH" "$HOME/storage/downloads/orion-latest.apk"
+    echo "    Manuelle Alternative: Downloads/orion-latest.apk im Dateimanager antippen."
+fi
+
+echo "==> WICHTIG: Oeffnet sich KEIN Installer, fehlt Termux die Berechtigung"
+echo "    'Unbekannte Apps installieren':"
+echo "    Einstellungen -> Apps -> Termux -> Unbekannte Apps installieren -> erlauben,"
+echo "    danach dieses Script erneut ausfuehren."
+echo "==> Nach der Installation pruefen:  pm list packages com.stellarorion"
 echo "==> FERTIG."
