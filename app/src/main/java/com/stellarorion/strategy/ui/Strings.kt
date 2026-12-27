@@ -165,7 +165,10 @@ data class AppStrings(
     val treasuryMarket: String,
     val foundOutpost: String,
     val outpostFound: String,
-    val colonyFocus: String
+    val colonyFocus: String,
+    val techMarket: String,
+    val buyLabel: String,
+    val sellLabel: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -264,7 +267,8 @@ val EnglishStrings = AppStrings(
     shipSystems = "AVAILABLE SHIP SYSTEMS & SPECIAL MODULES",
     savedBlueprints = "SAVED IMPERIAL BLUEPRINTS", activeArmadas = "ACTIVE IMPERIAL ARMADAS",
     galacticSenate = "GALACTIC SENATE COUNCIL", treasuryMarket = "TREASURY, TAXATION & GALACTIC MARKET",
-    foundOutpost = "Found Outpost (colony ship)", outpostFound = "OUTPOST", colonyFocus = "COLONY FOCUS"
+    foundOutpost = "Found Outpost (colony ship)", outpostFound = "OUTPOST", colonyFocus = "COLONY FOCUS",
+    techMarket = "TECH MARKET", buyLabel = "Buy", sellLabel = "Sell"
 )
 
 val GermanStrings = AppStrings(
@@ -340,7 +344,8 @@ val GermanStrings = AppStrings(
     shipSystems = "VERFÜGBARE SCHIFFSSYSTEME & SPEZIALMODULE",
     savedBlueprints = "GESPEICHERTE IMPERIALE BLAUPAUSEN", activeArmadas = "AKTIVE IMPERIALE ARMADAS",
     galacticSenate = "GALAKTISCHER SENATSRAT", treasuryMarket = "SCHATZAMT, STEUERN & GALAKTISCHER MARKT",
-    foundOutpost = "Außenposten gründen (Kolonieschiff)", outpostFound = "AUSSENPOSTEN", colonyFocus = "KOLONIE-FOKUS"
+    foundOutpost = "Außenposten gründen (Kolonieschiff)", outpostFound = "AUSSENPOSTEN", colonyFocus = "KOLONIE-FOKUS",
+    techMarket = "TECHNOLOGIE-MARKT", buyLabel = "Kaufen", sellLabel = "Verkaufen"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {

@@ -64,6 +64,60 @@ object GameEngine {
         return max(1, ceil(distance * 7.5f * driveMult).toInt())
     }
 
+    // ==================== TECH TRADING (roadmap #6/8) ====================
+
+    /** Price a seller asks for a tech: tech cost scaled by relations and seller doctrine. */
+    fun techTradePrice(techCost: Int, relation: Int, seller: Empire): Int {
+        val relFactor = 1.0 - (relation.coerceIn(0, 100) - 50) / 250.0
+        val personalityMult = when (seller.personality) {
+            AiPersonality.SCIENTIST -> 1.25
+            AiPersonality.AGGRESSOR -> 1.40
+            AiPersonality.TRADER -> 0.90
+            else -> 1.0
+        }
+        return max(50, (techCost * 0.45 * relFactor * personalityMult).roundToInt())
+    }
+
+    private fun prereqsMet(tech: TechItem, researched: List<String>): Boolean =
+        tech.prereqs.all { researched.contains(it) }
+
+    /** Techs the buyer may purchase: seller knows them, buyer lacks them but meets the prereqs. */
+    fun techsBuyableFrom(state: GameState, buyerId: String, sellerId: String): List<Pair<TechItem, Int>> {
+        val buyer = state.empires.firstOrNull { it.id == buyerId } ?: return emptyList()
+        val seller = state.empires.firstOrNull { it.id == sellerId } ?: return emptyList()
+        val relation = buyer.relations[sellerId] ?: 50
+        return GameData.TECHNOLOGIES.mapNotNull { tech ->
+            if (!seller.researchedTechs.contains(tech.id)) return@mapNotNull null
+            if (buyer.researchedTechs.contains(tech.id)) return@mapNotNull null
+            if (!prereqsMet(tech, buyer.researchedTechs)) return@mapNotNull null
+            tech to techTradePrice(tech.cost, relation, seller)
+        }
+    }
+
+    /** AI-side variant used during the AI turn (returns tech + asking price). */
+    private fun techsSellableFromAi(ai: Empire, buyer: Empire): List<Pair<TechItem, Int>> {
+        val relation = buyer.relations[ai.id] ?: 50
+        return GameData.TECHNOLOGIES.mapNotNull { tech ->
+            if (!ai.researchedTechs.contains(tech.id)) return@mapNotNull null
+            if (buyer.researchedTechs.contains(tech.id)) return@mapNotNull null
+            if (!prereqsMet(tech, buyer.researchedTechs)) return@mapNotNull null
+            tech to techTradePrice(tech.cost, relation, ai)
+        }
+    }
+
+    /** Techs the player may sell: buyer (AI) lacks them but meets the prereqs. */
+    fun techsSellableTo(state: GameState, sellerId: String, buyerId: String): List<Pair<TechItem, Int>> {
+        val seller = state.empires.firstOrNull { it.id == sellerId } ?: return emptyList()
+        val buyer = state.empires.firstOrNull { it.id == buyerId } ?: return emptyList()
+        val relation = buyer.relations[sellerId] ?: 50
+        return GameData.TECHNOLOGIES.mapNotNull { tech ->
+            if (!seller.researchedTechs.contains(tech.id)) return@mapNotNull null
+            if (buyer.researchedTechs.contains(tech.id)) return@mapNotNull null
+            if (!prereqsMet(tech, buyer.researchedTechs)) return@mapNotNull null
+            tech to techTradePrice(tech.cost, relation, seller)
+        }
+    }
+
     /** Wormhole-linked systems are always a 1-turn hop, regardless of distance. */
     fun travelTurnsBetween(from: StarSystem?, to: StarSystem?, empire: Empire): Int {
         if (from != null && to != null && (from.wormholeTargetId == to.id || to.wormholeTargetId == from.id)) return 1
@@ -1471,6 +1525,21 @@ object GameEngine {
                         val myTrade = emp.tradeRoutes.any { it.partnerEmpireId == human.id }
                         val theirTrade = human.tradeRoutes.any { it.partnerEmpireId == emp.id }
                         val myResearch = emp.researchPactPartners.contains(human.id)
+                        // Tech sale offer: doctrine-driven, seller picks a tech the human can learn.
+                        var techOffer: DiplomaticProposal? = null
+                        if (rel >= 50) {
+                            val sellables = techsSellableFromAi(emp, human)
+                            val candidate = sellables.randomOrNull()
+                            if (candidate != null && Random.nextFloat() < 0.12f * pMult) {
+                                techOffer = DiplomaticProposal(
+                                    fromEmpireId = emp.id,
+                                    kind = TreatyKind.TECH_TRADE,
+                                    createdTurn = turnNum,
+                                    techId = candidate.first.id,
+                                    priceBc = candidate.second
+                                )
+                            }
+                        }
                         val offerKind = when {
                             stance != DiplomaticStatus.ALLIANCE && rel >= 75 && Random.nextFloat() < 0.10f * pMult -> TreatyKind.ALLIANCE
                             stance != DiplomaticStatus.NON_AGGRESSION && rel >= 55 && Random.nextFloat() < 0.15f * pMult -> TreatyKind.NON_AGGRESSION
@@ -1478,7 +1547,11 @@ object GameEngine {
                             !myResearch && rel >= 40 && Random.nextFloat() < 0.15f * pMult -> TreatyKind.RESEARCH
                             else -> null
                         }
-                        if (offerKind != null) {
+                        if (techOffer != null) {
+                            proposal = techOffer
+                            val techName = GameData.TECHNOLOGIES.firstOrNull { it.id == techOffer.techId }?.name ?: techOffer.techId
+                            logs.add("Turn $turnNum [DIPLOMACY]: ${emp.name} offers the $techName manual for ${techOffer.priceBc} BC!")
+                        } else if (offerKind != null) {
                             proposal = DiplomaticProposal(fromEmpireId = emp.id, kind = offerKind, createdTurn = turnNum)
                             logs.add("Turn $turnNum [DIPLOMACY]: ${emp.name} proposes a ${offerKind.title}!")
                         }

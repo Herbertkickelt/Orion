@@ -503,6 +503,8 @@ fun DiplomacyScreen(
     onSignTradeTreaty: (String) -> Unit,
     onProposeResearchPact: (String) -> Unit,
     onBreakTreaty: (String) -> Unit,
+    onBuyTech: (String, String) -> Unit,
+    onSellTech: (String, String) -> Unit,
     onExecuteEspionage: (String, EspionageMission) -> Unit,
     onVoteSenate: (Boolean) -> Unit,
     onTradeMarket: (String, Boolean) -> Unit,
@@ -823,6 +825,44 @@ fun DiplomacyScreen(
                                 Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.IndigoAccent)
                                 Spacer(Modifier.width(4.dp))
                                 Text("${mission.title} (${mission.costEp} EP)", fontSize = 10.sp)
+                            }
+                        }
+                    }
+
+                    // Tech Market (roadmap #6/8): buy what they know, sell what they lack.
+                    if (status != DiplomaticStatus.WAR) {
+                        val buyables = com.stellarorion.strategy.domain.engine.GameEngine.techsBuyableFrom(gameState, player.id, rival.id)
+                        val sellables = com.stellarorion.strategy.domain.engine.GameEngine.techsSellableTo(gameState, player.id, rival.id)
+                        if (buyables.isNotEmpty() || sellables.isNotEmpty()) {
+                            Text(str.techMarket, style = MaterialTheme.typography.labelSmall, color = OrionColors.AmberGold)
+                            if (buyables.isNotEmpty()) {
+                                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    buyables.forEach { (tech, price) ->
+                                        OutlinedButton(
+                                            onClick = { onBuyTech(rival.id, tech.id) },
+                                            enabled = player.bc >= price,
+                                            modifier = Modifier.heightIn(min = 38.dp),
+                                            border = BorderStroke(1.dp, OrionColors.EmeraldSuccess),
+                                            contentPadding = PaddingValues(horizontal = 8.dp)
+                                        ) {
+                                            Text("${str.buyLabel}: ${tech.name} ($price)", fontSize = 10.sp, color = OrionColors.EmeraldSuccess, maxLines = 1)
+                                        }
+                                    }
+                                }
+                            }
+                            if (sellables.isNotEmpty()) {
+                                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    sellables.forEach { (tech, price) ->
+                                        OutlinedButton(
+                                            onClick = { onSellTech(rival.id, tech.id) },
+                                            modifier = Modifier.heightIn(min = 38.dp),
+                                            border = BorderStroke(1.dp, OrionColors.AmberGold),
+                                            contentPadding = PaddingValues(horizontal = 8.dp)
+                                        ) {
+                                            Text("${str.sellLabel}: ${tech.name} (+$price)", fontSize = 10.sp, color = OrionColors.AmberGold, maxLines = 1)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

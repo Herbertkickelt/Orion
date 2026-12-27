@@ -466,7 +466,8 @@ enum class TreatyKind(val title: String) {
     TRADE("Trade Pact"),
     RESEARCH("Research Pact"),
     NON_AGGRESSION("Non-Aggression Pact"),
-    ALLIANCE("Alliance")
+    ALLIANCE("Alliance"),
+    TECH_TRADE("Technology Sale")
 }
 
 /** An offer from an AI empire awaiting the commander's answer. */
@@ -474,7 +475,10 @@ enum class TreatyKind(val title: String) {
 data class DiplomaticProposal(
     val fromEmpireId: String,
     val kind: TreatyKind,
-    val createdTurn: Int
+    val createdTurn: Int,
+    /** For TECH_TRADE offers: the tech on sale and the asking price in BC. */
+    val techId: String? = null,
+    val priceBc: Int = 0
 )
 
 @Serializable

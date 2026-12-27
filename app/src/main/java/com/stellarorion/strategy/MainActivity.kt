@@ -290,6 +290,10 @@ fun StellarOrionApp(vm: GameViewModel) {
                                 TreatyKind.RESEARCH -> "+8% research output per pact for both empires."
                                 TreatyKind.NON_AGGRESSION -> "Neither empire may declare war while the pact holds."
                                 TreatyKind.ALLIANCE -> "Deep cooperation; allied empires can win a diplomatic victory together."
+                                TreatyKind.TECH_TRADE -> {
+                                    val t = com.stellarorion.strategy.data.GameData.TECHNOLOGIES.firstOrNull { it.id == prop.techId }
+                                    "\"${t?.name ?: prop.techId}\" manual for ${prop.priceBc} BC. You have ${gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }?.bc ?: 0} BC."
+                                }
                             }
                     )
                 },
@@ -498,6 +502,8 @@ private fun ActiveTabViewport(
             onSignTradeTreaty = { vm.signTradeTreaty(it) },
             onProposeResearchPact = { vm.proposeResearchPact(it) },
             onBreakTreaty = { vm.breakTreaty(it) },
+            onBuyTech = { rid, tid -> vm.buyTechFrom(rid, tid) },
+            onSellTech = { rid, tid -> vm.sellTechTo(rid, tid) },
             onExecuteEspionage = { id, m -> vm.executeEspionageMission(id, m) },
             onVoteSenate = { vm.voteSenate(it) },
             onTradeMarket = { res, buy -> vm.tradeMarketResource(res, buy) },

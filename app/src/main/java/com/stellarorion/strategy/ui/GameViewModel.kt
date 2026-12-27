@@ -853,6 +853,88 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _statusBanner.value = "Research pact with ${empireName(targetEmpireId)}: +8% RP."
     }
 
+    /** Roadmap #6/8: buy a researched tech from a rival empire. */
+    fun buyTechFrom(rivalId: String, techId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val rival = state.empires.firstOrNull { it.id == rivalId } ?: return
+        val options = GameEngine.techsBuyableFrom(state, player.id, rivalId)
+        val entry = options.firstOrNull { it.first.id == techId } ?: return
+        val (tech, price) = entry
+        if (player.status[rivalId] == DiplomaticStatus.WAR) {
+            _statusBanner.value = "No tech sales during war with ${empireName(rivalId)}."
+            return
+        }
+        if (player.bc < price) {
+            _statusBanner.value = "Not enough BC: ${tech.name} costs $price (have ${player.bc})."
+            return
+        }
+        _gameState.value = state.copy(
+            empires = state.empires.map { emp ->
+                when (emp.id) {
+                    player.id -> emp.copy(
+                        bc = emp.bc - price,
+                        researchedTechs = (emp.researchedTechs + techId).distinct(),
+                        relations = emp.relations + (rivalId to ((emp.relations[rivalId] ?: 50) + 6).coerceIn(0, 100))
+                    )
+                    rivalId -> emp.copy(
+                        bc = emp.bc + price,
+                        relations = emp.relations + (player.id to ((emp.relations[player.id] ?: 50) + 6).coerceIn(0, 100))
+                    )
+                    else -> emp
+                }
+            }
+        )
+        syncMpState()
+        logMessage("Purchased ${tech.name} from ${empireName(rivalId)} for $price BC.")
+        _statusBanner.value = "${tech.name} acquired from ${empireName(rivalId)} for $price BC."
+    }
+
+    /** Roadmap #6/8: sell one of our techs to a rival for BC (their doctrine decides). */
+    fun sellTechTo(rivalId: String, techId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val rival = state.empires.firstOrNull { it.id == rivalId } ?: return
+        val options = GameEngine.techsSellableTo(state, player.id, rivalId)
+        val entry = options.firstOrNull { it.first.id == techId } ?: return
+        val (tech, price) = entry
+        if (player.status[rivalId] == DiplomaticStatus.WAR) {
+            _statusBanner.value = "No tech sales during war with ${empireName(rivalId)}."
+            return
+        }
+        val minRelation = if (rival.personality == com.stellarorion.strategy.domain.model.AiPersonality.AGGRESSOR) 50 else 20
+        val relation = rival.relations[player.id] ?: 50
+        if (rival.bc < price) {
+            _statusBanner.value = "${empireName(rivalId)} cannot afford $price BC right now."
+            return
+        }
+        if (relation < minRelation) {
+            _statusBanner.value = "${empireName(rivalId)} refuses to buy tech at relation $relation (needs $minRelation)."
+            return
+        }
+        _gameState.value = state.copy(
+            empires = state.empires.map { emp ->
+                when (emp.id) {
+                    player.id -> emp.copy(
+                        bc = emp.bc + price,
+                        relations = emp.relations + (rivalId to ((emp.relations[rivalId] ?: 50) + 4).coerceIn(0, 100))
+                    )
+                    rivalId -> emp.copy(
+                        bc = emp.bc - price,
+                        researchedTechs = (emp.researchedTechs + techId).distinct(),
+                        relations = emp.relations + (player.id to ((emp.relations[player.id] ?: 50) + 4).coerceIn(0, 100))
+                    )
+                    else -> emp
+                }
+            }
+        )
+        syncMpState()
+        logMessage("Sold ${tech.name} to ${empireName(rivalId)} for $price BC.")
+        _statusBanner.value = "${tech.name} sold to ${empireName(rivalId)} for $price BC."
+    }
+
     /** Betrayal: tear up every treaty with the target. Reputation tanks across the galaxy. */
     fun breakTreaty(targetEmpireId: String) {
         sound.playClick()
@@ -903,8 +985,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 TreatyKind.RESEARCH -> proposeResearchPact(proposal.fromEmpireId)
                 TreatyKind.NON_AGGRESSION -> signNonAggressionPact(proposal.fromEmpireId)
                 TreatyKind.ALLIANCE -> formAlliance(proposal.fromEmpireId)
+                TreatyKind.TECH_TRADE -> {
+                    val techId = proposal.techId
+                    if (techId != null) {
+                        val player = _gameState.value.empires.firstOrNull { it.id == _gameState.value.playerEmpireId }
+                        if (player != null && player.bc >= proposal.priceBc) {
+                            buyTechFrom(proposal.fromEmpireId, techId)
+                        } else {
+                            _statusBanner.value = "Cannot afford the ${proposal.priceBc} BC asking price - deal cancelled."
+                            logMessage("Tech deal with ${empireName(proposal.fromEmpireId)} cancelled (insufficient BC).")
+                        }
+                    }
+                }
             }
-            logMessage("Accepted ${proposal.kind.title} proposal from ${empireName(proposal.fromEmpireId)}.")
+            if (proposal.kind != TreatyKind.TECH_TRADE) {
+                logMessage("Accepted ${proposal.kind.title} proposal from ${empireName(proposal.fromEmpireId)}.")
+            }
         } else {
             val player = _gameState.value.empires.firstOrNull { it.id == _gameState.value.playerEmpireId }
             val rel = player?.relations?.get(proposal.fromEmpireId) ?: 50
