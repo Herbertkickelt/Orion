@@ -14,6 +14,9 @@ import { DiplomacyView } from './components/DiplomacyView';
 import { TacticalCombatModal } from './components/TacticalCombatModal';
 import { InvasionModal } from './components/InvasionModal';
 import { EventModal } from './components/EventModal';
+import { CodexModal } from './components/CodexModal';
+import { LogArchiveModal } from './components/LogArchiveModal';
+import { SaveLoadModal } from './components/SaveLoadModal';
 import { NewGameModal } from './components/NewGameModal';
 import { GameOverModal } from './components/GameOverModal';
 
@@ -40,6 +43,13 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<'starmap' | 'colonies' | 'tech' | 'shipyard' | 'fleets' | 'diplomacy'>('starmap');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [isCodexOpen, setIsCodexOpen] = useState<boolean>(false);
+  const [isLogOpen, setIsLogOpen] = useState<boolean>(false);
+  const [isSaveLoadOpen, setIsSaveLoadOpen] = useState<boolean>(false);
+  const [historyLogs, setHistoryLogs] = useState<string[]>([
+    'Campaign initialized. Sector exploration underway.'
+  ]);
+  const [theme, setTheme] = useState<string>('cyan');
 
   const handleStartGame = (raceId: RaceId, settings: GameSettings) => {
     const playerRace = RACES[raceId];
@@ -50,7 +60,7 @@ export default function App() {
       leader: playerRace.leader,
       color: playerRace.color,
       isPlayer: true,
-      bc: settings.difficulty === 'easy' ? 1200 : settings.difficulty === 'hard' ? 600 : 900,
+      bc: settings.difficulty === 'easy' ? 1400 : settings.difficulty === 'hard' ? 700 : 1000,
       researchPoints: 0,
       currentTechId: 'comp_1',
       researchedTechs: [],
@@ -70,7 +80,7 @@ export default function App() {
         leader: RACES[aiRacesPool[0]].leader,
         color: RACES[aiRacesPool[0]].color,
         isPlayer: false,
-        bc: 900,
+        bc: 1000,
         researchPoints: 0,
         currentTechId: null,
         researchedTechs: [],
@@ -87,7 +97,7 @@ export default function App() {
         leader: RACES[aiRacesPool[1]].leader,
         color: RACES[aiRacesPool[1]].color,
         isPlayer: false,
-        bc: 850,
+        bc: 950,
         researchPoints: 0,
         currentTechId: null,
         researchedTechs: [],
@@ -168,6 +178,7 @@ export default function App() {
       senateResolution: null,
       settings
     });
+    setHistoryLogs([`Turn 1: ${playerEmpire.name} launched campaign into Sector Alpha.`]);
   };
 
   const handleNextTurn = () => {
@@ -178,7 +189,7 @@ export default function App() {
         if (emp.isPlayer && emp.currentTechId) {
           const tech = TECHNOLOGIES.find(t => t.id === emp.currentTechId);
           if (tech) {
-            const curProg = (emp.techProgress[tech.id] || 0) + 40;
+            const curProg = (emp.techProgress[tech.id] || 0) + 45;
             const updatedProg = { ...emp.techProgress, [tech.id]: curProg };
             if (curProg >= tech.cost) {
               return {
@@ -194,7 +205,6 @@ export default function App() {
         return emp;
       });
 
-      // Trade route income
       updatedEmpires.forEach(emp => {
         const tradeIncome = emp.tradeRoutes.reduce((acc, tr) => acc + tr.value, 0);
         emp.bc += tradeIncome;
@@ -244,13 +254,20 @@ export default function App() {
       });
 
       let triggeredEvent = null;
-      if (prev.settings.randomEventsEnabled && Math.random() < 0.15) {
+      if (prev.settings.randomEventsEnabled && Math.random() < 0.18) {
         triggeredEvent = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
         if (triggeredEvent.effectType === 'bonus_bc') {
           const playerEmp = aiResult.empires.find(e => e.isPlayer);
           if (playerEmp) playerEmp.bc += triggeredEvent.effectValue;
         }
       }
+
+      const nextTurnNum = prev.turn + 1;
+      setHistoryLogs(h => [
+        `Turn ${nextTurnNum}: Economic cycle complete. Fleet movements active.`,
+        ...(triggeredEvent ? [`[EVENT] ${triggeredEvent.title}: ${triggeredEvent.description}`] : []),
+        ...h
+      ]);
 
       const playerPlanetsCount = updatedSystems.reduce((acc, sys) => acc + sys.planets.filter(p => p.owner === prev.playerEmpireId).length, 0);
       const totalPlanetsCount = updatedSystems.reduce((acc, sys) => acc + sys.planets.length, 0);
@@ -265,7 +282,7 @@ export default function App() {
 
       return {
         ...prev,
-        turn: prev.turn + 1,
+        turn: nextTurnNum,
         empires: aiResult.empires,
         systems: aiResult.systems,
         fleets: aiResult.fleets,
@@ -312,8 +329,8 @@ export default function App() {
         planetId,
         attackerEmpireId: prev.playerEmpireId,
         defenderEmpireId: enemyEmpireId,
-        attackerTroops: 12,
-        defenderTroops: 10,
+        attackerTroops: 14,
+        defenderTroops: 12,
         log: ['Troop transports deployed.'],
         isFinished: false,
         success: false
@@ -350,6 +367,7 @@ export default function App() {
           }
           return sys;
         });
+        setHistoryLogs(h => [`Turn ${prev.turn}: Successfully conquered enemy colony via ground invasion!`, ...h]);
         return { ...prev, systems: newSystems, activeInvasion: null };
       }
       return { ...prev, activeInvasion: null };
@@ -378,6 +396,25 @@ export default function App() {
         <EventModal event={gameState.activeEvent} onDismiss={() => setGameState(prev => ({ ...prev, activeEvent: null }))} />
       )}
 
+      {isCodexOpen && (
+        <CodexModal onClose={() => setIsCodexOpen(false)} />
+      )}
+
+      {isLogOpen && (
+        <LogArchiveModal logs={historyLogs} onClose={() => setIsLogOpen(false)} />
+      )}
+
+      {isSaveLoadOpen && (
+        <SaveLoadModal
+          gameState={gameState}
+          onLoadGame={loaded => {
+            setGameState(loaded);
+            setIsSaveLoadOpen(false);
+          }}
+          onClose={() => setIsSaveLoadOpen(false)}
+        />
+      )}
+
       {gameState.status === 'PLAYING' && (
         <>
           <Navbar
@@ -387,6 +424,11 @@ export default function App() {
             onNextTurn={handleNextTurn}
             soundEnabled={soundEnabled}
             setSoundEnabled={setSoundEnabled}
+            onOpenCodex={() => setIsCodexOpen(true)}
+            onOpenLog={() => setIsLogOpen(true)}
+            onOpenSaveLoad={() => setIsSaveLoadOpen(true)}
+            theme={theme}
+            setTheme={setTheme}
           />
 
           <main className="flex-1 overflow-hidden">
