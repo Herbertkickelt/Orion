@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
-import { GameState, RaceId, StarSystem, Empire, Fleet, GameSettings } from './types/game';
-import { RACES, TECHNOLOGIES, RANDOM_EVENTS } from './data/gameData';
+import { GameState, RaceId, StarSystem, Empire, Fleet, GameSettings, CombatState, TacticalUnit, BuildingType, RandomEvent, PlanetType } from './types/game';
+import { RACES, TECHNOLOGIES, BUILDINGS, SHIP_HULLS, RANDOM_EVENTS } from './data/gameData';
 import { runAITurn } from './utils/ai';
 import { soundManager } from './utils/audio';
+import {
+  advanceFleet,
+  addShipToSystemFleet,
+  computeResearchPerTurn,
+  computeBuildSpeed,
+  isWarship
+} from './utils/rules';
 
 import { Navbar } from './components/Navbar';
 import { Starmap } from './components/Starmap';
@@ -19,6 +26,147 @@ import { LogArchiveModal } from './components/LogArchiveModal';
 import { SaveLoadModal } from './components/SaveLoadModal';
 import { NewGameModal } from './components/NewGameModal';
 import { GameOverModal } from './components/GameOverModal';
+
+// Max population by planet type; harsher worlds support fewer pops.
+const MAX_POP_BY_TYPE: Record<PlanetType, number> = {
+  terran: 14,
+  ocean: 12,
+  arid: 10,
+  barren: 8,
+  tundra: 9,
+  volcanic: 8,
+  gaia: 18
+};
+
+const SYSTEM_NAMES = [
+  'Sol', 'Vega', 'Altair', 'Sirius', 'Rigel', 'Orion', 'Centauri', 'Deneb', 'Antares', 'Capella',
+  'Polaris', 'Canopus', 'Arcturus', 'Spica', 'Betelgeuse', 'Aldebaran', 'Procyon', 'Fomalhaut',
+  'Regulus', 'Castor', 'Pollux', 'Bellatrix', 'Alnitak', 'Saiph', 'Mirfak', 'Achernar',
+  'Diphda', 'Hamal', 'Rastaban', 'Eltanin', 'Sadr', 'Alpheratz', 'Nunki', 'Shaula', 'Girtab', 'Enif'
+];
+
+const PLANET_TYPES = ['terran', 'ocean', 'arid', 'barren', 'tundra', 'volcanic', 'gaia'] as const;
+
+function buildCombatState(state: GameState, systemId: string, attackerId: string, defenderId: string): CombatState {
+  const atkEmp = state.empires.find(e => e.id === attackerId);
+  const defEmp = state.empires.find(e => e.id === defenderId);
+  const atkCombatBonus = RACES[atkEmp?.race ?? '']?.bonuses?.combat ?? 0;
+  const defCombatBonus = RACES[defEmp?.race ?? '']?.bonuses?.combat ?? 0;
+  const atkFleet = state.fleets.find(f => f.empireId === attackerId && f.originSystemId === systemId && !f.targetSystemId)
+    || state.fleets.find(f => f.empireId === attackerId);
+  const defFleet = state.fleets.find(f => f.empireId === defenderId && f.originSystemId === systemId && !f.targetSystemId);
+  const sys = state.systems.find(s => s.id === systemId);
+  const starbase = sys?.starbase;
+
+  const units: TacticalUnit[] = [];
+  const atkShips = (atkFleet?.ships || []).filter(s => isWarship(s.designId)).slice(0, 4);
+  atkShips.forEach((fs, idx) => {
+    const design = atkEmp?.customDesigns.find(d => d.id === fs.designId);
+    const hullDef = SHIP_HULLS[fs.designId];
+    const hp = design?.hp ?? hullDef?.hp ?? 50;
+    const attack = Math.round((design?.attack ?? (hullDef ? hullDef.defaultSlots * 6 : 30)) * (1 + atkCombatBonus));
+    const defense = Math.round((design?.defense ?? (hullDef ? hullDef.defaultSlots * 4 : 20)) * (1 + atkCombatBonus));
+    units.push({
+      id: `atk_${idx + 1}`,
+      designId: fs.designId,
+      name: `${design?.name ?? hullDef?.name ?? fs.designId} (${fs.count}x)`,
+      empireId: attackerId,
+      x: 2,
+      y: 2 + idx,
+      hp,
+      maxHp: hp,
+      attack,
+      defense,
+      range: 3,
+      hasActed: false
+    });
+  });
+
+  const defShips = (defFleet?.ships || []).filter(s => isWarship(s.designId)).slice(0, 4);
+  if (defShips.length > 0) {
+    defShips.forEach((fs, idx) => {
+      const design = defEmp?.customDesigns.find(d => d.id === fs.designId);
+      const hullDef = SHIP_HULLS[fs.designId];
+      const hp = design?.hp ?? hullDef?.hp ?? 50;
+      const attack = Math.round((design?.attack ?? (hullDef ? hullDef.defaultSlots * 6 : 30)) * (1 + defCombatBonus));
+      const defense = Math.round((design?.defense ?? (hullDef ? hullDef.defaultSlots * 4 : 20)) * (1 + defCombatBonus));
+      units.push({
+        id: `def_${idx + 1}`,
+        designId: fs.designId,
+        name: `${design?.name ?? hullDef?.name ?? fs.designId} (${fs.count}x)`,
+        empireId: defenderId,
+        x: 8,
+        y: 2 + idx,
+        hp,
+        maxHp: hp,
+        attack,
+        defense,
+        range: 3,
+        hasActed: false
+      });
+    });
+  } else {
+    // Planetary defenses: starbase batteries or a default garrison.
+    const sbAttack = starbase ? starbase.weaponPower : 40;
+    const sbDefense = starbase ? Math.floor(starbase.shieldStrength / 4) : 30;
+    const batteryCount = starbase ? Math.min(4, starbase.level + 1) : 2;
+    for (let i = 0; i < batteryCount; i++) {
+      units.push({
+        id: `def_${i + 1}`,
+        designId: 'orbital_battery',
+        name: starbase ? `${starbase.name} Battery ${i + 1}` : `Orbital Battery ${i + 1}`,
+        empireId: defenderId,
+        x: 8,
+        y: 2 + i,
+        hp: 120,
+        maxHp: 120,
+        attack: sbAttack,
+        defense: sbDefense,
+        range: 4,
+        hasActed: false
+      });
+    }
+  }
+
+  return {
+    systemId,
+    attackerEmpireId: attackerId,
+    defenderEmpireId: defenderId,
+    units,
+    log: [`Tactical battle commenced at ${sys?.name ?? systemId}.`],
+    turn: 1,
+    isFinished: false,
+    winner: null
+  };
+}
+
+function applyEventEffect(empires: Empire[], event: RandomEvent): Empire[] {
+  return empires.map(emp => {
+    if (!emp.isPlayer) return emp;
+    switch (event.effectType) {
+      case 'bonus_bc':
+        return { ...emp, bc: emp.bc + event.effectValue };
+      case 'pirate_attack':
+        return { ...emp, bc: Math.max(0, emp.bc - event.effectValue) };
+      case 'comet_discovery':
+        return { ...emp, bc: emp.bc + event.effectValue };
+      case 'tech_boost': {
+        let techId = emp.currentTechId;
+        if (!techId) {
+          const available = TECHNOLOGIES.filter(t =>
+            !emp.researchedTechs.includes(t.id) && t.prereqs.every(p => emp.researchedTechs.includes(p))
+          );
+          techId = available[0]?.id ?? null;
+        }
+        if (!techId) return { ...emp, bc: emp.bc + Math.floor(event.effectValue / 2) };
+        const techProgress = { ...emp.techProgress, [techId]: (emp.techProgress[techId] || 0) + event.effectValue };
+        return { ...emp, currentTechId: techId, techProgress };
+      }
+      default:
+        return emp;
+    }
+  });
+}
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>({
@@ -53,6 +201,9 @@ export default function App() {
 
   const handleStartGame = (raceId: RaceId, settings: GameSettings) => {
     const playerRace = RACES[raceId];
+    const aiCount = Math.max(1, Math.min(4, settings.aiCount));
+    const startBc = settings.difficulty === 'easy' ? 1400 : settings.difficulty === 'hard' ? 700 : 1000;
+
     const playerEmpire: Empire = {
       id: 'emp_player',
       name: playerRace.name,
@@ -60,42 +211,27 @@ export default function App() {
       leader: playerRace.leader,
       color: playerRace.color,
       isPlayer: true,
-      bc: settings.difficulty === 'easy' ? 1400 : settings.difficulty === 'hard' ? 700 : 1000,
+      bc: startBc,
       researchPoints: 0,
       currentTechId: 'comp_1',
       researchedTechs: [],
       techProgress: {},
       customDesigns: [],
-      relations: { emp_ai1: 50, emp_ai2: 30 },
-      status: { emp_ai1: 'peace', emp_ai2: 'peace' },
+      relations: {},
+      status: {},
       tradeRoutes: []
     };
 
     const aiRacesPool = Object.keys(RACES).filter(r => r !== raceId);
-    const aiEmpires: Empire[] = [
-      {
-        id: 'emp_ai1',
-        name: RACES[aiRacesPool[0]].name,
-        race: aiRacesPool[0] as RaceId,
-        leader: RACES[aiRacesPool[0]].leader,
-        color: RACES[aiRacesPool[0]].color,
-        isPlayer: false,
-        bc: 1000,
-        researchPoints: 0,
-        currentTechId: null,
-        researchedTechs: [],
-        techProgress: {},
-        customDesigns: [],
-        relations: { emp_player: 50, emp_ai2: 0 },
-        status: { emp_player: 'peace', emp_ai2: 'peace' },
-        tradeRoutes: []
-      },
-      {
-        id: 'emp_ai2',
-        name: RACES[aiRacesPool[1]].name,
-        race: aiRacesPool[1] as RaceId,
-        leader: RACES[aiRacesPool[1]].leader,
-        color: RACES[aiRacesPool[1]].color,
+    const aiEmpires: Empire[] = Array.from({ length: aiCount }, (_, i) => {
+      const aiRace = RACES[aiRacesPool[i]];
+      const aiId = `emp_ai${i + 1}`;
+      return {
+        id: aiId,
+        name: aiRace.name,
+        race: aiRacesPool[i] as RaceId,
+        leader: aiRace.leader,
+        color: aiRace.color,
         isPlayer: false,
         bc: 950,
         researchPoints: 0,
@@ -103,36 +239,46 @@ export default function App() {
         researchedTechs: [],
         techProgress: {},
         customDesigns: [],
-        relations: { emp_player: 30, emp_ai1: 0 },
-        status: { emp_player: 'peace', emp_ai1: 'peace' },
+        relations: {},
+        status: {},
         tradeRoutes: []
-      }
-    ];
+      };
+    });
+
+    const rawEmpires = [playerEmpire, ...aiEmpires];
+    const allEmpires = rawEmpires.map(emp => {
+      const relations: Record<string, number> = {};
+      const status: Record<string, 'peace' | 'war' | 'alliance' | 'non-aggression'> = {};
+      rawEmpires.forEach(other => {
+        if (other.id === emp.id) return;
+        relations[other.id] = 50;
+        status[other.id] = 'peace';
+      });
+      return { ...emp, relations, status };
+    });
 
     const systemCount = settings.galaxySize === 'small' ? 12 : settings.galaxySize === 'medium' ? 22 : 32;
-    const systemNames = [
-      'Sol', 'Vega', 'Altair', 'Sirius', 'Rigel', 'Orion', 'Centauri', 'Deneb', 'Antares', 'Capella',
-      'Polaris', 'Canopus', 'Arcturus', 'Spica', 'Betelgeuse', 'Aldebaran', 'Procyon', 'Fomalhaut',
-      'Regulus', 'Castor', 'Pollux', 'Bellatrix', 'Alnitak', 'Saiph', 'Mirfak', 'Achernar', 'Diphda', 'Hamal', 'Canopus', 'Vega'
-    ];
-    
+
     const systems: StarSystem[] = [];
     for (let i = 0; i < systemCount; i++) {
+      const name = SYSTEM_NAMES[i] || `System ${i + 1}`;
+      const planetType: PlanetType = i === 0 ? 'terran' : PLANET_TYPES[Math.floor(Math.random() * PLANET_TYPES.length)];
+      const maxPop = i === 0 ? 14 : MAX_POP_BY_TYPE[planetType] + Math.floor(Math.random() * 3);
       systems.push({
         id: 'sys_' + i,
-        name: systemNames[i] || `System ${i + 1}`,
+        name,
         x: 10 + Math.floor(Math.random() * 80),
         y: 10 + Math.floor(Math.random() * 80),
-        isOrion: systemNames[i] === 'Orion',
+        isOrion: name === 'Orion',
         nebula: i % 4 === 0,
         culturalInfluence: { [playerEmpire.id]: i === 0 ? 100 : 0 },
         planets: [
           {
             id: `planet_${i}_1`,
             systemId: 'sys_' + i,
-            name: `${systemNames[i] || `Sys ${i + 1}`} Prime`,
-            type: i === 0 ? 'terran' : 'ocean',
-            maxPopulation: 14,
+            name: `${name} Prime`,
+            type: planetType,
+            maxPopulation: maxPop,
             mineralRichness: i === 0 ? 'rich' : 'moderate',
             pops: i === 0 ? [
               { id: 'p1', species: raceId, job: 'worker' as const, happiness: 85 },
@@ -141,35 +287,45 @@ export default function App() {
             foodAlloc: 30,
             prodAlloc: 50,
             researchAlloc: 20,
-            owner: i === 0 ? playerEmpire.id : i === 1 ? 'emp_ai1' : i === 2 ? 'emp_ai2' : null,
+            owner: i === 0 ? playerEmpire.id : (i <= aiCount ? `emp_ai${i}` : null),
             cultureScore: i === 0 ? 50 : 10,
-            buildings: i === 0 ? ['factory', 'culturalCenter'] : [],
+            buildings: i === 0 ? ['factory', 'culturalCenter'] as BuildingType[] : [],
             currentBuild: null
           }
         ]
       });
     }
 
+    const startFleet = (empireId: string, systemIdx: number, ships: { designId: string; count: number }[]): Fleet => ({
+      id: `fleet_${empireId}_1`,
+      empireId,
+      x: systems[systemIdx].x,
+      y: systems[systemIdx].y,
+      originSystemId: systems[systemIdx].id,
+      targetSystemId: null,
+      progress: 100,
+      totalTurns: 1,
+      currentTurn: 1,
+      ships
+    });
+
     const initialFleets: Fleet[] = [
-      {
-        id: 'fleet_player_1',
-        empireId: playerEmpire.id,
-        x: systems[0].x,
-        y: systems[0].y,
-        originSystemId: systems[0].id,
-        targetSystemId: null,
-        progress: 100,
-        totalTurns: 1,
-        currentTurn: 1,
-        ships: [{ designId: 'destroyer', count: 4 }]
-      }
+      startFleet(playerEmpire.id, 0, [
+        { designId: 'destroyer', count: 3 },
+        { designId: 'scout', count: 1 },
+        { designId: 'colonyShip', count: 1 }
+      ]),
+      ...aiEmpires.map((emp, i) => startFleet(emp.id, i + 1, [
+        { designId: 'destroyer', count: 2 },
+        { designId: 'colonyShip', count: 1 }
+      ]))
     ];
 
     setGameState({
       status: 'PLAYING',
       turn: 1,
       playerEmpireId: 'emp_player',
-      empires: [playerEmpire, ...aiEmpires],
+      empires: allEmpires,
       systems,
       fleets: initialFleets,
       activeCombat: null,
@@ -183,123 +339,147 @@ export default function App() {
 
   const handleNextTurn = () => {
     soundManager.playTurnEnd();
+    const state = gameState;
+    const player = state.empires.find(e => e.id === state.playerEmpireId) || state.empires[0];
+    const race = RACES[player.race];
+    const raceProd = race?.bonuses?.production ?? 0;
+    const nextTurnNum = state.turn + 1;
+    const turnLogs: string[] = [];
 
-    setGameState(prev => {
-      const updatedEmpires = prev.empires.map(emp => {
-        if (emp.isPlayer && emp.currentTechId) {
-          const tech = TECHNOLOGIES.find(t => t.id === emp.currentTechId);
-          if (tech) {
-            const curProg = (emp.techProgress[tech.id] || 0) + 45;
-            const updatedProg = { ...emp.techProgress, [tech.id]: curProg };
-            if (curProg >= tech.cost) {
-              return {
-                ...emp,
-                researchedTechs: [...emp.researchedTechs, tech.id],
-                currentTechId: null,
-                techProgress: updatedProg
-              };
-            }
-            return { ...emp, techProgress: updatedProg };
-          }
+    // 1. Player colony economy: income, upkeep, pop growth, construction.
+    let bcDelta = 0;
+    const completedShips: { systemId: string; designId: string }[] = [];
+    const systems = state.systems.map(sys => ({
+      ...sys,
+      planets: sys.planets.map(planet => {
+        if (planet.owner !== player.id) return planet;
+
+        const popCount = planet.pops.length;
+        bcDelta += popCount * 5;
+        bcDelta -= planet.buildings.reduce((acc, b) => acc + (BUILDINGS[b]?.maintenance ?? 0), 0);
+
+        let pops = planet.pops;
+        const growthChance = 0.12 + planet.foodAlloc / 500 + (race?.bonuses?.growth ?? 0);
+        if (popCount < planet.maxPopulation && Math.random() < growthChance) {
+          pops = [...pops, { id: 'p_' + Math.random().toString(36).slice(2, 9), species: player.race, job: 'worker' as const, happiness: 85 }];
         }
-        return emp;
-      });
 
-      updatedEmpires.forEach(emp => {
-        const tradeIncome = emp.tradeRoutes.reduce((acc, tr) => acc + tr.value, 0);
-        emp.bc += tradeIncome;
-      });
+        if (!planet.currentBuild) return { ...planet, pops };
 
-      const updatedSystems = prev.systems.map(sys => ({
-        ...sys,
-        planets: sys.planets.map(planet => {
-          if (planet.owner === prev.playerEmpireId) {
-            const popCount = planet.pops.length;
-            const treasuryGain = popCount * 5;
-            
-            const playerEmp = updatedEmpires.find(e => e.id === prev.playerEmpireId);
-            if (playerEmp) playerEmp.bc += treasuryGain;
-
-            if (planet.currentBuild) {
-              const newProgress = planet.currentBuild.progress + Math.max(3, popCount * 6);
-              if (newProgress >= planet.currentBuild.cost) {
-                if (planet.currentBuild.type === 'building') {
-                  return {
-                    ...planet,
-                    buildings: [...planet.buildings, planet.currentBuild.itemId as any],
-                    currentBuild: null
-                  };
-                } else {
-                  return {
-                    ...planet,
-                    currentBuild: null
-                  };
-                }
-              }
-              return {
-                ...planet,
-                currentBuild: { ...planet.currentBuild, progress: newProgress }
-              };
-            }
-            return planet;
-          }
-          return planet;
-        })
-      }));
-
-      const aiResult = runAITurn({
-        ...prev,
-        empires: updatedEmpires,
-        systems: updatedSystems
-      });
-
-      let triggeredEvent = null;
-      if (prev.settings.randomEventsEnabled && Math.random() < 0.18) {
-        triggeredEvent = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
-        if (triggeredEvent.effectType === 'bonus_bc') {
-          const playerEmp = aiResult.empires.find(e => e.isPlayer);
-          if (playerEmp) playerEmp.bc += triggeredEvent.effectValue;
+        const speed = computeBuildSpeed(popCount, planet.prodAlloc, raceProd);
+        const progress = planet.currentBuild.progress + speed;
+        if (progress < planet.currentBuild.cost) {
+          return { ...planet, pops, currentBuild: { ...planet.currentBuild, progress } };
         }
+        if (planet.currentBuild.type === 'building') {
+          const buildings = [...planet.buildings, planet.currentBuild.itemId as BuildingType];
+          turnLogs.push(`Turn ${nextTurnNum}: ${sys.name} completed ${BUILDINGS[planet.currentBuild.itemId]?.name ?? planet.currentBuild.itemId}.`);
+          return { ...planet, pops, buildings, currentBuild: null };
+        }
+        completedShips.push({ systemId: sys.id, designId: planet.currentBuild.itemId });
+        turnLogs.push(`Turn ${nextTurnNum}: ${sys.name} commissioned a new ${SHIP_HULLS[planet.currentBuild.itemId]?.name ?? planet.currentBuild.itemId}.`);
+        return { ...planet, pops, currentBuild: null };
+      })
+    }));
+
+    // 2. Treasury and research for the player.
+    let empires = state.empires.map(e => {
+      if (e.id !== player.id) return e;
+      const nextEmp = { ...e, bc: e.bc + bcDelta };
+      if (!nextEmp.currentTechId) return nextEmp;
+      const tech = TECHNOLOGIES.find(t => t.id === nextEmp.currentTechId);
+      if (!tech) return nextEmp;
+      const rp = computeResearchPerTurn(nextEmp, systems);
+      const cur = (nextEmp.techProgress[tech.id] || 0) + rp;
+      const techProgress = { ...nextEmp.techProgress, [tech.id]: cur };
+      if (cur >= tech.cost) {
+        turnLogs.push(`Turn ${nextTurnNum}: Research complete - ${tech.name}!`);
+        return { ...nextEmp, researchedTechs: [...nextEmp.researchedTechs, tech.id], currentTechId: null, techProgress };
       }
+      return { ...nextEmp, techProgress };
+    });
 
-      const nextTurnNum = prev.turn + 1;
-      setHistoryLogs(h => [
-        `Turn ${nextTurnNum}: Economic cycle complete. Fleet movements active.`,
-        ...(triggeredEvent ? [`[EVENT] ${triggeredEvent.title}: ${triggeredEvent.description}`] : []),
-        ...h
-      ]);
+    // 3. Trade income for every empire.
+    empires = empires.map(e => ({
+      ...e,
+      bc: e.bc + e.tradeRoutes.reduce((acc, tr) => acc + tr.value, 0)
+    }));
 
-      const playerPlanetsCount = updatedSystems.reduce((acc, sys) => acc + sys.planets.filter(p => p.owner === prev.playerEmpireId).length, 0);
-      const totalPlanetsCount = updatedSystems.reduce((acc, sys) => acc + sys.planets.length, 0);
+    // 4. Commission completed ships into fleets stationed at their system.
+    let fleets = state.fleets;
+    completedShips.forEach(({ systemId, designId }) => {
+      const sys = systems.find(s => s.id === systemId);
+      if (sys) fleets = addShipToSystemFleet(fleets, player.id, sys, designId);
+    });
 
-      let newStatus = prev.status;
-      let victoryType = prev.victoryType;
-
-      if (playerPlanetsCount >= Math.ceil(totalPlanetsCount * 0.7)) {
-        newStatus = 'VICTORY';
-        victoryType = 'conquest';
+    // 5. Player fleet movement (fleets in transit advance one turn).
+    fleets = fleets.map(f => {
+      if (f.empireId !== player.id || !f.targetSystemId) return f;
+      const target = systems.find(s => s.id === f.targetSystemId);
+      const next = advanceFleet(f, systems);
+      if (next.targetSystemId === null && target) {
+        turnLogs.push(`Turn ${nextTurnNum}: Fleet arrived at ${target.name}.`);
       }
+      return next;
+    });
 
-      return {
-        ...prev,
-        turn: nextTurnNum,
-        empires: aiResult.empires,
-        systems: aiResult.systems,
-        fleets: aiResult.fleets,
-        status: newStatus,
-        victoryType,
-        activeEvent: triggeredEvent,
-        activeCombat: aiResult.combatTriggered ? {
-          systemId: aiResult.systems[0].id,
-          attackerEmpireId: prev.playerEmpireId,
-          defenderEmpireId: 'emp_ai1',
-          units: [],
-          log: ['Tactical engagement triggered!'],
-          turn: 1,
-          isFinished: false,
-          winner: null
-        } : null
-      };
+    // 6. AI turn.
+    const aiResult = runAITurn({ ...state, empires, systems, fleets });
+    turnLogs.push(...aiResult.logs);
+
+    // 7. Random events (all effect types implemented).
+    let triggeredEvent: RandomEvent | null = null;
+    if (state.settings.randomEventsEnabled && Math.random() < 0.18) {
+      triggeredEvent = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+      aiResult.empires = applyEventEffect(aiResult.empires, triggeredEvent);
+      turnLogs.push(`[EVENT] ${triggeredEvent.title}: ${triggeredEvent.description}`);
+    }
+
+    // 8. Victory and defeat checks.
+    const playerPlanetsCount = aiResult.systems.reduce(
+      (acc, sys) => acc + sys.planets.filter(p => p.owner === player.id).length, 0
+    );
+    const totalPlanetsCount = aiResult.systems.reduce((acc, sys) => acc + sys.planets.length, 0);
+
+    let newStatus = state.status;
+    let victoryType = state.victoryType;
+    if (playerPlanetsCount >= Math.ceil(totalPlanetsCount * 0.7)) {
+      newStatus = 'VICTORY';
+      victoryType = 'conquest';
+    } else if (playerPlanetsCount === 0) {
+      newStatus = 'DEFEAT';
+    }
+
+    // 9. AI-initiated combat uses the actual enemy empire and real fleet units.
+    const activeCombat = aiResult.combatTriggered && aiResult.combatSystemId && aiResult.combatEnemyEmpireId
+      ? buildCombatState(
+          { ...state, empires: aiResult.empires, systems: aiResult.systems, fleets: aiResult.fleets },
+          aiResult.combatSystemId,
+          player.id,
+          aiResult.combatEnemyEmpireId
+        )
+      : null;
+    if (activeCombat) {
+      turnLogs.push(`Turn ${nextTurnNum}: Hostile fleet engagement at ${activeCombat.systemId}!`);
+    }
+
+    setHistoryLogs(h => [
+      `Turn ${nextTurnNum}: Economic cycle complete. Fleet movements active.`,
+      ...turnLogs,
+      ...h
+    ]);
+
+    setGameState({
+      ...state,
+      turn: nextTurnNum,
+      empires: aiResult.empires,
+      systems: aiResult.systems,
+      fleets: aiResult.fleets,
+      status: newStatus,
+      victoryType,
+      activeEvent: triggeredEvent,
+      activeCombat,
+      activeInvasion: null
     });
   };
 
@@ -307,21 +487,22 @@ export default function App() {
     soundManager.playClick();
     setGameState(prev => ({
       ...prev,
-      activeCombat: {
-        systemId,
-        attackerEmpireId: prev.playerEmpireId,
-        defenderEmpireId: enemyEmpireId,
-        units: [],
-        log: ['Tactical battle commenced.'],
-        turn: 1,
-        isFinished: false,
-        winner: null
-      }
+      activeCombat: buildCombatState(prev, systemId, prev.playerEmpireId, enemyEmpireId)
     }));
   };
 
   const handleTriggerInvasion = (systemId: string, planetId: string, enemyEmpireId: string) => {
     soundManager.playClick();
+    const state = gameState;
+    // Invasion requires troop transports in orbit of the target system.
+    const transportFleet = state.fleets.find(
+      f => f.empireId === state.playerEmpireId && f.originSystemId === systemId && !f.targetSystemId &&
+        f.ships.some(s => s.designId === 'transportShip' && s.count > 0)
+    );
+    if (!transportFleet) return;
+    const planet = state.systems.find(s => s.id === systemId)?.planets.find(p => p.id === planetId);
+    const transports = transportFleet.ships.find(s => s.designId === 'transportShip')?.count ?? 0;
+    const defenderTroops = 8 + (planet?.pops.length ?? 2) * 2;
     setGameState(prev => ({
       ...prev,
       activeInvasion: {
@@ -329,9 +510,9 @@ export default function App() {
         planetId,
         attackerEmpireId: prev.playerEmpireId,
         defenderEmpireId: enemyEmpireId,
-        attackerTroops: 14,
-        defenderTroops: 12,
-        log: ['Troop transports deployed.'],
+        attackerTroops: transports * 8,
+        defenderTroops,
+        log: [`Troop transports deployed: ${transports} transport(s), ${transports * 8} divisions.`],
         isFinished: false,
         success: false
       }
@@ -340,38 +521,63 @@ export default function App() {
 
   const handleResolveCombat = (winner: string) => {
     soundManager.playClick();
-    setGameState(prev => ({
-      ...prev,
-      activeCombat: null
-    }));
+    const state = gameState;
+    const combat = state.activeCombat;
+    if (!combat) {
+      setGameState(prev => ({ ...prev, activeCombat: null }));
+      return;
+    }
+    const loserId = winner === combat.attackerEmpireId ? combat.defenderEmpireId : combat.attackerEmpireId;
+    const sysName = state.systems.find(s => s.id === combat.systemId)?.name ?? combat.systemId;
+    // The losing side loses the fleet it had stationed at the battle system.
+    const fleets = state.fleets.filter(
+      f => !(f.empireId === loserId && f.originSystemId === combat.systemId && !f.targetSystemId)
+    );
+    setHistoryLogs(h => [
+      `Turn ${state.turn}: ${state.empires.find(e => e.id === winner)?.name ?? winner} won the battle of ${sysName}.`,
+      ...h
+    ]);
+    setGameState({ ...state, fleets, activeCombat: null });
   };
 
   const handleResolveInvasion = (success: boolean) => {
     soundManager.playClick();
-    setGameState(prev => {
-      const inv = prev.activeInvasion;
-      if (!inv) return { ...prev, activeInvasion: null };
-
-      if (success) {
-        const newSystems = prev.systems.map(sys => {
-          if (sys.id === inv.systemId) {
+    const state = gameState;
+    const inv = state.activeInvasion;
+    if (!inv) {
+      setGameState(prev => ({ ...prev, activeInvasion: null }));
+      return;
+    }
+    if (success) {
+      const player = state.empires.find(e => e.id === state.playerEmpireId) || state.empires[0];
+      const sysName = state.systems.find(s => s.id === inv.systemId)?.name ?? inv.systemId;
+      const systems = state.systems.map(sys => {
+        if (sys.id !== inv.systemId) return sys;
+        return {
+          ...sys,
+          planets: sys.planets.map(p => {
+            if (p.id !== inv.planetId) return p;
             return {
-              ...sys,
-              planets: sys.planets.map(p => {
-                if (p.id === inv.planetId) {
-                  return { ...p, owner: prev.playerEmpireId };
-                }
-                return p;
-              })
+              ...p,
+              owner: state.playerEmpireId,
+              pops: [
+                { id: 'p_' + Math.random().toString(36).slice(2, 9), species: player.race, job: 'worker' as const, happiness: 75 },
+                { id: 'p_' + Math.random().toString(36).slice(2, 9), species: player.race, job: 'worker' as const, happiness: 75 }
+              ],
+              currentBuild: null
             };
-          }
-          return sys;
-        });
-        setHistoryLogs(h => [`Turn ${prev.turn}: Successfully conquered enemy colony via ground invasion!`, ...h]);
-        return { ...prev, systems: newSystems, activeInvasion: null };
-      }
-      return { ...prev, activeInvasion: null };
-    });
+          })
+        };
+      });
+      setHistoryLogs(h => [
+        `Turn ${state.turn}: Successfully conquered a colony in the ${sysName} system via ground invasion!`,
+        ...h
+      ]);
+      setGameState({ ...state, systems, activeInvasion: null });
+      return;
+    }
+    setHistoryLogs(h => [`Turn ${state.turn}: Ground invasion repelled in the ${inv.systemId} system.`, ...h]);
+    setGameState({ ...state, activeInvasion: null });
   };
 
   return (

@@ -2,6 +2,7 @@ import React from 'react';
 import { GameState, TechCategory } from '../types/game';
 import { TECHNOLOGIES } from '../data/gameData';
 import { soundManager } from '../utils/audio';
+import { computeResearchPerTurn } from '../utils/rules';
 import { Cpu, CheckCircle, Lock, Play } from 'lucide-react';
 
 interface TechTreeViewProps {
@@ -18,7 +19,8 @@ export const TechTreeView: React.FC<TechTreeViewProps> = ({ gameState, setGameSt
     { id: 'forceFields', name: 'Force Fields & Shields', description: 'Deflector energy barriers and planetary shield generators' },
     { id: 'planetology', name: 'Planetology & Life', description: 'Controlled atmosphere domes and soil enrichment' },
     { id: 'propulsion', name: 'Propulsion & Warp', description: 'Nuclear engines, subspace interdrivers, hyper-drives' },
-    { id: 'weapons', name: 'Weapons & Artillery', description: 'Laser cannons, plasma torpedoes, death ray disruptors' }
+    { id: 'weapons', name: 'Weapons & Artillery', description: 'Laser cannons, plasma torpedoes, death ray disruptors' },
+    { id: 'megastructures', name: 'Megastructures', description: 'Galactic-scale engineering: Dyson spheres and ringworlds' }
   ];
 
   const handleSelectResearch = (techId: string) => {
@@ -48,7 +50,7 @@ export const TechTreeView: React.FC<TechTreeViewProps> = ({ gameState, setGameSt
           <div className="text-right bg-slate-950 px-5 py-3 rounded-xl border border-slate-800">
             <div className="text-xs text-slate-400">Research Points / Turn</div>
             <div className="text-xl font-bold text-blue-400 tabular-nums">
-              +{playerEmpire.researchedTechs.length * 25 + 50} RP
+              +{computeResearchPerTurn(playerEmpire, gameState.systems)} RP
             </div>
           </div>
         </div>

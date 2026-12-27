@@ -970,6 +970,10 @@ object GameEngine {
             }
 
             var bcDelta = 0
+            // The AI keeps a colony ship in stock so it can keep expanding
+            // (colonization consumes the ship).
+            val hasColonyShip = fleets.any { f -> f.empireId == emp.id && f.ships.any { it.designId == "colony_ship" && it.count > 0 } }
+            var colonyShipQueued = systems.any { s -> s.planets.any { p -> p.owner == emp.id && p.currentBuild?.itemId == "colony_ship" } }
             systems = systems.map { sys ->
                 val newPlanets = sys.planets.map { planet ->
                     if (planet.owner != emp.id) return@map planet
@@ -989,6 +993,12 @@ object GameEngine {
                             planet.copy(
                                 pops = newPops,
                                 currentBuild = BuildQueueItem(BuildItemType.BUILDING, unbuilt.name, 0, GameData.BUILDINGS.getValue(unbuilt).cost)
+                            )
+                        } else if (!hasColonyShip && !colonyShipQueued) {
+                            colonyShipQueued = true
+                            planet.copy(
+                                pops = newPops,
+                                currentBuild = BuildQueueItem(BuildItemType.SHIP, "colony_ship", 0, GameData.SHIP_HULLS.getValue(HullSize.COLONY_SHIP).cost)
                             )
                         } else {
                             planet.copy(
@@ -1017,8 +1027,8 @@ object GameEngine {
                 sys.copy(planets = newPlanets)
             }.toMutableList()
 
-            fleets = fleets.map { fleet ->
-                if (fleet.empireId != emp.id) return@map fleet
+            fleets = fleets.mapNotNull { fleet ->
+                if (fleet.empireId != emp.id) return@mapNotNull fleet
                 if (fleet.targetSystemId == null) {
                     val unclaimedSys = systems.firstOrNull { s -> s.id != fleet.originSystemId && s.planets.any { it.owner == null } }
                     val atWar = emp.status[primaryPlayerId] == DiplomaticStatus.WAR
@@ -1037,7 +1047,8 @@ object GameEngine {
                         val targetSys = systems.firstOrNull { it.id == fleet.targetSystemId }
                         if (targetSys != null) {
                             val uncol = targetSys.planets.firstOrNull { it.owner == null }
-                            if (uncol != null && emp.id != "emp_crisis") {
+                            val colonyShip = fleet.ships.firstOrNull { it.designId == "colony_ship" && it.count > 0 }
+                            if (uncol != null && colonyShip != null && emp.id != "emp_crisis") {
                                 systems = systems.map { s ->
                                     if (s.id == targetSys.id) {
                                         s.copy(planets = s.planets.map { p ->
@@ -1049,7 +1060,22 @@ object GameEngine {
                                 }.toMutableList()
                                 logs.add("Turn $turnNum: ${emp.name} colonized ${uncol.name}.")
                             }
-                            fleet.copy(x = targetSys.x, y = targetSys.y, originSystemId = targetSys.id, targetSystemId = null, progress = 100, currentTurn = 0)
+                            val remainingShips = fleet.ships.mapNotNull { s ->
+                                if (uncol != null && colonyShip != null && s.designId == "colony_ship") {
+                                    val next = s.count - 1
+                                    if (next > 0) s.copy(count = next) else null
+                                } else s
+                            }
+                            if (remainingShips.isEmpty()) null
+                            else fleet.copy(
+                                ships = remainingShips,
+                                x = targetSys.x,
+                                y = targetSys.y,
+                                originSystemId = targetSys.id,
+                                targetSystemId = null,
+                                progress = 100,
+                                currentTurn = 0
+                            )
                         } else fleet
                     } else {
                         fleet.copy(currentTurn = nextTurnCnt, progress = (nextTurnCnt * 100) / max(1, fleet.totalTurns))

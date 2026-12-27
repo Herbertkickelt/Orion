@@ -72,7 +72,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({ onStartGame }) => {
         </div>
 
         {/* Advanced Game Settings */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest">Galaxy Scale</label>
             <div className="grid grid-cols-3 gap-2">
@@ -117,6 +117,23 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({ onStartGame }) => {
             >
               {randomEventsEnabled ? 'Events Enabled (Active)' : 'Events Disabled'}
             </button>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest">AI Opponents</label>
+            <div className="grid grid-cols-4 gap-2">
+              {[1, 2, 3, 4].map(n => (
+                <button
+                  key={n}
+                  onClick={() => { soundManager.playClick(); setAiCount(n); }}
+                  className={`py-2 text-xs font-semibold rounded-xl border transition-all ${
+                    aiCount === n ? 'bg-cyan-600 text-white border-cyan-500 shadow-md' : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

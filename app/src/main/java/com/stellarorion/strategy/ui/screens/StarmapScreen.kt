@@ -689,14 +689,22 @@ private fun SystemInspectorContent(
                     val pOwner = planet.owner
                     when {
                         pOwner == null -> {
+                            val colonyShipInOrbit = gameState.fleets.any { f ->
+                                f.empireId == gameState.playerEmpireId && f.originSystemId == system.id && f.targetSystemId == null &&
+                                    f.ships.any { it.designId == "colony_ship" && it.count > 0 }
+                            }
                             Button(
                                 onClick = { onColonizePlanet(system.id, planet.id) },
+                                enabled = colonyShipInOrbit,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OrionColors.EmeraldSuccess, contentColor = Color(0xFF02160E))
                             ) {
                                 Icon(Icons.Default.Public, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Establish Colony", fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (colonyShipInOrbit) "Establish Colony (uses ship)" else "Colony Ship Required in Orbit",
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                         pOwner == gameState.playerEmpireId -> {

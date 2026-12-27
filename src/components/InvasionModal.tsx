@@ -22,8 +22,9 @@ export const InvasionModal: React.FC<InvasionModalProps> = ({ invasion, onResolv
     soundManager.playLaser();
     soundManager.playExplosion();
 
-    const attackLoss = Math.floor(Math.random() * 3) + 1;
-    const defendLoss = Math.floor(Math.random() * 4) + 2;
+    // Losses scale with the opposing force: bigger armies deal more damage.
+    const attackLoss = 1 + Math.floor(Math.random() * 3) + Math.floor(defenderTroops / 8);
+    const defendLoss = 1 + Math.floor(Math.random() * 3) + Math.floor(attackerTroops / 8);
 
     const newAttacker = Math.max(0, attackerTroops - attackLoss);
     const newDefender = Math.max(0, defenderTroops - defendLoss);

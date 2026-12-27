@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { GameState, HullSize, ShipDesign } from '../types/game';
-import { SHIP_HULLS, SHIP_COMPONENTS } from '../data/gameData';
+import { SHIP_HULLS, SHIP_COMPONENTS, TECHNOLOGIES } from '../data/gameData';
 import { soundManager } from '../utils/audio';
+import { componentRequiresTech, isTechAvailable } from '../utils/rules';
 import { Shield, Plus, Trash2, Rocket } from 'lucide-react';
 
 interface ShipDesignerViewProps {
@@ -14,7 +15,11 @@ export const ShipDesignerView: React.FC<ShipDesignerViewProps> = ({ gameState, s
 
   const [designName, setDesignName] = useState<string>('Vanguard Mk II');
   const [selectedHull, setSelectedHull] = useState<HullSize>('battleship');
-  const [components, setComponents] = useState<string[]>(['engine_nuclear', 'armor_neutronium', 'shield_class3', 'weapon_plasma', 'comp_quantum']);
+  // Only components the empire has actually researched start equipped.
+  const [components, setComponents] = useState<string[]>(
+    ['engine_nuclear', 'armor_titanium', 'shield_deflector', 'weapon_laser', 'comp_basic']
+      .filter(id => isTechAvailable(playerEmpire, componentRequiresTech(id)))
+  );
 
   const hullDef = SHIP_HULLS[selectedHull];
 
@@ -186,20 +191,28 @@ export const ShipDesignerView: React.FC<ShipDesignerViewProps> = ({ gameState, s
         <div className="bg-[#0B0F19] rounded-2xl border border-slate-800/80 p-6 flex flex-col shadow-2xl">
           <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4">Available Ship Components</h3>
           <div className="space-y-3 overflow-y-auto">
-            {SHIP_COMPONENTS.map(comp => (
-              <div key={comp.id} className="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between">
-                <div>
-                  <div className="font-semibold text-sm text-slate-200">{comp.name}</div>
-                  <div className="text-xs font-mono text-slate-400 capitalize">{comp.type} · Space: {comp.space} · Power: +{comp.power}</div>
+            {SHIP_COMPONENTS.map(comp => {
+              const techId = componentRequiresTech(comp.id);
+              const techOk = isTechAvailable(playerEmpire, techId);
+              return (
+                <div key={comp.id} className="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-sm text-slate-200">{comp.name}</div>
+                    <div className="text-xs font-mono text-slate-400 capitalize">{comp.type} · Space: {comp.space} · Power: +{comp.power}</div>
+                    {!techOk && (
+                      <div className="text-[11px] text-amber-500/80 mt-0.5">Requires research: {TECHNOLOGIES.find(t => t.id === techId)?.name}</div>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => handleAddComponent(comp.id)}
+                    disabled={!techOk}
+                    className="px-3 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-500 text-white rounded-lg transition-colors flex items-center gap-1 shadow-md"
+                  >
+                    <Plus className="w-3 h-3" /> Equip
+                  </button>
                 </div>
-                <button
-                  onClick={() => handleAddComponent(comp.id)}
-                  className="px-3 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors flex items-center gap-1 shadow-md"
-                >
-                  <Plus className="w-3 h-3" /> Equip
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

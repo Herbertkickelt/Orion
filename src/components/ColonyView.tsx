@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { GameState, Planet } from '../types/game';
-import { BUILDINGS, SHIP_HULLS } from '../data/gameData';
+import { BUILDINGS, SHIP_HULLS, TECHNOLOGIES } from '../data/gameData';
 import { soundManager } from '../utils/audio';
-import { Users, Wrench, Shield, Plus, CheckCircle, Sliders } from 'lucide-react';
+import { buildingRequiresTech, hullRequiresTech, isTechAvailable } from '../utils/rules';
+import { Users, Wrench, Shield, Plus, CheckCircle, Sliders, Rocket } from 'lucide-react';
 
 interface ColonyViewProps {
   gameState: GameState;
@@ -25,6 +26,11 @@ export const ColonyView: React.FC<ColonyViewProps> = ({ gameState, setGameState 
   const activeColony = colonies.find(c => c.planet.id === activePlanetId);
 
   const handleUpdateSliders = (food: number, prod: number, research: number) => {
+    // Allocation sliders always sum to 100%.
+    const total = Math.max(1, food + prod + research);
+    const normFood = Math.min(100, Math.round((food * 100) / total));
+    const normProd = Math.min(100 - normFood, Math.round((prod * 100) / total));
+    const normResearch = 100 - normFood - normProd;
     soundManager.playClick();
     setGameState(prev => {
       const newSystems = prev.systems.map(sys => {
@@ -33,7 +39,7 @@ export const ColonyView: React.FC<ColonyViewProps> = ({ gameState, setGameState 
             ...sys,
             planets: sys.planets.map(p => {
               if (p.id === activeColony?.planet.id) {
-                return { ...p, foodAlloc: food, prodAlloc: prod, researchAlloc: research };
+                return { ...p, foodAlloc: normFood, prodAlloc: normProd, researchAlloc: normResearch };
               }
               return p;
             })
@@ -78,11 +84,13 @@ export const ColonyView: React.FC<ColonyViewProps> = ({ gameState, setGameState 
     });
   };
 
-  const handleQueueShip = (hullId: string) => {
+  const handleQueueShip = (designId: string, fallbackCost?: number) => {
     if (!activeColony) return;
     soundManager.playClick();
-    const hDef = SHIP_HULLS[hullId];
-    if (!hDef) return;
+    const hDef = SHIP_HULLS[designId];
+    const custom = playerEmpire.customDesigns.find(d => d.id === designId);
+    const cost = hDef?.cost ?? custom?.cost ?? fallbackCost;
+    if (cost === undefined) return;
 
     setGameState(prev => {
       const newSystems = prev.systems.map(sys => {
@@ -95,9 +103,9 @@ export const ColonyView: React.FC<ColonyViewProps> = ({ gameState, setGameState 
                   ...p,
                   currentBuild: {
                     type: 'ship' as const,
-                    itemId: hullId,
+                    itemId: designId,
                     progress: 0,
-                    cost: hDef.cost
+                    cost
                   }
                 };
               }
@@ -163,7 +171,7 @@ export const ColonyView: React.FC<ColonyViewProps> = ({ gameState, setGameState 
               </div>
               <div className="text-right">
                 <div className="text-xs text-slate-400">Tax Revenue</div>
-                <div className="text-lg font-bold font-mono text-amber-400 tabular-nums">+{popCount * 4} BC/t</div>
+                <div className="text-lg font-bold font-mono text-amber-400 tabular-nums">+{popCount * 5} BC/t</div>
               </div>
             </div>
           </div>
@@ -244,9 +252,11 @@ export const ColonyView: React.FC<ColonyViewProps> = ({ gameState, setGameState 
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-semibold text-white capitalize">
-                    {currentPlanet.currentBuild.type === 'building' 
-                      ? BUILDINGS[currentPlanet.currentBuild.itemId]?.name 
-                      : SHIP_HULLS[currentPlanet.currentBuild.itemId]?.name}
+                    {currentPlanet.currentBuild.type === 'building'
+                      ? BUILDINGS[currentPlanet.currentBuild.itemId]?.name
+                      : SHIP_HULLS[currentPlanet.currentBuild.itemId]?.name
+                        ?? playerEmpire.customDesigns.find(d => d.id === currentPlanet.currentBuild?.itemId)?.name
+                        ?? currentPlanet.currentBuild.itemId}
                   </span>
                   <span className="text-xs font-mono text-slate-400 tabular-nums">
                     {currentPlanet.currentBuild.progress} / {currentPlanet.currentBuild.cost} RP
@@ -274,20 +284,29 @@ export const ColonyView: React.FC<ColonyViewProps> = ({ gameState, setGameState 
               <div className="space-y-3">
                 {Object.values(BUILDINGS).map(b => {
                   const isBuilt = currentPlanet.buildings.includes(b.id);
+                  const techId = buildingRequiresTech(b.id);
+                  const techOk = isTechAvailable(playerEmpire, techId);
+                  const isBuilding = currentPlanet.currentBuild?.type === 'building' && currentPlanet.currentBuild.itemId === b.id;
                   return (
                     <div key={b.id} className="bg-slate-950/50 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between">
                       <div>
                         <div className="font-semibold text-sm text-slate-200">{b.name}</div>
                         <div className="text-xs text-slate-400">Cost: {b.cost} Prod · {b.description}</div>
+                        {!techOk && (
+                          <div className="text-[11px] text-amber-500/80 mt-0.5">Requires research: {TECHNOLOGIES.find(t => t.id === techId)?.name}</div>
+                        )}
                       </div>
                       {isBuilt ? (
                         <span className="flex items-center gap-1 text-xs text-emerald-400 font-medium px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
                           <CheckCircle className="w-3.5 h-3.5" /> Built
                         </span>
+                      ) : isBuilding ? (
+                        <span className="text-xs text-cyan-400 font-medium px-2.5 py-1 bg-cyan-500/10 border border-cyan-500/30 rounded-lg">Building…</span>
                       ) : (
                         <button
                           onClick={() => handleQueueBuilding(b.id)}
-                          className="px-3 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors flex items-center gap-1 shadow-md"
+                          disabled={!techOk}
+                          className="px-3 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-500 text-white rounded-lg transition-colors flex items-center gap-1 shadow-md"
                         >
                           <Plus className="w-3 h-3" /> Build
                         </button>
@@ -304,14 +323,39 @@ export const ColonyView: React.FC<ColonyViewProps> = ({ gameState, setGameState 
                 Shipyard Construction
               </h3>
               <div className="space-y-3">
-                {Object.values(SHIP_HULLS).map(ship => (
-                  <div key={ship.id} className="bg-slate-950/50 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between">
+                {Object.values(SHIP_HULLS).map(ship => {
+                  const techId = hullRequiresTech(ship.id);
+                  const techOk = isTechAvailable(playerEmpire, techId);
+                  return (
+                    <div key={ship.id} className="bg-slate-950/50 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between">
+                      <div>
+                        <div className="font-semibold text-sm text-slate-200">{ship.name}</div>
+                        <div className="text-xs font-mono text-slate-400">Cost: {ship.cost} · HP: {ship.hp} · Space: {ship.space}</div>
+                        {!techOk && (
+                          <div className="text-[11px] text-amber-500/80 mt-0.5">Requires research: {TECHNOLOGIES.find(t => t.id === techId)?.name}</div>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => handleQueueShip(ship.id)}
+                        disabled={!techOk}
+                        className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white rounded-lg transition-colors flex items-center gap-1 shadow-md"
+                      >
+                        <Plus className="w-3 h-3" /> Construct
+                      </button>
+                    </div>
+                  );
+                })}
+                {playerEmpire.customDesigns.map(design => (
+                  <div key={design.id} className="bg-slate-950/50 p-3.5 rounded-xl border border-indigo-900/60 flex items-center justify-between">
                     <div>
-                      <div className="font-semibold text-sm text-slate-200">{ship.name}</div>
-                      <div className="text-xs font-mono text-slate-400">Cost: {ship.cost} · HP: {ship.hp} · Space: {ship.space}</div>
+                      <div className="font-semibold text-sm text-slate-200 flex items-center gap-1.5">
+                        <Rocket className="w-3.5 h-3.5 text-indigo-400" />
+                        {design.name}
+                      </div>
+                      <div className="text-xs font-mono text-slate-400">Custom Design · Cost: {design.cost} · ATK: {design.attack} · DEF: {design.defense}</div>
                     </div>
                     <button
-                      onClick={() => handleQueueShip(ship.id)}
+                      onClick={() => handleQueueShip(design.id, design.cost)}
                       className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors flex items-center gap-1 shadow-md"
                     >
                       <Plus className="w-3 h-3" /> Construct

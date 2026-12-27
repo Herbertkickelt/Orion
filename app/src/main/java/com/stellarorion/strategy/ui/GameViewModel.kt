@@ -313,6 +313,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         sound.playClick()
         val state = _gameState.value
         val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        // Colonization requires a colony ship in orbit of the target system; it is consumed on use.
+        val carrier = state.fleets.firstOrNull { f ->
+            f.empireId == player.id && f.originSystemId == systemId && f.targetSystemId == null &&
+                f.ships.any { it.designId == "colony_ship" && it.count > 0 }
+        }
+        if (carrier == null) {
+            _statusBanner.value = "Requires a colony ship in orbit of ${systemName(systemId)} to colonize."
+            return
+        }
         val updatedSystems = state.systems.map { sys ->
             if (sys.id != systemId) sys
             else sys.copy(
@@ -329,9 +338,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             )
         }
-        _gameState.value = state.copy(systems = updatedSystems)
+        val updatedFleets = state.fleets.mapNotNull { f ->
+            if (f.id != carrier.id) return@mapNotNull f
+            val ships = f.ships.mapNotNull { s ->
+                if (s.designId == "colony_ship") {
+                    val remaining = s.count - 1
+                    if (remaining > 0) s.copy(count = remaining) else null
+                } else s
+            }
+            if (ships.isEmpty()) null else f.copy(ships = ships)
+        }
+        _gameState.value = state.copy(systems = updatedSystems, fleets = updatedFleets)
         unlockAchievement("first_colony")
-        logMessage("Colonized new planet in ${systemName(systemId)}.")
+        logMessage("Colonized new planet in ${systemName(systemId)} (colony ship consumed).")
         _statusBanner.value = "Colony established in ${systemName(systemId)}."
     }
 

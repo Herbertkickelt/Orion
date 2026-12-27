@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { GameState, StarSystem, Planet, Fleet, Starbase } from '../types/game';
 import { soundManager } from '../utils/audio';
+import { colonyShipInOrbit, consumeColonyShip, fleetInOrbit, travelTurns } from '../utils/rules';
 import { Globe, Rocket, Crosshair, Users, MapPin, ShieldAlert } from 'lucide-react';
 
 interface StarmapProps {
@@ -21,32 +22,42 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
     setSelectedSystem(system);
   };
 
+  // The reported bug: colonization now requires a colony ship in orbit of the target system,
+  // and the ship is consumed when the colony is established.
   const handleColonize = (planet: Planet) => {
+    const state = gameState;
+    const carrier = colonyShipInOrbit(state, state.playerEmpireId, planet.systemId);
+    if (!carrier) return;
     soundManager.playClick();
     setGameState(prev => {
+      const fleet = colonyShipInOrbit(prev, prev.playerEmpireId, planet.systemId);
+      if (!fleet) return prev;
       const newSystems = prev.systems.map(sys => {
         if (sys.id === planet.systemId) {
           return {
             ...sys,
-            planets: sys.planets.map(p => p.id === planet.id ? {
+            planets: sys.planets.map(p => p.id === planet.id && !p.owner ? {
               ...p,
               owner: prev.playerEmpireId,
               pops: [
-                { id: 'p_' + Math.random(), species: playerEmpire.race, job: 'worker' as const, happiness: 85 },
-                { id: 'p_' + Math.random(), species: playerEmpire.race, job: 'scientist' as const, happiness: 85 }
+                { id: 'p_' + Math.random().toString(36).slice(2, 9), species: playerEmpire.race, job: 'worker' as const, happiness: 85 },
+                { id: 'p_' + Math.random().toString(36).slice(2, 9), species: playerEmpire.race, job: 'scientist' as const, happiness: 85 }
               ]
             } : p)
           };
         }
         return sys;
       });
-      return { ...prev, systems: newSystems };
+      const newFleets = consumeColonyShip(prev.fleets, fleet.id);
+      return { ...prev, systems: newSystems, fleets: newFleets };
     });
   };
 
   const handleBuildStarbase = (systemId: string) => {
     soundManager.playClick();
     setGameState(prev => {
+      const player = prev.empires.find(e => e.id === prev.playerEmpireId);
+      if (!player || player.bc < 150) return prev;
       const newSystems = prev.systems.map(sys => {
         if (sys.id === systemId) {
           const newStarbase: Starbase = sys.starbase 
@@ -56,7 +67,7 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
         }
         return sys;
       });
-      return { ...prev, systems: newSystems };
+      return { ...prev, systems: newSystems, empires: prev.empires.map(e => e.id === player.id ? { ...e, bc: e.bc - 150 } : e) };
     });
   };
 
@@ -71,7 +82,7 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
             targetSystemId: targetSys.id,
             progress: 0,
             currentTurn: 0,
-            totalTurns: 3
+            totalTurns: travelTurns(f.x, f.y, targetSys.x, targetSys.y)
           };
         }
         return f;
@@ -191,9 +202,11 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
               </div>
               <button
                 onClick={() => handleBuildStarbase(selectedSystem.id)}
-                className="px-3 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors shadow-md"
+                disabled={playerEmpire.bc < 150}
+                title={playerEmpire.bc < 150 ? 'Requires 150 BC' : 'Build or upgrade the orbital starbase (150 BC)'}
+                className="px-3 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-500 text-white rounded-lg transition-colors shadow-md"
               >
-                {selectedSystem.starbase ? 'Upgrade' : 'Build'}
+                {selectedSystem.starbase ? 'Upgrade (150 BC)' : 'Build (150 BC)'}
               </button>
             </div>
 
@@ -203,6 +216,10 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
                 const ownerEmpire = gameState.empires.find(e => e.id === planet.owner);
                 const isPlayerColony = planet.owner === playerEmpire.id;
                 const isUnclaimed = !planet.owner;
+                const carrier = colonyShipInOrbit(gameState, playerEmpire.id, selectedSystem.id);
+                const playerFleetHere = fleetInOrbit(gameState, playerEmpire.id, selectedSystem.id);
+                const canInvade = !!playerFleetHere && playerFleetHere.ships.some(s => s.designId === 'transportShip' && s.count > 0);
+                const canFight = !!playerFleetHere && playerFleetHere.ships.some(s => s.designId !== 'colonyShip' && s.designId !== 'transportShip' && s.count > 0);
 
                 return (
                   <div key={planet.id} className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 space-y-2">
@@ -221,14 +238,19 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
                       <div>Pops: <span className="text-slate-200 font-medium tabular-nums">{planet.pops.length} / {planet.maxPopulation}</span></div>
                     </div>
 
-                    {isUnclaimed && (
+                    {isUnclaimed && carrier && (
                       <button
                         onClick={() => handleColonize(planet)}
                         className="w-full mt-2 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1.5"
                       >
                         <Users className="w-3.5 h-3.5" />
-                        Establish Colony
+                        Establish Colony (uses 1 Colony Ship)
                       </button>
+                    )}
+                    {isUnclaimed && !carrier && (
+                      <p className="mt-2 text-[11px] text-slate-500 text-center">
+                        Colony ship required in orbit to colonize.
+                      </p>
                     )}
 
                     {!isPlayerColony && !isUnclaimed && (
@@ -237,7 +259,9 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
                           onClick={() => {
                             if (planet.owner) onTriggerCombat(selectedSystem.id, planet.owner);
                           }}
-                          className="py-1.5 text-xs font-semibold bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1"
+                          disabled={!canFight}
+                          title={canFight ? 'Engage orbital defenses' : 'Requires a warship fleet in orbit of this system'}
+                          className="py-1.5 text-xs font-semibold bg-red-600 hover:bg-red-500 disabled:bg-slate-800 disabled:text-slate-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1"
                         >
                           <Crosshair className="w-3.5 h-3.5" /> Orbit Combat
                         </button>
@@ -245,7 +269,9 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
                           onClick={() => {
                             if (planet.owner) onTriggerInvasion(selectedSystem.id, planet.id, planet.owner);
                           }}
-                          className="py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1"
+                          disabled={!canInvade}
+                          title={canInvade ? 'Land ground troops' : 'Requires troop transports in orbit of this system'}
+                          className="py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1"
                         >
                           <ShieldAlert className="w-3.5 h-3.5" /> Ground Invasion
                         </button>

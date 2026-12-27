@@ -9,18 +9,18 @@ interface TacticalCombatModalProps {
 }
 
 export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat, onResolveCombat }) => {
-  const [units, setUnits] = useState<TacticalUnit[]>([
-    { id: 'u1', designId: 'dest_1', name: 'Vanguard Alpha', empireId: combat.attackerEmpireId, x: 2, y: 3, hp: 100, maxHp: 100, attack: 35, defense: 20, range: 3, hasActed: false },
-    { id: 'u2', designId: 'dest_2', name: 'Vanguard Beta', empireId: combat.attackerEmpireId, x: 2, y: 5, hp: 100, maxHp: 100, attack: 35, defense: 20, range: 3, hasActed: false },
-    { id: 'u3', designId: 'def_1', name: 'Orbital Battery 1', empireId: combat.defenderEmpireId, x: 8, y: 3, hp: 120, maxHp: 120, attack: 40, defense: 30, range: 4, hasActed: false },
-    { id: 'u4', designId: 'def_2', name: 'Orbital Battery 2', empireId: combat.defenderEmpireId, x: 8, y: 5, hp: 120, maxHp: 120, attack: 40, defense: 30, range: 4, hasActed: false }
-  ]);
-  const [selectedUnitId, setSelectedUnitId] = useState<string | null>('u1');
+  // Units come from the actual fleets engaged in this battle (built in App).
+  const [units, setUnits] = useState<TacticalUnit[]>(combat.units);
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(combat.units.find(u => u.empireId === combat.attackerEmpireId)?.id ?? null);
   const [combatLog, setCombatLog] = useState<string[]>([
     'Tactical combat engagement initiated on tactical grid.',
     'Select a fleet unit and target enemy vessels to fire beam weapons.'
   ]);
   const [winner, setWinner] = useState<string | null>(null);
+  const [turn, setTurn] = useState<number>(combat.turn);
+
+  const damageRoll = (attacker: TacticalUnit, defender: TacticalUnit) =>
+    Math.max(10, attacker.attack - Math.floor(defender.defense / 2));
 
   const handleUnitAction = (targetUnitId: string) => {
     if (!selectedUnitId) return;
@@ -32,7 +32,7 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
     soundManager.playLaser();
     soundManager.playExplosion();
 
-    const damage = Math.max(10, attacker.attack - Math.floor(defender.defense / 2));
+    const damage = damageRoll(attacker, defender);
     const newHp = Math.max(0, defender.hp - damage);
 
     const updatedUnits = units.map(u => {
@@ -44,7 +44,7 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
     setUnits(updatedUnits);
     setCombatLog(prev => [
       ...prev,
-      `Turn ${combat.turn}: ${attacker.name} fires energy cannons at ${defender.name} for ${damage} damage! (${newHp}/${defender.maxHp} HP remaining)`
+      `Turn ${turn}: ${attacker.name} fires energy cannons at ${defender.name} for ${damage} damage! (${newHp}/${defender.maxHp} HP remaining)`
     ]);
 
     // Check win condition
@@ -61,6 +61,42 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
     }
   };
 
+  // Ending the turn resets the attacker and lets the defenders return fire.
+  const handleEndTurn = () => {
+    soundManager.playClick();
+    let nextUnits = units.map(u => ({ ...u, hasActed: false }));
+    const log: string[] = [];
+
+    const defenders = nextUnits.filter(u => u.empireId === combat.defenderEmpireId);
+    const attackers = nextUnits.filter(u => u.empireId === combat.attackerEmpireId);
+    if (defenders.length > 0 && attackers.length > 0) {
+      soundManager.playLaser();
+      defenders.forEach(defender => {
+        const target = attackers[Math.floor(Math.random() * attackers.length)];
+        const damage = damageRoll(defender, target);
+        target.hp = Math.max(0, target.hp - damage);
+        log.push(`Turn ${turn}: ${defender.name} returns fire at ${target.name} for ${damage} damage! (${target.hp}/${target.maxHp} HP remaining)`);
+      });
+      nextUnits = nextUnits.filter(u => u.hp > 0);
+
+      const remainingAttackers = nextUnits.filter(u => u.empireId === combat.attackerEmpireId);
+      const remainingDefenders = nextUnits.filter(u => u.empireId === combat.defenderEmpireId);
+      if (remainingDefenders.length === 0) {
+        setWinner(combat.attackerEmpireId);
+        soundManager.playVictory();
+      } else if (remainingAttackers.length === 0) {
+        setWinner(combat.defenderEmpireId);
+      }
+    }
+
+    setUnits(nextUnits);
+    setCombatLog(prev => [...prev, 'Turn advanced.', ...log]);
+    setTurn(prev => prev + 1);
+    if (!winner) {
+      setSelectedUnitId(nextUnits.find(u => u.empireId === combat.attackerEmpireId)?.id ?? null);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-6">
       <div className="bg-[#0B0F19] border border-slate-800 rounded-3xl max-w-4xl w-full p-8 space-y-6 shadow-2xl text-slate-100">
@@ -70,7 +106,7 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
             Tactical Hex-Grid Space Combat
           </h2>
           <span className="text-xs font-mono font-bold px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg">
-            Turn {combat.turn}
+            Turn {turn}
           </span>
         </div>
 
@@ -89,7 +125,7 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
                   onClick={() => { soundManager.playClick(); setSelectedUnitId(u.id); }}
                   className={`p-3 rounded-xl border text-left transition-all flex items-center gap-3 ${
                     selectedUnitId === u.id ? 'bg-cyan-600/30 border-cyan-500 ring-2 ring-cyan-500/50' : 'bg-slate-900 border-slate-800'
-                  }`}
+                  } ${u.hasActed ? 'opacity-50' : ''}`}
                 >
                   <Zap className="w-5 h-5 text-cyan-400" />
                   <div>
@@ -148,10 +184,7 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
             </button>
           ) : (
             <button
-              onClick={() => {
-                setUnits(units.map(u => ({ ...u, hasActed: false })));
-                setCombatLog(prev => [...prev, `Turn advanced.`]);
-              }}
+              onClick={handleEndTurn}
               className="px-6 py-2.5 text-xs font-bold text-white bg-cyan-600 hover:bg-cyan-500 rounded-xl transition-colors shadow-lg shadow-cyan-600/30 flex items-center gap-2"
             >
               <Play className="w-4 h-4 fill-current" /> End Tactical Turn
