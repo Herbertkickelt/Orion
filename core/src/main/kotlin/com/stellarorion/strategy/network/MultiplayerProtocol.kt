@@ -11,6 +11,7 @@ enum class NetMsgType {
     START_CAMPAIGN,
     TURN_COMMIT,
     STATE_SYNC,
+    RELAY_JOIN,
     ERROR
 }
 
@@ -38,5 +39,27 @@ data class NetEnvelope(
     val senderName: String = "",
     val payload: String = "",
     val turn: Int = 1,
+    /** Player currently allowed to commit the next turn (round-robin turn token). */
+    val activePlayerId: String = "",
     val checksum: String = ""
 )
+
+/** Payload for [NetMsgType.RELAY_JOIN] sent by clients to a dedicated relay server. */
+@Serializable
+data class NetRoomJoin(
+    val roomCode: String,
+    val player: NetPlayerInfo
+)
+
+/**
+ * Deterministic CRC32 checksum over the serialized GameState payload.
+ * Guards against truncated or divergent state transmissions.
+ */
+object NetChecksum {
+    fun of(payload: String): String {
+        val crc = java.util.zip.CRC32()
+        val bytes = payload.toByteArray(Charsets.UTF_8)
+        crc.update(bytes, 0, bytes.size)
+        return java.lang.Long.toHexString(crc.value).padStart(8, '0')
+    }
+}

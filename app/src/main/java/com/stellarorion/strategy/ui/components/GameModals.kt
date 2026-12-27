@@ -71,6 +71,7 @@ fun MultiplayerDialog(
     defaultRace: RaceId,
     onHostMatch: (String, RaceId, Int) -> Unit,
     onJoinMatch: (String, Int, String, RaceId) -> Unit,
+    onJoinRelay: (String, Int, String, String, RaceId) -> Unit,
     onSendChat: (String) -> Unit,
     onDisconnect: () -> Unit,
     onDismiss: () -> Unit
@@ -79,6 +80,7 @@ fun MultiplayerDialog(
     var nameInput by remember { mutableStateOf(defaultPlayerName.ifBlank { "Commander" }) }
     var ipInput by remember { mutableStateOf("192.168.1.100") }
     var portInput by remember { mutableStateOf("49490") }
+    var roomInput by remember { mutableStateOf("") }
     var chatInput by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -93,14 +95,14 @@ fun MultiplayerDialog(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Default.Hub, contentDescription = null, tint = accent)
-                            Text("LAN / DIRECT-IP MULTIPLAYER", style = MaterialTheme.typography.titleMedium, color = accent)
+                            Text("MULTIPLAYER — LAN, RELAY & DIRECT-IP", style = MaterialTheme.typography.titleMedium, color = accent)
                         }
                         IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.Close, contentDescription = "Close")
                         }
                     }
                     Text(
-                        "Cross-platform TCP Relay (Android • Linux • Windows)",
+                        "Cross-platform TCP (Android • Linux • Windows) — LAN, Direct-IP or dedicated Relay",
                         style = MaterialTheme.typography.labelMedium,
                         color = OrionColors.TextSecondary
                     )
@@ -113,7 +115,7 @@ fun MultiplayerDialog(
                             if (!mpState.isConnected) {
                                 OutlinedTextField(value = nameInput, onValueChange = { nameInput = it }, label = { Text("Commander Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(value = ipInput, onValueChange = { ipInput = it }, label = { Text("Host IP") }, singleLine = true, modifier = Modifier.weight(1.5f))
+                                    OutlinedTextField(value = ipInput, onValueChange = { ipInput = it }, label = { Text("Host / Relay IP") }, singleLine = true, modifier = Modifier.weight(1.5f))
                                     OutlinedTextField(value = portInput, onValueChange = { portInput = it }, label = { Text("Port") }, singleLine = true, modifier = Modifier.weight(0.8f))
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,8 +134,42 @@ fun MultiplayerDialog(
                                         Text("Join IP", color = OrionColors.EmeraldSuccess, fontWeight = FontWeight.Bold)
                                     }
                                 }
+                                OutlinedButton(
+                                    onClick = {
+                                        onJoinRelay(ipInput, portInput.toIntOrNull() ?: 49490, roomInput, nameInput, defaultRace)
+                                    },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                    border = BorderStroke(1.dp, OrionColors.AmberGold)
+                                ) {
+                                    Text("Join Relay Room", color = OrionColors.AmberGold, fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedTextField(
+                                    value = roomInput,
+                                    onValueChange = { roomInput = it.uppercase().take(12) },
+                                    label = { Text("Room Code (e.g. SECTOR-7)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    "Relay: first commander with a room code hosts; turn token rotates automatically.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = OrionColors.TextSecondary
+                                )
                             } else {
                                 Text("Share Host Endpoint: ${mpState.hostIp}:${mpState.port}", style = MonoNumericStyle, color = accent)
+                                if (mpState.isRelay) {
+                                    Text("Relay Room: ${mpState.roomCode}", style = MonoNumericStyle, color = OrionColors.AmberGold)
+                                }
+                                if (mpState.turnLockPlayerId.isNotBlank()) {
+                                    val holder = mpState.lobbyPlayers.firstOrNull { it.playerId == mpState.turnLockPlayerId }?.name ?: mpState.turnLockPlayerId
+                                    val mine = mpState.turnLockPlayerId == mpState.localPeerId
+                                    Text(
+                                        "Turn Token: $holder${if (mine) " (YOUR MOVE)" else ""}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (mine) OrionColors.EmeraldSuccess else OrionColors.AmberGold,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                                 OutlinedButton(
                                     onClick = onDisconnect,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),

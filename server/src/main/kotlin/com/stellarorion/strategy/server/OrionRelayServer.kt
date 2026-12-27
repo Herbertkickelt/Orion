@@ -4,6 +4,7 @@ import com.stellarorion.strategy.network.NetEnvelope
 import com.stellarorion.strategy.network.NetLobbySnapshot
 import com.stellarorion.strategy.network.NetMsgType
 import com.stellarorion.strategy.network.NetPlayerInfo
+import com.stellarorion.strategy.network.NetRoomJoin
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.BufferedReader
@@ -24,37 +25,72 @@ data class ClientSession(
     val id: String,
     val socket: Socket,
     val writer: PrintWriter,
-    var info: NetPlayerInfo
+    var info: NetPlayerInfo,
+    var roomCode: String? = null
 )
+
+/** A named room: first joiner becomes host, members receive each other's envelopes. */
+class RelayRoom(val code: String) {
+    val members = ConcurrentHashMap<String, ClientSession>()
+    @Volatile var hostId: String = ""
+
+    fun snapshot(): NetLobbySnapshot {
+        val host = members[hostId]?.info
+        return NetLobbySnapshot(
+            roomName = "Relay Room $code",
+            players = members.values.map { it.info },
+            hostIp = host?.playerId ?: "",
+            port = 49490
+        )
+    }
+}
 
 fun main(args: Array<String>) {
     val port = args.firstOrNull()?.toIntOrNull() ?: 49490
     val server = ServerSocket(port)
     val sessions = ConcurrentHashMap<String, ClientSession>()
+    val rooms = ConcurrentHashMap<String, RelayRoom>()
     println("==================================================")
     println(" STELLAR ORION 4X DEDICATED RELAY SERVER (TCP)")
     println(" Listening on 0.0.0.0:$port (Android/Linux/Win)")
+    println(" Room-based routing + turn-token propagation")
     println("==================================================")
 
-    fun broadcast(envelope: NetEnvelope) {
-        val raw = json.encodeToString(envelope)
-        sessions.values.forEach { session ->
-            runCatching {
-                synchronized(session.writer) {
-                    session.writer.println(raw)
-                    session.writer.flush()
-                }
+    fun roomOf(session: ClientSession): RelayRoom? = session.roomCode?.let { rooms[it] }
+
+    fun sendTo(session: ClientSession, envelope: NetEnvelope) {
+        runCatching {
+            synchronized(session.writer) {
+                session.writer.println(json.encodeToString(envelope))
+                session.writer.flush()
             }
         }
     }
 
-    fun broadcastLobby() {
-        val snapshot = NetLobbySnapshot(
-            roomName = "Stellar Orion Sector Server",
-            players = sessions.values.map { it.info },
-            port = port
-        )
-        broadcast(NetEnvelope(type = NetMsgType.LOBBY_STATE, payload = json.encodeToString(snapshot)))
+    fun broadcastRoom(room: RelayRoom, envelope: NetEnvelope, excludeId: String? = null) {
+        room.members.values.forEach { member ->
+            if (member.id != excludeId) sendTo(member, envelope)
+        }
+    }
+
+    fun broadcastRoomLobby(room: RelayRoom) {
+        val env = NetEnvelope(NetMsgType.LOBBY_STATE, payload = json.encodeToString(room.snapshot()))
+        broadcastRoom(room, env)
+        println("[room ${room.code}] lobby: ${room.members.size} players, host=${room.hostId}")
+    }
+
+    fun promoteHostIfNeeded(room: RelayRoom) {
+        if (room.members.isEmpty()) {
+            rooms.remove(room.code)
+            println("[room ${room.code}] dissolved (empty)")
+            return
+        }
+        if (room.members[room.hostId] == null) {
+            val next = room.members.values.firstOrNull()
+            room.hostId = next?.id ?: ""
+            println("[room ${room.code}] host promoted -> ${room.hostId}")
+        }
+        broadcastRoomLobby(room)
     }
 
     while (true) {
@@ -76,20 +112,65 @@ fun main(args: Array<String>) {
                             if (info != null) {
                                 session.info = info.copy(playerId = sid)
                             }
-                            broadcastLobby()
+                            roomOf(session)?.let { broadcastRoomLobby(it) }
                         }
-                        NetMsgType.CHAT, NetMsgType.START_CAMPAIGN, NetMsgType.TURN_COMMIT, NetMsgType.STATE_SYNC -> {
-                            broadcast(env.copy(senderId = sid))
+                        NetMsgType.RELAY_JOIN -> {
+                            val join = runCatching { json.decodeFromString<NetRoomJoin>(env.payload) }.getOrNull()
+                            if (join == null) {
+                                sendTo(session, NetEnvelope(NetMsgType.ERROR, payload = "Malformed RELAY_JOIN"))
+                                continue
+                            }
+                            val code = join.roomCode.trim().uppercase().ifBlank { "LOBBY" }
+                            val room = rooms.getOrPut(code) { RelayRoom(code) }
+                            session.info = join.player.copy(playerId = sid)
+                            session.roomCode = code
+                            val isHost = room.members.isEmpty()
+                            room.members[sid] = session
+                            if (isHost) room.hostId = sid
+                            println("[room $code] ${session.info.name} joined as ${if (isHost) "HOST" else "guest"} ($sid)")
+                            sendTo(
+                                session,
+                                NetEnvelope(
+                                    NetMsgType.LOBBY_STATE,
+                                    senderId = "relay",
+                                    activePlayerId = room.hostId,
+                                    payload = json.encodeToString(room.snapshot())
+                                )
+                            )
+                            broadcastRoomLobby(room)
                         }
-                        else -> {}
+                        NetMsgType.CHAT -> {
+                            val room = roomOf(session) ?: continue
+                            broadcastRoom(room, env.copy(senderId = sid))
+                        }
+                        NetMsgType.START_CAMPAIGN, NetMsgType.TURN_COMMIT, NetMsgType.STATE_SYNC -> {
+                            val room = roomOf(session) ?: continue
+                            // Only the host or the current turn-token holder may commit state.
+                            val mayCommit = env.senderId == room.hostId ||
+                                (env.activePlayerId.isNotBlank() && env.senderId == env.activePlayerId)
+                            if (!mayCommit) {
+                                sendTo(
+                                    session,
+                                    NetEnvelope(NetMsgType.ERROR, payload = "Turn token held by ${room.hostId}")
+                                )
+                                continue
+                            }
+                            broadcastRoom(room, env.copy(senderId = sid), excludeId = sid)
+                        }
+                        NetMsgType.ERROR -> {}
+                        NetMsgType.LOBBY_STATE -> {}
                     }
                 }
             } catch (_: Exception) {
             } finally {
                 sessions.remove(sid)
+                val room = roomOf(session)
+                if (room != null) {
+                    room.members.remove(sid)
+                    promoteHostIfNeeded(room)
+                }
                 runCatching { client.close() }
                 println("[-] Disconnected: $sid")
-                broadcastLobby()
             }
         }
     }

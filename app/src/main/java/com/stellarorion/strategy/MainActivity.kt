@@ -302,6 +302,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                 defaultRace = activeEmp?.race ?: RaceId.TERRAN,
                 onHostMatch = { name, raceId, port -> vm.hostMultiplayer(name, raceId, port) },
                 onJoinMatch = { ip, port, name, raceId -> vm.joinMultiplayer(ip, port, name, raceId) },
+                onJoinRelay = { ip, port, room, name, raceId -> vm.joinRelayMultiplayer(ip, port, room, name, raceId) },
                 onSendChat = { vm.sendMultiplayerChat(it) },
                 onDisconnect = { vm.disconnectMultiplayer() },
                 onDismiss = { showMultiplayer = false }

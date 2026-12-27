@@ -12,4 +12,6 @@ In **Save / Load -> Cross-Platform JSON Sync**, players can export their full `G
 
 ## 3. Multiplayer Modes
 - **Hotseat Local Multiplayer (Implemented)**: Up to 4 human commanders in `TitleSetupScreen` share one campaign with automatic turn handoff privacy curtains (`HotseatHandoffDialog`) and simultaneous AI turn processing after the final commander finishes their turn.
-- **Online Async / Real-Time Blueprint**: Because `GameEngine.processNextTurn` is deterministic and serializable, turns can be synced via WebSockets (`Ktor`) or REST turn-commit endpoints using the same `GameState` JSON snapshot.
+- **LAN / Direct-IP (Implemented)**: `MultiplayerSyncManager` hosts a raw TCP room (`hostMatch`) or joins a host IP (`joinMatch`) using JSON-line `NetEnvelope` frames; lobby snapshots, chat and full `GameState` sync included.
+- **Dedicated Relay Server (Implemented)**: `server/OrionRelayServer.kt` provides room-based routing (`RELAY_JOIN` with a room code, e.g. `SECTOR-7`). The first commander to claim a code becomes room host; the relay only routes envelopes inside a room and enforces the turn token (`activePlayerId`). Client entry point: `MultiplayerSyncManager.joinRelay(...)`.
+- **Turn Token & Integrity**: Every `STATE_SYNC` / `TURN_COMMIT` carries a CRC32 `checksum` (`NetChecksum`); mismatching payloads are rejected on all peers. After each committed turn the token rotates round-robin through the lobby, preventing simultaneous divergent turn resolution.

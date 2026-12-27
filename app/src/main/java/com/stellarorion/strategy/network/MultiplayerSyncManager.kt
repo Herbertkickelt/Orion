@@ -24,12 +24,16 @@ import java.util.concurrent.CopyOnWriteArrayList
 data class MultiplayerUiState(
     val isConnected: Boolean = false,
     val isHost: Boolean = false,
+    val isRelay: Boolean = false,
     val hostIp: String = "127.0.0.1",
     val port: Int = 49490,
+    val roomCode: String = "",
     val roomName: String = "Sector Command Room",
     val localPeerId: String = "local",
     val lobbyPlayers: List<NetPlayerInfo> = emptyList(),
     val chatMessages: List<String> = emptyList(),
+    /** Player currently allowed to commit the next turn (empty = free-for-all LAN). */
+    val turnLockPlayerId: String = "",
     val statusNote: String = "Offline / Solo or Hotseat"
 )
 
@@ -83,6 +87,7 @@ class MultiplayerSyncManager(
                     hostIp = localIp,
                     port = port,
                     localPeerId = hostId,
+                    turnLockPlayerId = hostId,
                     lobbyPlayers = listOf(hostInfo),
                     chatMessages = listOf("Hosting LAN/Direct-IP room at $localIp:$port"),
                     statusNote = "Hosting at $localIp:$port"
@@ -135,8 +140,13 @@ class MultiplayerSyncManager(
                 broadcastToHostedClients(env.copy(senderId = peer.id))
             }
             NetMsgType.TURN_COMMIT, NetMsgType.STATE_SYNC -> {
-                val st = runCatching { json.decodeFromString<GameState>(env.payload) }.getOrNull()
-                if (st != null) {
+                val st = verifiedState(env)
+                if (st == null) {
+                    appendChat("⚠ Checksum mismatch — rejected state from ${env.senderName}")
+                } else {
+                    if (env.activePlayerId.isNotBlank()) {
+                        _uiState.value = _uiState.value.copy(turnLockPlayerId = env.activePlayerId)
+                    }
                     onRemoteGameStateReceived(st)
                     broadcastToHostedClients(env, excludeId = peer.id)
                 }
@@ -209,9 +219,17 @@ class MultiplayerSyncManager(
                             }
                         }
                         NetMsgType.CHAT -> appendChat("${env.senderName}: ${env.payload}")
+                        NetMsgType.ERROR -> appendChat("⚠ ${env.payload}")
                         NetMsgType.START_CAMPAIGN, NetMsgType.STATE_SYNC, NetMsgType.TURN_COMMIT -> {
-                            val st = runCatching { json.decodeFromString<GameState>(env.payload) }.getOrNull()
-                            if (st != null) onRemoteGameStateReceived(st)
+                            val st = verifiedState(env)
+                            if (st == null) {
+                                appendChat("⚠ Checksum mismatch — rejected state from ${env.senderName}")
+                            } else {
+                                if (env.activePlayerId.isNotBlank()) {
+                                    _uiState.value = _uiState.value.copy(turnLockPlayerId = env.activePlayerId)
+                                }
+                                onRemoteGameStateReceived(st)
+                            }
                         }
                         else -> {}
                     }
@@ -225,6 +243,97 @@ class MultiplayerSyncManager(
         }
     }
 
+    /**
+     * Join a room on the dedicated relay server ([OrionRelayServer]). The first
+     * commander to use a room code becomes its host; state envelopes are routed
+     * to room members only, with turn-token enforcement on the relay.
+     */
+    fun joinRelay(serverIp: String, port: Int, roomCode: String, playerName: String, raceId: RaceId) {
+        disconnect()
+        val peerId = "cli_${UUID.randomUUID().toString().take(5)}"
+        val code = roomCode.trim().uppercase().ifBlank { "LOBBY" }
+        scope.launch {
+            try {
+                val sock = Socket(serverIp.trim(), port)
+                clientSocket = sock
+                val writer = PrintWriter(sock.getOutputStream(), true)
+                clientWriter = writer
+
+                val info = NetPlayerInfo(peerId, playerName.ifBlank { "Commander" }, raceId, ready = true, platform = "Android")
+                val join = NetEnvelope(
+                    NetMsgType.RELAY_JOIN,
+                    senderId = peerId,
+                    senderName = info.name,
+                    payload = json.encodeToString(NetRoomJoin(roomCode = code, player = info))
+                )
+                writer.println(json.encodeToString(join))
+                writer.flush()
+
+                _uiState.value = MultiplayerUiState(
+                    isConnected = true,
+                    isHost = false,
+                    isRelay = true,
+                    hostIp = serverIp,
+                    port = port,
+                    roomCode = code,
+                    localPeerId = peerId,
+                    lobbyPlayers = listOf(info),
+                    chatMessages = listOf("Joined relay room '$code' at $serverIp:$port"),
+                    statusNote = "Relay room '$code' @ $serverIp:$port"
+                )
+
+                val reader = BufferedReader(InputStreamReader(sock.getInputStream()))
+                while (!sock.isClosed) {
+                    val line = reader.readLine() ?: break
+                    val env = runCatching { json.decodeFromString<NetEnvelope>(line) }.getOrNull() ?: continue
+                    when (env.type) {
+                        NetMsgType.LOBBY_STATE -> {
+                            val snap = runCatching { json.decodeFromString<NetLobbySnapshot>(env.payload) }.getOrNull()
+                            if (snap != null) {
+                                _uiState.value = _uiState.value.copy(
+                                    lobbyPlayers = snap.players,
+                                    turnLockPlayerId = env.activePlayerId
+                                )
+                            }
+                        }
+                        NetMsgType.CHAT -> appendChat("${env.senderName}: ${env.payload}")
+                        NetMsgType.ERROR -> appendChat("⚠ Relay: ${env.payload}")
+                        NetMsgType.START_CAMPAIGN, NetMsgType.STATE_SYNC, NetMsgType.TURN_COMMIT -> {
+                            val st = verifiedState(env)
+                            if (st == null) {
+                                appendChat("⚠ Checksum mismatch — rejected state from ${env.senderName}")
+                            } else {
+                                if (env.activePlayerId.isNotBlank()) {
+                                    _uiState.value = _uiState.value.copy(turnLockPlayerId = env.activePlayerId)
+                                }
+                                onRemoteGameStateReceived(st)
+                            }
+                        }
+                        else -> {}
+                    }
+                }
+            } catch (ex: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isConnected = false,
+                    statusNote = "Relay join failed: ${ex.message ?: "Server unreachable"}"
+                )
+            }
+        }
+    }
+
+    /** Decode a GameState payload, rejecting envelopes whose checksum does not match. */
+    private fun verifiedState(env: NetEnvelope): GameState? {
+        if (env.checksum.isNotBlank() && NetChecksum.of(env.payload) != env.checksum) return null
+        return runCatching { json.decodeFromString<GameState>(env.payload) }.getOrNull()
+    }
+
+    private fun nextTokenHolder(currentId: String): String {
+        val players = _uiState.value.lobbyPlayers
+        if (players.isEmpty()) return currentId
+        val idx = players.indexOfFirst { it.playerId == currentId }
+        return players[(idx + 1).mod(players.size)].playerId
+    }
+
     fun sendChat(senderName: String, message: String) {
         if (message.isBlank() || !_uiState.value.isConnected) return
         val env = NetEnvelope(NetMsgType.CHAT, senderId = _uiState.value.localPeerId, senderName = senderName, payload = message.trim())
@@ -234,12 +343,23 @@ class MultiplayerSyncManager(
 
     fun broadcastCampaignState(state: GameState, isStart: Boolean = false) {
         if (!_uiState.value.isConnected) return
+        val lock = _uiState.value.turnLockPlayerId
+        val mayCommit = _uiState.value.isHost || lock.isBlank() || lock == _uiState.value.localPeerId
+        if (!mayCommit) {
+            val holder = _uiState.value.lobbyPlayers.firstOrNull { it.playerId == lock }?.name ?: lock
+            appendChat("⚠ Turn token held by $holder — wait for your round")
+            return
+        }
+        val payload = json.encodeToString(state)
         val env = NetEnvelope(
             type = if (isStart) NetMsgType.START_CAMPAIGN else NetMsgType.STATE_SYNC,
             senderId = _uiState.value.localPeerId,
             turn = state.turn,
-            payload = json.encodeToString(state)
+            activePlayerId = nextTokenHolder(_uiState.value.localPeerId),
+            payload = payload,
+            checksum = NetChecksum.of(payload)
         )
+        _uiState.value = _uiState.value.copy(turnLockPlayerId = env.activePlayerId)
         sendEnvelope(env)
     }
 

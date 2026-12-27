@@ -146,6 +146,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         mpManager.joinMatch(ip, port, name, raceId)
     }
 
+    fun joinRelayMultiplayer(serverIp: String, port: Int, roomCode: String, name: String, raceId: RaceId) {
+        sound.playClick()
+        mpManager.joinRelay(serverIp, port, roomCode, name, raceId)
+    }
+
     fun sendMultiplayerChat(msg: String) {
         val sender = _gameState.value.empires.firstOrNull { it.id == _gameState.value.playerEmpireId }?.name ?: "Commander"
         mpManager.sendChat(sender, msg)
