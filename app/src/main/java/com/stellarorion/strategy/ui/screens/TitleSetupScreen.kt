@@ -312,6 +312,12 @@ fun TitleSetupScreen(
                     onEnableFogChange = { enableFog = it },
                     enableCrisis = enableCrisis,
                     onEnableCrisisChange = { enableCrisis = it },
+                    enableWormholes = enableWormholes,
+                    onEnableWormholesChange = { enableWormholes = it },
+                    enableGuardians = enableGuardians,
+                    onEnableGuardiansChange = { enableGuardians = it },
+                    anomalyDensity = anomalyDensity,
+                    onAnomalyDensityChange = { anomalyDensity = it },
                     researchMode = researchMode,
                     onResearchModeChange = { researchMode = it },
                     onLaunch = launchSettings
