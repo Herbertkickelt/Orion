@@ -20,6 +20,10 @@ import kotlin.random.Random
  */
 var engineRandom: Random = Random
 
+/** Deterministic id counter: content-stable ids keep serialized checksums reproducible. */
+var engineIdCounter: Int = 0
+fun nextEngineId(): Int = ++engineIdCounter
+
 
 data class TurnResult(
     val nextState: GameState,
@@ -818,7 +822,7 @@ object GameEngine {
 
                     var newPops = if (popCount < planet.maxPopulation && engineRandom.nextFloat() < growthChance) {
                         planet.pops + PopUnit(
-                            id = "pop_${UUID.randomUUID().toString().take(6)}",
+                            id = "pop_${nextEngineId()}_${planet.id}",
                             species = emp.race,
                             job = PopJob.entries[popCount % PopJob.entries.size],
                             happiness = targetMorale
@@ -839,7 +843,7 @@ object GameEngine {
                                 if (s.id != destination.id) s else s.copy(
                                     planets = s.planets.map { dp ->
                                         if (dp.owner == emp.id && dp.morale >= 60 && dp.pops.size < dp.maxPopulation) {
-                                            dp.copy(pops = dp.pops + PopUnit("pop_${UUID.randomUUID().toString().take(6)}", emp.race, PopJob.WORKER, dp.morale))
+                                            dp.copy(pops = dp.pops + PopUnit("pop_${nextEngineId()}_${dp.id}", emp.race, PopJob.WORKER, dp.morale))
                                         } else dp
                                     }
                                 )
@@ -1503,7 +1507,7 @@ object GameEngine {
         } else {
             fleets.add(
                 Fleet(
-                    id = "fleet_${UUID.randomUUID().toString().take(7)}",
+                    id = "fleet_${nextEngineId()}_${targetSys.id}",
                     empireId = empireId,
                     x = sys.x,
                     y = sys.y,
@@ -1679,7 +1683,7 @@ object GameEngine {
                     if (planet.owner != emp.id) return@map planet
 
                     val newPops = if (planet.pops.size < planet.maxPopulation && engineRandom.nextFloat() < 0.30f) {
-                        planet.pops + PopUnit("pop_${UUID.randomUUID().toString().take(5)}", emp.race, PopJob.WORKER, 85)
+                        planet.pops + PopUnit("pop_${nextEngineId()}_${planet.id}", emp.race, PopJob.WORKER, 85)
                     } else planet.pops
                     bcDelta += newPops.size * 4
                     alloyDelta += 3 + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 6 else 0)
@@ -1734,7 +1738,7 @@ object GameEngine {
             // A warring AI with spare credits raises a starbase over its home system.
             val homeSystem = systems.firstOrNull { s -> s.planets.any { it.owner == emp.id } }
             if (!isCrisis && atWarWithHuman && emp.bc >= 500 && homeSystem?.starbase == null && homeSystem != null) {
-                systems = systems.map { s -> if (s.id == homeSystem.id) s.copy(starbase = Starbase("sb_${UUID.randomUUID().toString().take(6)}", homeSystem.id, "${homeSystem.name} Starbase", 1, 100, 40)) else s }.toMutableList()
+                systems = systems.map { s -> if (s.id == homeSystem.id) s.copy(starbase = Starbase("sb_${nextEngineId()}_${homeSystem.id}", homeSystem.id, "${homeSystem.name} Starbase", 1, 100, 40)) else s }.toMutableList()
                 bcDelta -= 150
                 logs.add("Turn $turnNum: ${emp.name} raised a starbase over ${homeSystem.name}.")
             }
@@ -1772,7 +1776,7 @@ object GameEngine {
                                     if (s.id == targetSys.id) {
                                         s.copy(planets = s.planets.map { p ->
                                             if (p.id == uncol.id) {
-                                                p.copy(owner = emp.id, pops = listOf(PopUnit("pop_${UUID.randomUUID().toString().take(5)}", emp.race, PopJob.WORKER, 80)))
+                                                p.copy(owner = emp.id, pops = listOf(PopUnit("pop_${nextEngineId()}_${homeSystem.id}", emp.race, PopJob.WORKER, 80)))
                                             } else p
                                         })
                                     } else s

@@ -19,8 +19,9 @@ class DeterminismTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     private fun playScriptedCampaign(): List<String> {
-        // Roadmap #44: fixed seed => both runs must evolve identically.
+        // Roadmap #44: fixed seed + reset id counter => both runs must evolve identically.
         engineRandom = Random(4242)
+        engineIdCounter = 0
         var state = GameEngine.createNewGame(RaceId.TERRAN, GameSettings(aiCount = 3, randomEventsEnabled = false, enableCrisis = false))
         val checksums = mutableListOf<String>()
         repeat(30) {
