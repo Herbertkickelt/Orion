@@ -358,6 +358,7 @@ object GameEngine {
                 leader = trait.leader,
                 colorHex = trait.colorHex,
                 isPlayer = false,
+                personality = AiPersonality.entries[(idx + 1) % AiPersonality.entries.size],
                 bc = if (settings.difficulty == Difficulty.HARD) 1300 else 950,
                 alloys = 140,
                 bonuses = GameData.combineBonuses(trait.bonuses, sub)
@@ -587,6 +588,8 @@ object GameEngine {
         var systems = state.systems.toMutableList()
         var fleets = state.fleets.toMutableList()
         var senate = state.senate
+        var storyArc = state.storyArc
+        var antares = state.antares
         var crisis = state.crisis
 
         val freeTradeActive = senate.enactedLaws.contains("res_free_trade")
@@ -707,7 +710,7 @@ object GameEngine {
                         "Antimatter" -> totalAntimatterGain += 1
                     }
                     totalEpGain += buildingEp
-                    totalRpGain += ((buildingRes + (planet.pops.count { it.job == PopJob.SCIENTIST } * 10) + (planet.researchAlloc / 2)) * (1.0 + landmarkBonus)).roundToInt()
+                    totalRpGain += ((buildingRes + (planet.pops.count { it.job == PopJob.SCIENTIST } * 10) + (planet.researchAlloc / 2)) * (1.0 + landmarkBonus) * (if (planet.specialization == PlanetSpecialization.RESEARCH) 1.25 else 1.0)).roundToInt()
 
                     val rawPollution = ((popCount * 2 + buildingProd / 2) * (if (ecoAccordActive) 0.65 else 1.0) * (1.0 - polEco)).roundToInt()
                     val nextPollution = if (emp.category == RaceCategory.MECHANICAL || emp.race == RaceId.SILICOID) {
@@ -740,7 +743,7 @@ object GameEngine {
                     var updatedMaxPop = planet.maxPopulation
 
                     if (curBuild != null) {
-                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor).roundToInt())
+                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0)).roundToInt())
                         val nextProg = curBuild.progress + prodRaw
                         if (nextProg >= curBuild.cost) {
                             var completed = true
@@ -849,7 +852,10 @@ object GameEngine {
                 }
             }
             val fleetUpkeep = (fleetUpkeepRaw * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0))).roundToInt().coerceAtLeast(0)
-            val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0))).roundToInt()
+            val outpostCount = systems.count { it.outpostOwnerId == emp.id }
+            val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus)).roundToInt() +
+                outpostCount * 2 +
+                systems.sumOf { s -> s.planets.count { it.owner == emp.id && it.specialization == PlanetSpecialization.TRADE } } * 15
             // Senate laws: Colonial Development Fund & Mutual Defense Doctrine.
             val colonialFundIncome = if (senate.enactedLaws.contains("res_colonial_fund")) colonyCount * 3 else 0
             val mutualDefenseActive = senate.enactedLaws.contains("res_mutual_defense")
@@ -1211,6 +1217,79 @@ object GameEngine {
             createCombatState(combatTriggeredSystem!!.id, combatAttackerId!!, combatEnemyId!!, state.copy(empires = empires, systems = systems, fleets = fleets))
         } else null
 
+        // 6. Story arc "The Antares Key" (roadmap #13): staged objectives with rewards.
+        if (!storyArc.completed) {
+            val pid = firstPlayerId
+            val anomalyCount = systems.count { it.anomalyScannedBy.contains(pid) }
+            val guardianKills = systems.count { it.guardian?.defeatedBy == pid }
+            val treatyCount = state.empires.firstOrNull { it.id == pid }?.let {
+                it.tradeRoutes.size + it.researchPactPartners.size
+            } ?: 0
+            val colonyTotal = systems.sumOf { s -> s.planets.count { it.owner == pid } }
+            when (storyArc.stageIndex) {
+                0 -> if (anomalyCount >= 3) {
+                    storyArc = storyArc.copy(stageIndex = 1)
+                    empires.replaceAll { if (it.id == pid) it.copy(bc = it.bc + 500) else it }
+                    logs.add("Turn $nextTurn [ARC]: Antares Key 1/4 - Survey 3 anomalies. DONE (+500 BC). Next: slay a guardian.")
+                    summary.add("Story: Antares Key stage 2 unlocked (+500 BC).")
+                }
+                1 -> if (guardianKills >= 1) {
+                    storyArc = storyArc.copy(stageIndex = 2)
+                    empires.replaceAll { if (it.id == pid) it.copy(bc = it.bc + 800) else it }
+                    logs.add("Turn $nextTurn [ARC]: Antares Key 2/4 - Guardian slain. DONE (+800 BC). Next: hold 3 treaties.")
+                    summary.add("Story: Antares Key stage 3 unlocked (+800 BC).")
+                }
+                2 -> if (treatyCount >= 3) {
+                    storyArc = storyArc.copy(stageIndex = 3)
+                    empires.replaceAll { if (it.id == pid) it.copy(bc = it.bc + 1000) else it }
+                    logs.add("Turn $nextTurn [ARC]: Antares Key 3/4 - 3 treaties held. DONE (+1000 BC). Next: control 6 colonies.")
+                    summary.add("Story: Antares Key stage 4 unlocked (+1000 BC).")
+                }
+                3 -> if (colonyTotal >= 6) {
+                    storyArc = storyArc.copy(stageIndex = 4, completed = true)
+                    antares = AntaresState(active = true, wave = 1, nextWaveTurn = nextTurn + 6, wavesDefeated = 0)
+                    logs.add("Turn $nextTurn [ARC]: THE ANTARES KEY IS COMPLETE - the portal at the galactic rim opens! Incursion waves incoming.")
+                    summary.add("STORY COMPLETE: The Antares portal has opened!")
+                }
+            }
+        }
+
+        // 7. Antares incursion waves (roadmap #14): periodic raids, salvage tech rewards.
+        if (antares.active && nextTurn >= antares.nextWaveTurn) {
+            val wavePower = 100 + antares.wave * 40
+            val colonySys = systems.firstOrNull { s -> s.planets.any { it.owner == firstPlayerId } }
+            if (colonySys == null) {
+                antares = antares.copy(nextWaveTurn = nextTurn + 4)
+            } else {
+                val orbitalStrength = (colonySys.starbase?.let { it.level * 40 + it.shieldStrength } ?: 0) +
+                    fleets.filter { it.empireId == firstPlayerId && it.originSystemId == colonySys.id && it.targetSystemId == null }
+                        .sumOf { warshipStrength(it) }
+                if (orbitalStrength >= wavePower) {
+                    antares = antares.copy(wave = antares.wave + 1, nextWaveTurn = nextTurn + 8, wavesDefeated = antares.wavesDefeated + 1)
+                    if ((antares.wavesDefeated) % 2 == 0) {
+                        empires.replaceAll { if (it.id == firstPlayerId) it.copy(antaresTech = true) else it }
+                        logs.add("Turn $nextTurn [ANTARES]: Wave ${antares.wavesDefeated} repelled at ${colonySys.name}! Salvaged ANTARES TECH: +10% combat power, permanently.")
+                        summary.add("ANTARES TECH ACQUIRED: +10% combat, permanent!")
+                    } else {
+                        logs.add("Turn $nextTurn [ANTARES]: Wave ${antares.wavesDefeated} repelled at ${colonySys.name} (+${wavePower / 2} BC salvage). Next wave on turn ${nextTurn + 8}.")
+                        summary.add("Antares wave repelled at ${colonySys.name}!")
+                    }
+                } else {
+                    val hitPlanet = colonySys.planets.firstOrNull { it.owner == firstPlayerId }
+                    systems = systems.map { s ->
+                        if (s.id != colonySys.id) s else s.copy(planets = s.planets.map { pl ->
+                            if (pl.id == hitPlanet?.id) pl.copy(morale = (pl.morale - 25).coerceAtLeast(15), pops = pl.pops.dropLast(1))
+                            else pl
+                        })
+                    }.toMutableList()
+                    antares = antares.copy(wave = antares.wave + 1, nextWaveTurn = nextTurn + 8)
+                    empires.replaceAll { if (it.id == firstPlayerId) it.copy(bc = max(0, it.bc - 100)) else it }
+                    logs.add("Turn $nextTurn [ANTARES]: Wave ${antares.wave} broke through at ${colonySys.name}! Colony hit (-1 pop, -25 morale, -100 BC). Fortify: need $wavePower orbital strength.")
+                    summary.add("ANTARES INCURSION: ${colonySys.name} was raided! Fortify your defenses.")
+                }
+            }
+        }
+
         val nextState = state.copy(
             turn = nextTurn,
             playerEmpireId = firstPlayerId,
@@ -1226,6 +1305,8 @@ object GameEngine {
             pendingProposal = aiOutcome.proposal,
             senate = senate,
             crisis = crisis,
+            storyArc = storyArc,
+            antares = antares,
             lastTurnSummary = summary.ifEmpty { listOf("Turn $nextTurn processed smoothly.") }
         )
         return TurnResult(nextState, logs)
@@ -1370,7 +1451,7 @@ object GameEngine {
                     relations = relations + (human.id to rel.toInt())
                     val pactProtected = stance == DiplomaticStatus.NON_AGGRESSION || stance == DiplomaticStatus.ALLIANCE ||
                         human.status[emp.id] == DiplomaticStatus.NON_AGGRESSION || human.status[emp.id] == DiplomaticStatus.ALLIANCE
-                    if (!atWar && !pactProtected && turnNum >= 10 && aiStrength > 0 && rel <= warRelationThreshold(difficulty) && aiStrength >= hStrength * warStrengthRatio(difficulty)) {
+                    if (!atWar && !pactProtected && turnNum >= 10 && aiStrength > 0 && rel <= warRelationThreshold(difficulty) + emp.personality.warThresholdDelta && aiStrength >= hStrength * warStrengthRatio(difficulty)) {
                         status = status + (human.id to DiplomaticStatus.WAR)
                         empires.replaceAll { if (it.id == human.id) it.copy(status = it.status + (emp.id to DiplomaticStatus.WAR)) else it }
                         logs.add("Turn $turnNum [WAR]: ${emp.name} declared war on ${human.name}!")
@@ -1386,14 +1467,15 @@ object GameEngine {
 
                     // Diplomatic outreach: with warm relations the AI may offer a treaty.
                     if (proposal == null && !atWar) {
+                        val pMult = emp.personality.proposalChanceMult
                         val myTrade = emp.tradeRoutes.any { it.partnerEmpireId == human.id }
                         val theirTrade = human.tradeRoutes.any { it.partnerEmpireId == emp.id }
                         val myResearch = emp.researchPactPartners.contains(human.id)
                         val offerKind = when {
-                            stance != DiplomaticStatus.ALLIANCE && rel >= 75 && Random.nextFloat() < 0.10f -> TreatyKind.ALLIANCE
-                            stance != DiplomaticStatus.NON_AGGRESSION && rel >= 55 && Random.nextFloat() < 0.15f -> TreatyKind.NON_AGGRESSION
-                            !theirTrade && rel >= 45 && Random.nextFloat() < 0.15f -> TreatyKind.TRADE
-                            !myResearch && rel >= 40 && Random.nextFloat() < 0.15f -> TreatyKind.RESEARCH
+                            stance != DiplomaticStatus.ALLIANCE && rel >= 75 && Random.nextFloat() < 0.10f * pMult -> TreatyKind.ALLIANCE
+                            stance != DiplomaticStatus.NON_AGGRESSION && rel >= 55 && Random.nextFloat() < 0.15f * pMult -> TreatyKind.NON_AGGRESSION
+                            !theirTrade && rel >= 45 && Random.nextFloat() < 0.15f * pMult -> TreatyKind.TRADE
+                            !myResearch && rel >= 40 && Random.nextFloat() < 0.15f * pMult -> TreatyKind.RESEARCH
                             else -> null
                         }
                         if (offerKind != null) {
@@ -1616,9 +1698,12 @@ object GameEngine {
             val shipCount = fleets.filter { it.empireId == emp.id }.sumOf { f -> f.ships.sumOf { it.count } }
             // Senate law: Colonial Development Fund (+3 BC per colony, all empires).
             val senateFundIncome = if (senateLaws.contains("res_colonial_fund")) colonies * 3 else 0
-            val nextScore = (colonies * 50) + (researched.size * 35) + (shipCount * 15) + ((emp.bc + bcDelta + senateFundIncome) / 25)
+            val aiOutpostIncome = systems.count { it.outpostOwnerId == emp.id } * 2
+            val aiTradeHubIncome = systems.sumOf { s -> s.planets.count { it.owner == emp.id && it.specialization == PlanetSpecialization.TRADE } } * 15
+            val aiRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.personality.tradeBonus)).roundToInt()
+            val nextScore = (colonies * 50) + (researched.size * 35) + (shipCount * 15) + ((emp.bc + bcDelta + senateFundIncome + aiOutpostIncome + aiTradeHubIncome + aiRouteIncome) / 25)
             empires[i] = emp.copy(
-                bc = emp.bc + bcDelta + senateFundIncome,
+                bc = emp.bc + bcDelta + senateFundIncome + aiOutpostIncome + aiTradeHubIncome + aiRouteIncome,
                 alloys = emp.alloys + alloyDelta - alloysSpent,
                 status = status,
                 relations = relations,
@@ -1657,7 +1742,7 @@ object GameEngine {
         val atkAdmiral = atkEmp?.leaders?.firstOrNull { it.id == atkFleet?.admiralId && it.role == LeaderRole.ADMIRAL }
         val govCombat = if (atkEmp?.government == GovernmentType.AUTOCRACY) 0.20 else 0.0
         val admiralBonus = (atkAdmiral?.bonusVal ?: 0.0) * (1.0 + ((atkAdmiral?.level ?: 1) - 1) * 0.2)
-        val atkMod = 1.0 + (atkEmp?.bonuses?.combat ?: 0.0) + govCombat + admiralBonus + (if (atkFormation == BattleFormation.WEDGE) 0.20 else 0.0)
+        val atkMod = 1.0 + (atkEmp?.bonuses?.combat ?: 0.0) + govCombat + admiralBonus + (if (atkFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (atkEmp?.antaresTech == true) 0.10 else 0.0)
         val atkDefMod = 1.0 + (if (atkFormation == BattleFormation.PHALANX) 0.25 else 0.0)
         val atkSpdBonus = (if (atkFormation == BattleFormation.FLANK) 1 else 0) + (if (atkAdmiral != null) 1 else 0)
         val atkShieldMod = 1.0 + (atkEmp?.bonuses?.shieldBonus ?: 0.0)
@@ -1723,7 +1808,7 @@ object GameEngine {
             )
         }
         val defFormation = defFleet?.formation ?: BattleFormation.STANDARD
-        val defMod = 1.0 + (defEmp?.bonuses?.combat ?: 0.0) + (if (defFormation == BattleFormation.WEDGE) 0.20 else 0.0)
+        val defMod = 1.0 + (defEmp?.bonuses?.combat ?: 0.0) + (if (defFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (defEmp?.antaresTech == true) 0.10 else 0.0)
         val defDefMod = 1.0 + (if (defFormation == BattleFormation.PHALANX) 0.25 else 0.0)
         val rawDefShips = defFleet?.ships?.filter { isWarship(it.designId) }.orEmpty()
         rawDefShips.take(3).forEachIndexed { idx, fs ->

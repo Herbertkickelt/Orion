@@ -1,8 +1,10 @@
 package com.stellarorion.strategy.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.stellarorion.strategy.domain.model.AiPersonality
 import com.stellarorion.strategy.domain.model.HudThemeMode
 import com.stellarorion.strategy.domain.model.MapOverlayMode
+import com.stellarorion.strategy.domain.model.PlanetSpecialization
 
 /**
  * Centralized UI strings. Static chrome (navigation, dialogs, settings, buttons)
@@ -66,6 +68,9 @@ data class AppStrings(
     val overlaySensors: String,
     val overlayTrade: String,
     val overlayBorders: String,
+    val overlayResources: String,
+    val overlayPopulation: String,
+    val overlaySecurity: String,
     val scaleCompact: String,
     val scaleStandard: String,
     val scaleLarge: String,
@@ -157,7 +162,10 @@ data class AppStrings(
     val savedBlueprints: String,
     val activeArmadas: String,
     val galacticSenate: String,
-    val treasuryMarket: String
+    val treasuryMarket: String,
+    val foundOutpost: String,
+    val outpostFound: String,
+    val colonyFocus: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -171,6 +179,9 @@ data class AppStrings(
         MapOverlayMode.SENSORS -> overlaySensors
         MapOverlayMode.TRADE -> overlayTrade
         MapOverlayMode.DIPLOMACY -> overlayBorders
+        MapOverlayMode.RESOURCES -> overlayResources
+        MapOverlayMode.POPULATION -> overlayPopulation
+        MapOverlayMode.SECURITY -> overlaySecurity
     }
 
     fun autosaveLabel(interval: AutosaveInterval): String = when (interval) {
@@ -204,6 +215,7 @@ val EnglishStrings = AppStrings(
     themeEmerald = "Bio Emerald", themeCrimson = "Crimson War",
     overlayStandard = "Standard", overlaySensors = "Sensors",
     overlayTrade = "Trade", overlayBorders = "Borders",
+    overlayResources = "Resources", overlayPopulation = "Population", overlaySecurity = "Security",
     scaleCompact = "Compact (90%)", scaleStandard = "Standard (100%)", scaleLarge = "Large (115%)",
     every5Turns = "Every 5 turns", every10Turns = "Every 10 turns", every25Turns = "Every 25 turns",
     confirmTurnTitle = "End of Turn",
@@ -251,7 +263,8 @@ val EnglishStrings = AppStrings(
     shipyardDesigner = "IMPERIAL SHIPYARD DESIGNER", equippedModules = "EQUIPPED MODULES",
     shipSystems = "AVAILABLE SHIP SYSTEMS & SPECIAL MODULES",
     savedBlueprints = "SAVED IMPERIAL BLUEPRINTS", activeArmadas = "ACTIVE IMPERIAL ARMADAS",
-    galacticSenate = "GALACTIC SENATE COUNCIL", treasuryMarket = "TREASURY, TAXATION & GALACTIC MARKET"
+    galacticSenate = "GALACTIC SENATE COUNCIL", treasuryMarket = "TREASURY, TAXATION & GALACTIC MARKET",
+    foundOutpost = "Found Outpost (colony ship)", outpostFound = "OUTPOST", colonyFocus = "COLONY FOCUS"
 )
 
 val GermanStrings = AppStrings(
@@ -278,6 +291,7 @@ val GermanStrings = AppStrings(
     themeEmerald = "Bio-Smaragd", themeCrimson = "Karmesin-Krieg",
     overlayStandard = "Standard", overlaySensors = "Sensoren",
     overlayTrade = "Handel", overlayBorders = "Grenzen",
+    overlayResources = "Ressourcen", overlayPopulation = "Bevölkerung", overlaySecurity = "Sicherheit",
     scaleCompact = "Kompakt (90 %)", scaleStandard = "Standard (100 %)", scaleLarge = "Groß (115 %)",
     every5Turns = "Alle 5 Runden", every10Turns = "Alle 10 Runden", every25Turns = "Alle 25 Runden",
     confirmTurnTitle = "Rundenende",
@@ -325,7 +339,8 @@ val GermanStrings = AppStrings(
     shipyardDesigner = "IMPERIALE WERFT-DESIGNER", equippedModules = "MONTIERTE MODULE",
     shipSystems = "VERFÜGBARE SCHIFFSSYSTEME & SPEZIALMODULE",
     savedBlueprints = "GESPEICHERTE IMPERIALE BLAUPAUSEN", activeArmadas = "AKTIVE IMPERIALE ARMADAS",
-    galacticSenate = "GALAKTISCHER SENATSRAT", treasuryMarket = "SCHATZAMT, STEUERN & GALAKTISCHER MARKT"
+    galacticSenate = "GALAKTISCHER SENATSRAT", treasuryMarket = "SCHATZAMT, STEUERN & GALAKTISCHER MARKT",
+    foundOutpost = "Außenposten gründen (Kolonieschiff)", outpostFound = "AUSSENPOSTEN", colonyFocus = "KOLONIE-FOKUS"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {
@@ -334,6 +349,12 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
 }
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }
+
+val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.ENGLISH }
+
+fun AiPersonality.localizedTitle(l: AppLanguage): String = if (l == AppLanguage.GERMAN) de else en
+fun AiPersonality.localizedDesc(l: AppLanguage): String = if (l == AppLanguage.GERMAN) descDe else descEn
+fun PlanetSpecialization.localized(l: AppLanguage): String = if (l == AppLanguage.GERMAN) de else en
 
 /** Whether decorative animations should run (settings toggle). */
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }

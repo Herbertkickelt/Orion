@@ -27,8 +27,8 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 10 | **FTL-Vielfalt**: Wurmloch-Löcher im Hyperlanen-Netz, Sprungbruch-Ausnahmen, Gate-Bau | Stellaris, ES2 | 🔶 Wurmlöcher existieren (1-Runden-Transit, KI/Auto-Explore nutzen sie jetzt); fehlt: Wurmloch-Gates als Bauwerk |
 | 11 | **Planeten-Invasion-Tiefe**: Bodentruppen rekrutieren, Ausrüstung (Panzer/Artillerie), Terrormitteln vs. Befreiung | MoO2 | 🔶 Invasion ja, Truppen-Management nein |
 | 12 | **Raummonster & Wächter**: Guardian of Orion, Amöben, Kristall-Schwärme als Risiken/Chancen | MoO2, Stellaris | ✅ Kern implementiert: Guardian of Orion (PWR 180/2500 BC) + 2 Zufalls-Wächter, Flottenvernichtung bei Unterlegenheit, Kolonisierungs-Sperre, KI meidet schwache Ziele, Map-Marker (Android + Desktop); fehlt: taktische Wächter-Kämpfe, wandernde Monster |
-| 13 | **Story-Arcs & Questketten**: Fraktions-Kampagnen mit Entscheidungen über 50+ Runden | ES2 (Faction Quests) | 🔶 Einzel-Events ja, kein Ketten-Aufbau |
-| 14 | **Antares-Attacken**: periodische Invasionen aus dem Antares-Portal, Belohnungs-Tech | MoO2 | 🔶 Crisis-Raum ja, Portal-Narrativ fehlt |
+| 13 | **Story-Arcs & Questketten**: Fraktions-Kampagnen mit Entscheidungen über 50+ Runden | ES2 (Faction Quests) | ✅ Kern implementiert: Story-Arc „Der Antares-Schlüssel" (4 Stufen: 3 Anomalien vermessen → Wächter töten → 3 Verträge → 6 Kolonien, je 500–1000 BC Belohnung, Öffnet das Antares-Portal); fehlt: mehrere parallele Arcts, Fraktions-spezifische Ketten |
+| 14 | **Antares-Attacken**: periodische Invasionen aus dem Antares-Portal, Belohnungs-Tech | MoO2 | ✅ Kern implementiert: Wellen alle 8 Runden nach Arc-Abschluss (PWR 100+40/Welle), Sieg → BC-Salvat, jede 2. Welle → dauerhafte Antares-Tech (+10% Kampf); Niederlage → Kolonialüberfall; fehlt: taktische Portal-Schlacht |
 | 15 | **Artefakt-Planeten & Vorläufer-Ruinen**: einmalige Mega-Boni beim Survey | MoO2 (Artifacts), ISG | 🔶 Landmarks ja, kein Artefakt-System |
 
 ## A-Tier — Wichtige Systeme (zweite Priorität)
@@ -41,9 +41,9 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 19 | **Strategische Ressourcen**: Exotic Materials schalten Schiffskomponenten frei | Stellaris, GC4 | 🔶 Alloys ja, seltene Ressourcen-Vorkommen fehlen |
 | 20 | **Megastruktur-Ökonomie**: Dyson-Sphäre, Ringwelt mit Bau-Fortschritt über Ären | Stellaris, GC4 | 🔶 Megastructures vorhanden — Ausbau zu Era-Projekten |
 | 21 | **Auto-Kampf-Simulation** mit vorhersehbarem, fairem Ergebnis + Kampfvorschau | MoO2 Auto-Combat | 🔶 vorhanden — Vorschau-Schätzung fehlt |
-| 22 | **KI-Persönlichkeiten sichtbar**: Aggressor/Händler/Wissenschaftler mit erkennbarem Verhalten & Diplomatie-Stil | Stellaris, MoO2 | 🔶 AI-Profile intern, nicht im Diplo-UI sichtbar |
-| 23 | **Terraforming-Stufen & Planeten-Spezialisierung** (Fabrikwelt/Forschungswelt) | MoO2, GC4 | 🔶 Terraform-Queue ja, Spezialisierungs-Modi fehlen |
-| 24 | **Grenzen & Outpost-Expansion**: Einfluss-Zonen, Outposts auf leeren Systemen | GC4, Stellaris | 🔶 Starbases ja, kein Einfluss-Border-System |
+| 22 | **KI-Persönlichkeiten sichtbar**: Aggressor/Händler/Wissenschaftler mit erkennbarem Verhalten & Diplomatie-Stil | Stellaris, MoO2 | ✅ implementiert: 5 Doctrinen (Aggressor/Trader/Wissenschaftler/Diplomat/Expansionist) mit messbaren Effekten (Kriegsschwelle ±20, Angebots-Frequenz ×0.5–1.5, Handel +10%) + Anzeige im Diplomatie-UI (DE/EN) |
+| 23 | **Terraforming-Stufen & Planeten-Spezialisierung** (Fabrikwelt/Forschungswelt) | MoO2, GC4 | ✅ Spezialisierung implementiert: Fabrikwelt (+25% Prod), Forschungswelt (+25% RP), Handelszentrum (+15 BC), Umschalter in der Kolonie-Ansicht; Terraforming-Stufen bereits 🔶 vorhanden |
+| 24 | **Grenzen & Outpost-Expansion**: Einfluss-Zonen, Outposts auf leeren Systemen | GC4, Stellaris | 🔶 Outposts implementiert: Kolonieschiff → Außenposten auf leeren Systemen (+2 BC, +50 Einfluss, Grenz-Overlay zeigt sie); fehlt: komplettes Einfluss-Punktesystem mit Grenz-Kriechen |
 | 25 | **Victory-Refinement**: Diplomatie-Sieg per Rat, Wissens-Sieg, Besitz-Sieg mit Anteils-% | MoO2, Stellaris | ✅ mehrere Pfade vorhanden |
 | 26 | **Replay & Statistik-Grafiken**: Pop/Forschung/Produktion-Verlauf pro Imperium | Stellaris, GC4 | ❌ fehlend |
 | 27 | **Datgetriebene Moddbarkeit**: Rassen/Techs/Events aus JSON laden | Stellaris (Kläranlage der Genrefähigkeit) | 🔶 Engine datenbasiert, kein Mod-Ordner |
@@ -60,7 +60,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 33 | **Benachrichtigungs-Zentrale**: aufgeschobene Meldungen, Filter, „Später erledigen" | Stellaris | 🔶 Event-Log ja, kein Task-Queue |
 | 34 | **Hotkeys & Power-User-Steuerung**: Tastatur-Navigation, Schnellbefehle | alle PC-4X | ❌ fehlend |
 | 35 | **Galaxie-Generator-Optionen**: Alter, Anomalie-Dichte, Monster an/aus, Ressourcen-Reichtum | Stellaris, ISG | 🔶 Größe/Form ja, Detailregler fehlen |
-| 36 | **Kart-Overlays erweitern**: Ressourcen-, Sicherheits-, Bevölkerungs-Dichte-Ansicht | GC4 | 🔶 4 Overlays vorhanden |
+| 36 | **Kart-Overlays erweitern**: Ressourcen-, Sicherheits-, Bevölkerungs-Dichte-Ansicht | GC4 | ✅ implementiert: 7 Overlays (Standard/Sensoren/Handel/Grenzen + Neu: Ressourcen-Ringe nach Reichtum, Bevölkerungs-Heatmap, Sicherheits-Ringe grün/rot) |
 | 37 | **Audio-Tiefe**: pro-Rasse-Themes, taktische Kampf-Musik, Voice-Alerts | MoO2 (Remaster), ES2 | 🔶 Sound-Engine vorhanden, Themes dünn |
 | 38 | **Farbblind-Modus & Symbol-Unterscheidung** | moderne UX | ❌ fehlend |
 | 39 | **Achievement-Meta mit hart zu bekommenden Trophäen** („Solo gegen 7 auf Impossible") | Stellaris, Paradox | 🔶 Achievements vorhanden |

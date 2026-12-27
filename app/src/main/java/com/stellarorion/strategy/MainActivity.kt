@@ -46,6 +46,7 @@ import com.stellarorion.strategy.domain.model.TreatyKind
 import com.stellarorion.strategy.ui.AppTab
 import com.stellarorion.strategy.ui.GameViewModel
 import com.stellarorion.strategy.ui.LocalAnimationsEnabled
+import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.LocalHapticsEnabled
 import com.stellarorion.strategy.ui.stringsFor
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
             val density = LocalDensity.current
             CompositionLocalProvider(
                 LocalAppStrings provides stringsFor(prefs.language),
+                LocalAppLanguage provides prefs.language,
                 LocalAnimationsEnabled provides prefs.animationsEnabled,
                 LocalHapticsEnabled provides prefs.hapticsEnabled,
                 LocalDensity provides androidx.compose.ui.unit.Density(
@@ -448,6 +450,7 @@ private fun ActiveTabViewport(
             onScanAnomaly = { vm.scanAnomaly(it) },
             onBuildMiningStation = { vm.buildMiningStation(it) },
             onBuildOrUpgradeStarbase = { vm.buildOrUpgradeStarbase(it) },
+            onFoundOutpost = { vm.foundOutpost(it) },
             onDispatchFleet = { fId, targetId -> vm.dispatchFleet(fId, targetId) },
             onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
             onTriggerCombat = { sysId, empId -> vm.triggerCombat(sysId, empId) },
@@ -464,7 +467,8 @@ private fun ActiveTabViewport(
             onQueueBuilding = { pId, b -> vm.queueBuilding(pId, b) },
             onQueueShip = { pId, h -> vm.queueShip(pId, h) },
             onQueueCustomShip = { pId, d -> vm.queueCustomShip(pId, d) },
-            onQueueMegastructure = { pId, m -> vm.queueMegastructure(pId, m) }
+            onQueueMegastructure = { pId, m -> vm.queueMegastructure(pId, m) },
+            onSetSpecialization = { sysId, pId, spec -> vm.setPlanetSpecialization(sysId, pId, spec) }
         )
         AppTab.TECH -> TechTreeScreen(
             gameState = gameState,

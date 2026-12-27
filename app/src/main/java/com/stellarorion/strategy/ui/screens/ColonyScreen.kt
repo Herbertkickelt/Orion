@@ -35,7 +35,9 @@ import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.components.AnimatedPlanetOrb
+import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
+import com.stellarorion.strategy.ui.localized
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -52,10 +54,12 @@ fun ColonyScreen(
     onQueueBuilding: (String, BuildingType) -> Unit,
     onQueueShip: (String, HullSize) -> Unit,
     onQueueCustomShip: (String, ShipDesign) -> Unit,
-    onQueueMegastructure: (String, MegastructureType) -> Unit
+    onQueueMegastructure: (String, MegastructureType) -> Unit,
+    onSetSpecialization: (String, String, PlanetSpecialization) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
+    val lang = LocalAppLanguage.current
     val playerEmpire = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
     val ownedPlanets = remember(gameState.systems, gameState.playerEmpireId) {
         gameState.systems.flatMap { sys ->
@@ -116,7 +120,8 @@ fun ColonyScreen(
                     onQueueBuilding = onQueueBuilding,
                     onQueueShip = onQueueShip,
                     onQueueCustomShip = onQueueCustomShip,
-                    onQueueMegastructure = onQueueMegastructure
+                    onQueueMegastructure = onQueueMegastructure,
+                    onSetSpecialization = onSetSpecialization
                 )
             }
         }
@@ -156,7 +161,8 @@ fun ColonyScreen(
                     onQueueBuilding = onQueueBuilding,
                     onQueueShip = onQueueShip,
                     onQueueCustomShip = onQueueCustomShip,
-                    onQueueMegastructure = onQueueMegastructure
+                    onQueueMegastructure = onQueueMegastructure,
+                    onSetSpecialization = onSetSpecialization
                 )
             }
         }
@@ -198,10 +204,12 @@ private fun ColonyDetailHub(
     onQueueBuilding: (String, BuildingType) -> Unit,
     onQueueShip: (String, HullSize) -> Unit,
     onQueueCustomShip: (String, ShipDesign) -> Unit,
-    onQueueMegastructure: (String, MegastructureType) -> Unit
+    onQueueMegastructure: (String, MegastructureType) -> Unit,
+    onSetSpecialization: (String, String, PlanetSpecialization) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
+    val lang = LocalAppLanguage.current
     var buildCategoryTab by remember { mutableIntStateOf(0) } // 0 = Buildings, 1 = Hulls, 2 = Blueprints, 3 = Megastructures
     val bannerDrawable = when (planet.type) {
         PlanetType.VOLCANIC, PlanetType.BARREN, PlanetType.ARID -> R.drawable.planet_volcanic_surface
@@ -284,6 +292,27 @@ private fun ColonyDetailHub(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Auto-Governor", fontSize = 12.sp, color = OrionColors.TextSecondary)
                             Switch(checked = planet.autoGovernor, onCheckedChange = { onToggleAutoGovernor(planet.id) })
+                        }
+                    }
+                    // Colony focus (roadmap #23): Factory / Research / Trade specializations.
+                    Text(str.colonyFocus, style = MaterialTheme.typography.labelSmall, color = OrionColors.TextSecondary)
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PlanetSpecialization.entries.forEach { spec ->
+                            val active = planet.specialization == spec
+                            OutlinedButton(
+                                onClick = { onSetSpecialization(planet.systemId, planet.id, spec) },
+                                modifier = Modifier.heightIn(min = 40.dp),
+                                border = BorderStroke(1.dp, if (active) accent else OrionColors.BorderSubtle),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) {
+                                Text(
+                                    spec.localized(lang),
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    color = if (active) accent else OrionColors.TextSecondary,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
                         }
                     }
                     AllocationSliderRow("Agriculture / Habitation", planet.foodAlloc, OrionColors.EmeraldSuccess) { v ->

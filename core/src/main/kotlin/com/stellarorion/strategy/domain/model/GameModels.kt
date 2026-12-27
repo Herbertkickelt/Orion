@@ -294,8 +294,19 @@ data class Planet(
     val autoGovernor: Boolean = false,
     val rarityYield: String? = null,
     val landmark: String? = null,
-    val blockadedBy: String? = null
+    val blockadedBy: String? = null,
+    /** Economic focus chosen by the governor: boosts one output channel. */
+    val specialization: PlanetSpecialization = PlanetSpecialization.NONE
 )
+
+/** Planet economic focus (roadmap #23). */
+@Serializable
+enum class PlanetSpecialization(val en: String, val de: String) {
+    NONE("Balanced", "Ausbalanciert"),
+    FACTORY("Factory World (+25% PROD)", "Fabrikwelt (+25% Prod)"),
+    RESEARCH("Research World (+25% RP)", "Forschungswelt (+25% FE)"),
+    TRADE("Trade Hub (+15 BC/turn)", "Handelszentrum (+15 BC/Runde)")
+}
 
 @Serializable
 enum class StarSpectralClass {
@@ -331,7 +342,9 @@ data class StarSystem(
     val miningStationOwner: String? = null,
     val culturalInfluence: Map<String, Int> = emptyMap(),
     /** Ancient guardian monster blocking the system until destroyed. */
-    val guardian: PlanetGuardian? = null
+    val guardian: PlanetGuardian? = null,
+    /** Outpost claim on an otherwise unclaimed system (roadmap #24). */
+    val outpostOwnerId: String? = null
 )
 
 /** Ancient war machine guarding a rich system (MoO2 Guardian style). */
@@ -502,6 +515,37 @@ data class CrisisState(
     val targetSystemId: String? = null
 )
 
+/** Visible AI doctrine: shapes war appetite, treaty offers and trade income. */
+@Serializable
+enum class AiPersonality(
+    val en: String, val de: String,
+    val descEn: String, val descDe: String,
+    val warThresholdDelta: Int = 0,
+    val proposalChanceMult: Float = 1.0f,
+    val tradeBonus: Float = 0.0f
+) {
+    AGGRESSOR("Aggressor", "Aggressor",
+        "Builds war fleets early, strikes below -25 relations.",
+        "Baut früh Kriegsflotten, greift unter -25 Beziehung an.",
+        warThresholdDelta = 20, proposalChanceMult = 0.5f),
+    TRADER("Trader", "Händler",
+        "Loves trade pacts, +10% trade income, rarely wars.",
+        "Liebt Handelspakete, +10% Handelseinkommen, selten Kriege.",
+        warThresholdDelta = -10, proposalChanceMult = 1.5f, tradeBonus = 0.10f),
+    SCIENTIST("Scientist", "Wissenschaftler",
+        "Offers research pacts, values knowledge over conquest.",
+        "Bietet Forschungspakte an, schätzt Wissen mehr als Eroberung.",
+        warThresholdDelta = -15, proposalChanceMult = 1.2f),
+    DIPLOMAT("Diplomat", "Diplomat",
+        "Brokery pacts and alliances, avoids conflicts.",
+        "Vermittelt Pakte und Allianzen, vermeidet Konflikte.",
+        warThresholdDelta = -20, proposalChanceMult = 1.4f),
+    EXPANSIONIST("Expansionist", "Expansionist",
+        "Rapid colonizer, contests border systems aggressively.",
+        "Rascher Kolonisator, beansprucht Grenzsysteme aggressiv.",
+        warThresholdDelta = 10, proposalChanceMult = 0.8f)
+}
+
 @Serializable
 data class Empire(
     val id: String,
@@ -529,6 +573,9 @@ data class Empire(
     val lockedTechIds: List<String> = emptyList(),
     val techProgress: Map<String, Int> = emptyMap(),
     val customDesigns: List<ShipDesign> = emptyList(),
+    val personality: AiPersonality = AiPersonality.DIPLOMAT,
+    /** Antares salvage tech: +10% combat once a wave of the Antares incursion is beaten. */
+    val antaresTech: Boolean = false,
     val relations: Map<String, Int> = emptyMap(),
     val status: Map<String, DiplomaticStatus> = emptyMap(),
     val tradeRoutes: List<TradeRoute> = emptyList(),
@@ -667,7 +714,10 @@ enum class MapOverlayMode(val label: String) {
     STANDARD("Standard"),
     SENSORS("Sensors"),
     TRADE("Trade"),
-    DIPLOMACY("Borders")
+    DIPLOMACY("Borders"),
+    RESOURCES("Resources"),
+    POPULATION("Population"),
+    SECURITY("Security")
 }
 
 @Serializable
@@ -712,5 +762,26 @@ data class GameState(
     val lastTurnSummary: List<String> = emptyList(),
     val settings: GameSettings = GameSettings(),
     val victoryType: String? = null,
-    val pendingProposal: DiplomaticProposal? = null
+    val pendingProposal: DiplomaticProposal? = null,
+    /** Fraktion quest chain (roadmap #13). */
+    val storyArc: StoryArcState = StoryArcState(),
+    /** Antares incursion waves (roadmap #14). */
+    val antares: AntaresState = AntaresState()
+)
+
+/** Staged quest chain: "The Antares Key". */
+@Serializable
+data class StoryArcState(
+    val arcId: String = "antares_key",
+    val stageIndex: Int = 0,
+    val completed: Boolean = false
+)
+
+/** Antares portal waves: periodic raids with escalating power and salvage tech rewards. */
+@Serializable
+data class AntaresState(
+    val active: Boolean = false,
+    val wave: Int = 0,
+    val nextWaveTurn: Int = 0,
+    val wavesDefeated: Int = 0
 )

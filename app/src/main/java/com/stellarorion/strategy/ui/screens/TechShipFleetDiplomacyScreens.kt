@@ -42,7 +42,10 @@ import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
+import com.stellarorion.strategy.ui.localizedDesc
+import com.stellarorion.strategy.ui.localizedTitle
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -708,9 +711,16 @@ fun DiplomacyScreen(
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        val lang = LocalAppLanguage.current
                         Column(modifier = Modifier.weight(1f)) {
                             Text(rival.name, style = MaterialTheme.typography.titleMedium, color = empColor)
                             Text("${rival.category.displayName} • Leader: ${rival.leader} • $systemsCount Systems", style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                            Text(
+                                "${rival.personality.localizedTitle(lang)} — ${rival.personality.localizedDesc(lang)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 10.sp,
+                                color = if (rival.personality == com.stellarorion.strategy.domain.model.AiPersonality.AGGRESSOR) OrionColors.CrimsonDanger else OrionColors.IndigoAccent
+                            )
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(status.name, style = MaterialTheme.typography.labelMedium, color = if (status == DiplomaticStatus.WAR) OrionColors.CrimsonDanger else OrionColors.EmeraldSuccess)

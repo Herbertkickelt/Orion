@@ -1089,6 +1089,72 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Roadmap #23: set a colony's economic focus. */
+    fun setPlanetSpecialization(systemId: String, planetId: String, spec: PlanetSpecialization) {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            systems = state.systems.map { sys ->
+                if (sys.id != systemId) sys else sys.copy(
+                    planets = sys.planets.map { if (it.id == planetId) it.copy(specialization = spec) else it }
+                )
+            }
+        )
+        syncMpState()
+        _statusBanner.value = "Colony focus set: ${spec.en}."
+    }
+
+    /** Roadmap #24: claim an unclaimed system with a colony ship (outpost instead of colony). */
+    fun foundOutpost(systemId: String) {
+        sound.playVictory()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val sys = state.systems.firstOrNull { it.id == systemId } ?: return
+        if (sys.outpostOwnerId != null) {
+            _statusBanner.value = "${sys.name} already hosts an outpost."
+            return
+        }
+        if (sys.planets.any { it.owner != null }) {
+            _statusBanner.value = "${sys.name} is already claimed by a colony."
+            return
+        }
+        val activeGuardian = sys.guardian?.takeIf { !it.defeated }
+        if (activeGuardian != null) {
+            _statusBanner.value = "The ${activeGuardian.name} blocks any outpost at ${sys.name}."
+            return
+        }
+        val carrier = state.fleets.firstOrNull { f ->
+            f.empireId == player.id && f.originSystemId == systemId && f.targetSystemId == null &&
+                f.ships.any { it.designId == "colony_ship" && it.count > 0 }
+        }
+        if (carrier == null) {
+            _statusBanner.value = "Requires a colony ship in orbit of ${systemName(systemId)} to found an outpost."
+            return
+        }
+        _gameState.value = state.copy(
+            systems = state.systems.map { s ->
+                if (s.id != systemId) s else s.copy(
+                    outpostOwnerId = player.id,
+                    exploredBy = (s.exploredBy + player.id).distinct(),
+                    culturalInfluence = s.culturalInfluence + (player.id to ((s.culturalInfluence[player.id] ?: 0) + 50))
+                )
+            },
+            fleets = state.fleets.mapNotNull { f ->
+                if (f.id != carrier.id) return@mapNotNull f
+                val ships = f.ships.mapNotNull { s ->
+                    if (s.designId == "colony_ship") {
+                        val remaining = s.count - 1
+                        if (remaining > 0) s.copy(count = remaining) else null
+                    } else s
+                }
+                if (ships.isEmpty()) null else f.copy(ships = ships)
+            }
+        )
+        syncMpState()
+        logMessage("Outpost founded at ${sys.name}: +2 BC/turn, extended influence.")
+        _statusBanner.value = "Outpost founded at ${sys.name}!"
+    }
+
     fun rotateCombatUnit(clockwise: Boolean) {
         val combat = _gameState.value.activeCombat ?: return
         val unitId = _selectedCombatUnitId.value ?: return

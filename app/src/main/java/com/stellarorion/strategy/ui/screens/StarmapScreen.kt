@@ -73,6 +73,7 @@ fun StarmapScreen(
     onScanAnomaly: (String) -> Unit,
     onBuildMiningStation: (String) -> Unit,
     onBuildOrUpgradeStarbase: (String) -> Unit,
+    onFoundOutpost: (String) -> Unit,
     onDispatchFleet: (String, String) -> Unit,
     onSetFleetFormation: (String, BattleFormation) -> Unit,
     onTriggerCombat: (String, String) -> Unit,
@@ -268,6 +269,53 @@ fun StarmapScreen(
                                 end = project(playerSys[k + 1].x, playerSys[k + 1].y),
                                 strokeWidth = 2.5f,
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 8f), dashOffset)
+                            )
+                        }
+                    }
+                } else if (mapOverlayMode == MapOverlayMode.RESOURCES) {
+                    systems.filter { it.planets.isNotEmpty() && it.exploredBy.contains(gameState.playerEmpireId) }.forEach { sys ->
+                        val best = sys.planets.maxByOrNull { it.mineralRichness.ordinal } ?: return@forEach
+                        val color = when (best.mineralRichness) {
+                            MineralRichness.ULTRA_RICH -> OrionColors.EmeraldSuccess
+                            MineralRichness.RICH -> Color(0xFF84CC16)
+                            MineralRichness.MODERATE -> OrionColors.AmberGold
+                            MineralRichness.POOR -> OrionColors.CrimsonDanger
+                        }
+                        drawCircle(
+                            color = color.copy(alpha = 0.65f),
+                            radius = (14f + best.mineralRichness.ordinal * 6f) * zoom,
+                            center = project(sys.x, sys.y),
+                            style = Stroke(width = 2.5f)
+                        )
+                    }
+                } else if (mapOverlayMode == MapOverlayMode.POPULATION) {
+                    systems.forEach { sys ->
+                        val pops = sys.planets.filter { it.owner != null }.sumOf { it.pops.size }
+                        if (pops > 0) {
+                            val ownerId = sys.planets.firstOrNull { it.owner != null }?.owner
+                            val empColor = Color(gameState.empires.firstOrNull { it.id == ownerId }?.colorHex ?: 0xFF94A3B8)
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(empColor.copy(alpha = 0.45f), Color.Transparent),
+                                    center = project(sys.x, sys.y),
+                                    radius = (12f + pops * 5f) * zoom
+                                ),
+                                radius = (12f + pops * 5f) * zoom,
+                                center = project(sys.x, sys.y)
+                            )
+                        }
+                    }
+                } else if (mapOverlayMode == MapOverlayMode.SECURITY) {
+                    systems.forEach { sys ->
+                        val owner = sys.planets.firstOrNull { it.owner != null }?.owner ?: sys.outpostOwnerId
+                        if (owner != null) {
+                            val secured = sys.starbase != null || sys.planets.any { it.buildings.contains(BuildingType.MISSILE_BASE) }
+                            val col = if (secured) OrionColors.EmeraldSuccess else OrionColors.CrimsonDanger
+                            drawCircle(
+                                color = col.copy(alpha = 0.6f),
+                                radius = 16f * zoom,
+                                center = project(sys.x, sys.y),
+                                style = Stroke(width = 3f)
                             )
                         }
                     }
@@ -500,6 +548,7 @@ fun StarmapScreen(
                     onScanAnomaly = onScanAnomaly,
                     onBuildMiningStation = onBuildMiningStation,
                     onBuildOrUpgradeStarbase = onBuildOrUpgradeStarbase,
+                        onFoundOutpost = onFoundOutpost,
                     onDispatchFleet = onDispatchFleet,
                     onSetFleetFormation = onSetFleetFormation,
                     onTriggerCombat = onTriggerCombat,
@@ -530,6 +579,7 @@ fun StarmapScreen(
                         onScanAnomaly = onScanAnomaly,
                         onBuildMiningStation = onBuildMiningStation,
                         onBuildOrUpgradeStarbase = onBuildOrUpgradeStarbase,
+                        onFoundOutpost = onFoundOutpost,
                         onDispatchFleet = onDispatchFleet,
                         onSetFleetFormation = onSetFleetFormation,
                         onTriggerCombat = onTriggerCombat,
@@ -552,6 +602,7 @@ private fun SystemInspectorContent(
     onScanAnomaly: (String) -> Unit,
     onBuildMiningStation: (String) -> Unit,
     onBuildOrUpgradeStarbase: (String) -> Unit,
+    onFoundOutpost: (String) -> Unit,
     onDispatchFleet: (String, String) -> Unit,
     onSetFleetFormation: (String, BattleFormation) -> Unit,
     onTriggerCombat: (String, String) -> Unit,
@@ -629,6 +680,22 @@ private fun SystemInspectorContent(
                     system.guardian?.takeIf { !it.defeated }?.let { add("⚠ GUARDIAN: ${it.name} (PWR ${it.power})") }
                 }.joinToString(" • ")
                 Text(tags, style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = if (system.guardian?.defeated == false) OrionColors.CrimsonDanger else OrionColors.AmberGold)
+            }
+            val canOutpost = system != null && system.outpostOwnerId == null &&
+                system.planets.all { it.owner == null } &&
+                system.guardian?.defeated != false &&
+                gameState.fleets.any { f ->
+                    f.empireId == gameState.playerEmpireId && f.originSystemId == system.id && f.targetSystemId == null &&
+                        f.ships.any { it.designId == "colony_ship" && it.count > 0 }
+                }
+            if (canOutpost) {
+                OutlinedButton(
+                    onClick = { onFoundOutpost(system.id) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    border = BorderStroke(1.dp, OrionColors.IndigoAccent)
+                ) {
+                    Text(str.foundOutpost, color = OrionColors.IndigoAccent, fontSize = 12.sp)
+                }
             }
             if (onClose != null) {
                 IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
