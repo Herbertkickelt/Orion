@@ -928,6 +928,7 @@ fun CodexDialog(
     onDismiss: () -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     var tab by remember { mutableIntStateOf(0) }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -979,7 +980,6 @@ fun CodexDialog(
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (tab) {
                         4 -> {
-                            val str = LocalAppStrings.current
                             item { Text(str.statisticsTitle, style = MaterialTheme.typography.titleMedium, color = accent) }
                             item {
                                 val empireRows = gameState.statsHistory.groupBy { it.empireId }
