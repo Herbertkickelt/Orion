@@ -3,6 +3,14 @@ package com.stellarorion.strategy.network
 import com.stellarorion.strategy.domain.model.RaceId
 import kotlinx.serialization.Serializable
 
+/** A directly-hosted Orion room found on the local network (NSD/mDNS/UDP). */
+@Serializable
+data class DiscoveredHost(
+    val serviceName: String,
+    val hostIp: String,
+    val port: Int
+)
+
 @Serializable
 enum class NetMsgType {
     HELLO,

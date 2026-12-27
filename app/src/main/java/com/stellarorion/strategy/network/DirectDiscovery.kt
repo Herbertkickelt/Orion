@@ -5,14 +5,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.util.Log
 
-/** A directly-hosted Orion room found on the local network via NSD/mDNS. */
-data class DiscoveredHost(
-    val serviceName: String,
-    val hostIp: String,
-    val port: Int
-)
-
-object DirectNet {
+object DirectNetAndroid {
     /** mDNS service type used for direct 2-device sessions (no relay server). */
     const val SERVICE_TYPE = "_orion4x._tcp."
     const val DEFAULT_ROOM_NAME = "Orion Direct"
@@ -31,7 +24,7 @@ class DirectGameAdvertiser(context: Context) {
         val sanitized = roomName.filter { it.isLetterOrDigit() || it == ' ' || it == '-' }
             .trim()
             .take(20)
-            .ifBlank { DirectNet.DEFAULT_ROOM_NAME }
+            .ifBlank { DirectNetAndroid.DEFAULT_ROOM_NAME }
 
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {
@@ -47,7 +40,7 @@ class DirectGameAdvertiser(context: Context) {
 
         val serviceInfo = NsdServiceInfo().apply {
             setServiceName(sanitized)
-            setServiceType(DirectNet.SERVICE_TYPE)
+            setServiceType(DirectNetAndroid.SERVICE_TYPE)
             setPort(port)
         }
         runCatching {
@@ -85,7 +78,7 @@ class DirectGameDiscovery(context: Context) {
                 discoveryListener = null
             }
             override fun onServiceFound(info: NsdServiceInfo) {
-                if (!info.serviceType.equals(DirectNet.SERVICE_TYPE, ignoreCase = true)) return
+                if (!info.serviceType.equals(DirectNetAndroid.SERVICE_TYPE, ignoreCase = true)) return
                 nsdManager.resolveService(info, object : NsdManager.ResolveListener {
                     override fun onServiceResolved(resolved: NsdServiceInfo) {
                         val ip = resolved.host?.hostAddress ?: return
@@ -111,7 +104,7 @@ class DirectGameDiscovery(context: Context) {
         }
         discoveryListener = listener
         runCatching {
-            nsdManager.discoverServices(DirectNet.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+            nsdManager.discoverServices(DirectNetAndroid.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         }
     }
 
