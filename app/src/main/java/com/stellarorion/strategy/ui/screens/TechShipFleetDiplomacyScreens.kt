@@ -46,6 +46,8 @@ import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.localizedDesc
 import com.stellarorion.strategy.ui.localizedTitle
+import com.stellarorion.strategy.ui.techDescription
+import com.stellarorion.strategy.ui.techName
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
