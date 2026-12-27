@@ -57,6 +57,7 @@ import com.stellarorion.strategy.network.MultiplayerUiState
 import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.localizedCons
+import com.stellarorion.strategy.ui.localizedName
 import com.stellarorion.strategy.ui.localizedDescription
 import com.stellarorion.strategy.ui.localizedPros
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
