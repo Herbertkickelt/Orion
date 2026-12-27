@@ -45,8 +45,12 @@ class MultiplayerSyncManager(
     context: Context,
     private val onRemoteGameStateReceived: (GameState) -> Unit
 ) {
+    private val appContext = context.applicationContext
     private val directAdvertiser = DirectGameAdvertiser(context)
     private val directDiscovery = DirectGameDiscovery(context)
+    private val udpAdvertiser = UdpGameAdvertiser()
+    private val udpScanner = UdpGameScanner()
+    private var multicastLock: android.net.wifi.WifiManager.MulticastLock? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json {
         ignoreUnknownKeys = true
@@ -88,8 +92,9 @@ class MultiplayerSyncManager(
             try {
                 val srv = ServerSocket(port)
                 serverSocket = srv
-                // Make the room discoverable on the local network (direct 2-device mode).
+                // Make the room discoverable: NSD (Android peers) + UDP broadcast (desktop peers).
                 directAdvertiser.register(port, hostInfo.name)
+                udpAdvertiser.start(hostInfo.name, port)
                 _uiState.value = MultiplayerUiState(
                     isConnected = true,
                     isHost = true,
@@ -237,7 +242,7 @@ class MultiplayerSyncManager(
                                 if (env.activePlayerId.isNotBlank()) {
                                     _uiState.value = _uiState.value.copy(turnLockPlayerId = env.activePlayerId)
                                 }
-                                onRemoteGameStateReceived(st)
+                                onRemoteGameStateReceived(applyGuestSeat(st))
                             }
                         }
                         else -> {}
@@ -252,17 +257,19 @@ class MultiplayerSyncManager(
         }
     }
 
-    /** Start scanning the local network for directly-hosted Orion rooms. */
+    /** Start scanning the local network: UDP broadcast (all platforms) + NSD (Android). */
     fun startDirectScan() {
         if (_uiState.value.isConnected || _uiState.value.isScanning) return
         _uiState.value = _uiState.value.copy(isScanning = true, discoveredHosts = emptyList())
+        acquireMulticastLock()
+        // Cross-platform channel (Linux / Windows hosts advertise via UDP).
+        udpScanner.start(
+            onFound = { host -> addDiscoveredHost(host) },
+            onLost = { host -> removeDiscoveredHost(host) }
+        )
+        // Android-native channel (mDNS).
         directDiscovery.start(
-            onFound = { host ->
-                val current = _uiState.value
-                _uiState.value = current.copy(
-                    discoveredHosts = (current.discoveredHosts + host).distinctBy { it.serviceName }
-                )
-            },
+            onFound = { host -> addDiscoveredHost(host) },
             onLost = { name ->
                 val current = _uiState.value
                 _uiState.value = current.copy(
@@ -272,8 +279,41 @@ class MultiplayerSyncManager(
         )
     }
 
+    private fun addDiscoveredHost(host: DiscoveredHost) {
+        val current = _uiState.value
+        _uiState.value = current.copy(
+            discoveredHosts = (current.discoveredHosts + host)
+                .distinctBy { "${it.hostIp}:${it.port}" }
+        )
+    }
+
+    private fun removeDiscoveredHost(host: DiscoveredHost) {
+        val current = _uiState.value
+        _uiState.value = current.copy(
+            discoveredHosts = current.discoveredHosts.filterNot { "${it.hostIp}:${it.port}" == "${host.hostIp}:${host.port}" }
+        )
+    }
+
+    private fun acquireMulticastLock() {
+        if (multicastLock?.isHeld == true) return
+        runCatching {
+            val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+            multicastLock = wifi?.createMulticastLock("orion4x-scan")?.apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        }
+    }
+
+    private fun releaseMulticastLock() {
+        runCatching { multicastLock?.release() }
+        multicastLock = null
+    }
+
     fun stopDirectScan() {
         directDiscovery.stop()
+        udpScanner.stop()
+        releaseMulticastLock()
         _uiState.value = _uiState.value.copy(isScanning = false)
     }
 
@@ -345,7 +385,7 @@ class MultiplayerSyncManager(
                                 if (env.activePlayerId.isNotBlank()) {
                                     _uiState.value = _uiState.value.copy(turnLockPlayerId = env.activePlayerId)
                                 }
-                                onRemoteGameStateReceived(st)
+                                onRemoteGameStateReceived(applyGuestSeat(st))
                             }
                         }
                         else -> {}
@@ -358,6 +398,19 @@ class MultiplayerSyncManager(
                 )
             }
         }
+    }
+
+    /**
+     * Network hotseat seat assignment: the first network guest takes the second
+     * human empire, so both commanders control their own empire while sharing
+     * one deterministic GameState. Hosts apply states unchanged.
+     */
+    private fun applyGuestSeat(st: GameState): GameState {
+        if (_uiState.value.isHost || !_uiState.value.isConnected) return st
+        val humans = st.empires.filter { it.isPlayer }
+        if (humans.size < 2) return st
+        val mine = humans[1]
+        return if (mine.id == st.playerEmpireId) st else st.copy(playerEmpireId = mine.id)
     }
 
     /** Decode a GameState payload, rejecting envelopes whose checksum does not match. */
@@ -427,6 +480,7 @@ class MultiplayerSyncManager(
     fun disconnect() {
         stopDirectScan()
         directAdvertiser.unregister()
+        udpAdvertiser.stop()
         hostedClients.clear()
         runCatching { serverSocket?.close() }
         runCatching { clientSocket?.close() }

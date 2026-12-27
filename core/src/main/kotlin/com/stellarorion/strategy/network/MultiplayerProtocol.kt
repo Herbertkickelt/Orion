@@ -41,6 +41,8 @@ data class NetEnvelope(
     val turn: Int = 1,
     /** Player currently allowed to commit the next turn (round-robin turn token). */
     val activePlayerId: String = "",
+    /** Human empire id assigned to the receiving peer (network hotseat seat). */
+    val assignedEmpireId: String = "",
     val checksum: String = ""
 )
 
