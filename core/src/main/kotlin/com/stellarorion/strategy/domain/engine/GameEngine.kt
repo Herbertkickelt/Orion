@@ -875,9 +875,9 @@ object GameEngine {
         summary.addAll(aiOutcome.summary)
         // A human-initiated battle this turn takes the table; otherwise an AI raid opens one.
         if (combatTriggeredSystem == null && aiOutcome.attack != null) {
-            combatTriggeredSystem = systems.firstOrNull { it.id == aiOutcome.attack?.first }
-            combatAttackerId = aiOutcome.attack?.second
-            combatEnemyId = aiOutcome.attack?.third
+            combatTriggeredSystem = systems.firstOrNull { it.id == aiOutcome.attack?.systemId }
+            combatAttackerId = aiOutcome.attack?.attackerId
+            combatEnemyId = aiOutcome.attack?.defenderId
         }
         // Colonies are sensor posts: everything in their range is surveyed.
         systems = revealAroundColonies(systems).toMutableList()
@@ -1292,7 +1292,7 @@ object GameEngine {
             // A warring AI with spare credits raises a starbase over its home system.
             val homeSystem = systems.firstOrNull { s -> s.planets.any { it.owner == emp.id } }
             if (!isCrisis && atWarWithHuman && emp.bc >= 500 && homeSystem?.starbase == null && homeSystem != null) {
-                systems = systems.map { s -> if (s.id == homeSystem.id) s.copy(starbase = Starbase("sb_${UUID.randomUUID().toString().take(6)}", homeSystem.id, "${homeSystem.name} Starbase", 1, 100, 40)) else s }
+                systems = systems.map { s -> if (s.id == homeSystem.id) s.copy(starbase = Starbase("sb_${UUID.randomUUID().toString().take(6)}", homeSystem.id, "${homeSystem.name} Starbase", 1, 100, 40)) else s }.toMutableList()
                 bcDelta -= 150
                 logs.add("Turn $turnNum: ${emp.name} raised a starbase over ${homeSystem.name}.")
             }

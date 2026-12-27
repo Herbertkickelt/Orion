@@ -465,7 +465,7 @@ fun FleetScreen(
                         fleet.ships.forEach { s ->
                             Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(6.dp)) {
                                 Text(
-                                    text = "${s.count}x ${GameData.shipDisplayName(s.designId, gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }?.customDesigns ?: emptyList()).uppercase()}${if (s.vetLevel > 0) " ★${s.vetLevel}" else ""}",
+                                    text = "${s.count}x ${GameData.shipDisplayName(s.designId, player?.customDesigns ?: emptyList()).uppercase()}${if (s.vetLevel > 0) " ★${s.vetLevel}" else ""}",
                                     style = MonoNumericStyle.copy(fontSize = 11.sp),
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     color = OrionColors.AmberGold
