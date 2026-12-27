@@ -58,8 +58,8 @@ class AppPreferencesStore(context: Context) {
         return runCatching { json.decodeFromString<AppPreferences>(raw) }.getOrDefault(AppPreferences())
     }
 
-    fun save(prefs: AppPreferences) {
-        prefs.edit().putString(KEY, json.encodeToString(prefs)).apply()
+    fun save(preferences: AppPreferences) {
+        prefs.edit().putString(KEY, json.encodeToString(preferences)).apply()
     }
 
     companion object {

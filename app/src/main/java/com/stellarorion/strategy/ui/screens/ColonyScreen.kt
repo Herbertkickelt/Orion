@@ -201,6 +201,7 @@ private fun ColonyDetailHub(
     onQueueMegastructure: (String, MegastructureType) -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     var buildCategoryTab by remember { mutableIntStateOf(0) } // 0 = Buildings, 1 = Hulls, 2 = Blueprints, 3 = Megastructures
     val bannerDrawable = when (planet.type) {
         PlanetType.VOLCANIC, PlanetType.BARREN, PlanetType.ARID -> R.drawable.planet_volcanic_surface

@@ -68,7 +68,10 @@ class MainActivity : ComponentActivity() {
                 LocalAppStrings provides stringsFor(prefs.language),
                 LocalAnimationsEnabled provides prefs.animationsEnabled,
                 LocalHapticsEnabled provides prefs.hapticsEnabled,
-                LocalDensity provides density.copy(fontScale = density.fontScale * prefs.uiScale.factor)
+                LocalDensity provides androidx.compose.ui.unit.Density(
+                    density = density.density,
+                    fontScale = density.fontScale * prefs.uiScale.factor
+                )
             ) {
                 StellarOrionTheme(hudThemeMode = prefs.hudThemeMode) {
                     StellarOrionApp(vm = vm)
