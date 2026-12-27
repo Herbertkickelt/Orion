@@ -102,7 +102,7 @@ class DirectGameDiscovery(context: Context) {
                     }
                 })
             }
-            override fun onServiceLost(info: NsdServiceInfo, errorCode: Int) {
+            override fun onServiceLost(info: NsdServiceInfo) {
                 val removed = synchronized(known) { known.remove(info.serviceName) }
                 if (removed) onLost(info.serviceName ?: "Orion Room")
             }
