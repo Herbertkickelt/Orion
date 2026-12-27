@@ -4,11 +4,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.stellarorion.strategy.R
+import com.stellarorion.strategy.domain.model.HudThemeMode
+import com.stellarorion.strategy.domain.model.RaceCategory
+import com.stellarorion.strategy.domain.model.RaceId
 
 object OrionColors {
     val SpaceBlack = Color(0xFF030712)
@@ -24,27 +30,12 @@ object OrionColors {
     val TextSecondary = Color(0xFF94A3B8)
 }
 
+val LocalHudAccent = staticCompositionLocalOf { OrionColors.LaserCyan }
+
 val MonoNumericStyle = TextStyle(
     fontFamily = FontFamily.Monospace,
     fontFeatureSettings = "tnum",
     fontWeight = FontWeight.SemiBold
-)
-
-private val OrionDarkColorScheme = darkColorScheme(
-    primary = OrionColors.LaserCyan,
-    onPrimary = Color(0xFF021017),
-    secondary = OrionColors.AmberGold,
-    onSecondary = Color(0xFF1C1102),
-    tertiary = OrionColors.EmeraldSuccess,
-    background = OrionColors.SpaceBlack,
-    onBackground = OrionColors.TextPrimary,
-    surface = OrionColors.PanelSlate,
-    onSurface = OrionColors.TextPrimary,
-    surfaceVariant = OrionColors.SurfaceElevated,
-    onSurfaceVariant = OrionColors.TextSecondary,
-    outline = OrionColors.BorderSubtle,
-    error = OrionColors.CrimsonDanger,
-    onError = Color.White
 )
 
 private val OrionTypography = Typography(
@@ -78,10 +69,46 @@ private val OrionTypography = Typography(
 )
 
 @Composable
-fun StellarOrionTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = OrionDarkColorScheme,
-        typography = OrionTypography,
-        content = content
+fun StellarOrionTheme(
+    hudThemeMode: HudThemeMode = HudThemeMode.OBSIDIAN_CYAN,
+    content: @Composable () -> Unit
+) {
+    val accent = Color(hudThemeMode.accentHex)
+    val scheme = darkColorScheme(
+        primary = accent,
+        onPrimary = Color(0xFF021017),
+        secondary = OrionColors.AmberGold,
+        onSecondary = Color(0xFF1C1102),
+        tertiary = OrionColors.EmeraldSuccess,
+        background = OrionColors.SpaceBlack,
+        onBackground = OrionColors.TextPrimary,
+        surface = OrionColors.PanelSlate,
+        onSurface = OrionColors.TextPrimary,
+        surfaceVariant = OrionColors.SurfaceElevated,
+        onSurfaceVariant = OrionColors.TextSecondary,
+        outline = OrionColors.BorderSubtle,
+        error = OrionColors.CrimsonDanger,
+        onError = Color.White
     )
+
+    CompositionLocalProvider(LocalHudAccent provides accent) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = OrionTypography,
+            content = content
+        )
+    }
+}
+
+fun portraitResForRace(raceId: RaceId, category: RaceCategory): Int = when (raceId) {
+    RaceId.TERRAN -> R.drawable.race_terran_portrait
+    RaceId.MECHANOID -> R.drawable.race_mechanoid_portrait
+    RaceId.SYLVARI, RaceId.MYKORRHIZA, RaceId.AETHERION -> R.drawable.race_sylvari_portrait
+    RaceId.NEXIS_CYBORG, RaceId.VALKYRIA_ORDER, RaceId.TACHYON_CORSAIRS,
+    RaceId.XENO_GRAFT, RaceId.AURELIA_ARISTOCRACY, RaceId.OBSIDIAN_WALKERS -> R.drawable.race_cyborg_portrait
+    else -> when (category) {
+        RaceCategory.BIOLOGICAL -> R.drawable.race_sylvari_portrait
+        RaceCategory.MECHANICAL -> R.drawable.race_mechanoid_portrait
+        RaceCategory.SEMI_MECHANICAL -> R.drawable.race_cyborg_portrait
+    }
 }

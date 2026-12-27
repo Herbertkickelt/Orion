@@ -5,9 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stellarorion.strategy.audio.NativeSoundEngine
 import com.stellarorion.strategy.data.GameData
-import com.stellarorion.strategy.data.local.EventLogEntity
-import com.stellarorion.strategy.data.local.OrionDatabase
-import com.stellarorion.strategy.data.local.SaveSlotEntity
+import com.stellarorion.strategy.data.local.*
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +19,7 @@ import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.random.Random
 
 enum class AppTab(val label: String) {
     STARMAP("Starmap"),
@@ -51,11 +50,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedSystemId = MutableStateFlow<String?>(null)
     val selectedSystemId: StateFlow<String?> = _selectedSystemId.asStateFlow()
 
-    private val _selectedCombatUnitId = MutableStateFlow<String?>("u1")
+    private val _selectedCombatUnitId = MutableStateFlow<String?>("atk_1")
     val selectedCombatUnitId: StateFlow<String?> = _selectedCombatUnitId.asStateFlow()
 
     private val _soundEnabled = MutableStateFlow(true)
     val soundEnabled: StateFlow<Boolean> = _soundEnabled.asStateFlow()
+
+    private val _hudThemeMode = MutableStateFlow(HudThemeMode.OBSIDIAN_CYAN)
+    val hudThemeMode: StateFlow<HudThemeMode> = _hudThemeMode.asStateFlow()
+
+    private val _mapOverlayMode = MutableStateFlow(MapOverlayMode.STANDARD)
+    val mapOverlayMode: StateFlow<MapOverlayMode> = _mapOverlayMode.asStateFlow()
+
+    private val _showTurnSummary = MutableStateFlow(false)
+    val showTurnSummary: StateFlow<Boolean> = _showTurnSummary.asStateFlow()
 
     private val _statusBanner = MutableStateFlow<String?>(null)
     val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
@@ -66,9 +74,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val eventLogs: StateFlow<List<EventLogEntity>> = dao.observeEventLogs()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val savedCustomRaces: StateFlow<List<CustomRaceConfig>> = dao.observeCustomRaces()
+        .map { list ->
+            list.mapNotNull { entity ->
+                runCatching { json.decodeFromString<CustomRaceConfig>(entity.serializedConfig) }.getOrNull()
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val achievements: StateFlow<List<AchievementEntity>> = dao.observeAchievements()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     fun selectTab(tab: AppTab) {
         sound.playClick()
         _activeTab.value = tab
+    }
+
+    fun setHudTheme(mode: HudThemeMode) {
+        sound.playClick()
+        _hudThemeMode.value = mode
+        _statusBanner.value = "HUD Theme set to ${mode.label}"
+    }
+
+    fun setMapOverlay(mode: MapOverlayMode) {
+        sound.playClick()
+        _mapOverlayMode.value = mode
     }
 
     fun toggleSound() {
@@ -81,22 +111,55 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _statusBanner.value = null
     }
 
+    fun dismissTurnSummary() {
+        sound.playClick()
+        _showTurnSummary.value = false
+    }
+
+    fun confirmHotseatHandoff() {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(awaitingHotseatHandoff = false)
+        val playerHome = state.systems.firstOrNull { s -> s.planets.any { it.owner == state.playerEmpireId } }
+        if (playerHome != null) _selectedSystemId.value = playerHome.id
+    }
+
+    fun saveCustomRaceConfig(config: CustomRaceConfig) {
+        sound.playClick()
+        viewModelScope.launch {
+            val payload = withContext(Dispatchers.Default) { json.encodeToString(config) }
+            dao.upsertCustomRace(CustomRaceEntity(config.id, config.name, payload))
+            _statusBanner.value = "Saved custom empire '${config.name}'."
+        }
+    }
+
+    fun deleteCustomRaceConfig(id: String) {
+        sound.playClick()
+        viewModelScope.launch {
+            dao.deleteCustomRace(id)
+        }
+    }
+
     fun startGame(raceId: RaceId, settings: GameSettings) {
         sound.playVictory()
         val initial = GameEngine.createNewGame(raceId, settings)
         _gameState.value = initial
         _selectedSystemId.value = initial.systems.firstOrNull()?.id
         _activeTab.value = AppTab.STARMAP
+        _showTurnSummary.value = false
+
+        if (raceId == RaceId.CUSTOM) unlockAchievement("custom_empire")
+        if (settings.humanPlayerCount > 1) unlockAchievement("hotseat_launch")
 
         viewModelScope.launch {
             dao.clearLogs()
-            val raceName = GameData.RACES.getValue(raceId).name
+            val trait = GameData.resolveEffectiveRaceTrait(raceId, settings.customRace)
             dao.insertLogs(
                 listOf(
                     EventLogEntity(
                         turn = 1,
                         category = "SYSTEM",
-                        message = "Turn 1: $raceName launched campaign (${settings.galaxySize.name} galaxy, ${settings.difficulty.name})."
+                        message = "Turn 1: ${trait.name} (${settings.galaxyShape.displayName}, ${settings.humanPlayerCount} Human(s)) launched campaign."
                     )
                 )
             )
@@ -115,18 +178,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun nextTurn() {
         sound.playTurnEnd()
+        val prevTurn = _gameState.value.turn
         val result = GameEngine.processNextTurn(_gameState.value)
         _gameState.value = result.nextState
+        if (result.nextState.status == GameStateStatus.VICTORY) unlockAchievement("victory_achieved")
+
         if (result.nextState.activeCombat != null) {
             _selectedCombatUnitId.value = result.nextState.activeCombat.units.firstOrNull {
                 it.empireId == result.nextState.playerEmpireId
             }?.id
+        } else if (result.nextState.turn > prevTurn && !result.nextState.awaitingHotseatHandoff) {
+            _showTurnSummary.value = true
         }
+
         viewModelScope.launch {
             val entities = result.generatedLogs.map { msg ->
                 EventLogEntity(
                     turn = result.nextState.turn,
-                    category = if (msg.contains("[EVENT]")) "EVENT" else "TURN",
+                    category = when {
+                        msg.contains("[EVENT]") -> "EVENT"
+                        msg.contains("[SENATE]") -> "SENATE"
+                        msg.contains("[CRISIS]") -> "CRISIS"
+                        else -> "TURN"
+                    },
                     message = msg
                 )
             }
@@ -141,6 +215,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val updatedSystems = state.systems.map { sys ->
             if (sys.id != systemId) sys
             else sys.copy(
+                exploredBy = (sys.exploredBy + player.id).distinct(),
                 planets = sys.planets.map { p ->
                     if (p.id != planetId || p.owner != null) p
                     else p.copy(
@@ -154,7 +229,60 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         _gameState.value = state.copy(systems = updatedSystems)
-        logMessage("Colonized new planet in ${updatedSystems.firstOrNull { it.id == systemId }?.name ?: systemId}.")
+        unlockAchievement("first_colony")
+        logMessage("Colonized new planet in ${systemName(systemId)}.")
+        _statusBanner.value = "Colony established in ${systemName(systemId)}."
+    }
+
+    fun scanAnomaly(systemId: String) {
+        sound.playVictory()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val sys = state.systems.firstOrNull { it.id == systemId } ?: return
+        val anomaly = sys.anomaly ?: return
+        if (sys.anomalyScannedBy.contains(player.id)) return
+
+        val updatedEmpires = state.empires.map { emp ->
+            if (emp.id != player.id) emp else when (anomaly) {
+                AnomalyType.PRECURSOR_RUINS -> {
+                    val tid = emp.currentTechId
+                    val map = emp.techProgress.toMutableMap()
+                    if (tid != null) map[tid] = (map[tid] ?: 0) + 180
+                    emp.copy(bc = emp.bc + 100, techProgress = map)
+                }
+                AnomalyType.ANCIENT_SHIPYARD -> emp.copy(alloys = emp.alloys + 80, neutronium = emp.neutronium + 10)
+                AnomalyType.XENON_CRYSTAL_VEIN -> emp.copy(xenon = emp.xenon + 15)
+                AnomalyType.SUBSPACE_RIFT -> emp.copy(antimatter = emp.antimatter + 10)
+                AnomalyType.PIRATE_CACHE -> emp.copy(bc = emp.bc + 250)
+            }
+        }
+        val updatedSystems = state.systems.map {
+            if (it.id == systemId) it.copy(anomalyScannedBy = it.anomalyScannedBy + player.id, exploredBy = (it.exploredBy + player.id).distinct())
+            else it
+        }
+        _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems)
+        _statusBanner.value = "Anomaly scanned: ${anomaly.rewardDesc}"
+        logMessage("Scanned ${anomaly.title} in ${sys.name}: ${anomaly.rewardDesc}.")
+    }
+
+    fun buildMiningStation(systemId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val sys = state.systems.firstOrNull { it.id == systemId } ?: return
+        if (!sys.hasAsteroidBelt || sys.miningStationOwner != null) return
+        if (player.bc < 100) {
+            _statusBanner.value = "Requires 100 BC to build an Orbital Mining Rig."
+            return
+        }
+        val updatedSystems = state.systems.map {
+            if (it.id == systemId) it.copy(miningStationOwner = player.id) else it
+        }
+        val updatedEmpires = state.empires.map {
+            if (it.id == player.id) it.copy(bc = it.bc - 100) else it
+        }
+        _gameState.value = state.copy(systems = updatedSystems, empires = updatedEmpires)
+        _statusBanner.value = "Asteroid Mining Rig operational (+10 Alloys, +12 BC/turn)."
     }
 
     fun buildOrUpgradeStarbase(systemId: String) {
@@ -179,23 +307,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         val updatedEmpires = state.empires.map { if (it.id == player.id) it.copy(bc = it.bc - 150) else it }
         _gameState.value = state.copy(systems = updatedSystems, empires = updatedEmpires)
-        logMessage("Starbase constructed/upgraded at ${updatedSystems.firstOrNull { it.id == systemId }?.name ?: systemId}.")
+        unlockAchievement("first_starbase")
+        logMessage("Starbase constructed/upgraded at ${systemName(systemId)}.")
     }
 
     fun dispatchFleet(fleetId: String, targetSystemId: String) {
         sound.playClick()
         val state = _gameState.value
         val targetSys = state.systems.firstOrNull { it.id == targetSystemId }
+        val fleet = state.fleets.firstOrNull { it.id == fleetId } ?: return
+        val originSys = state.systems.firstOrNull { it.id == fleet.originSystemId }
+        val isWormholeJump = originSys?.wormholeTargetId == targetSystemId
         val updatedFleets = state.fleets.map { f ->
             if (f.id == fleetId) {
                 val dist = if (targetSys != null) hypot(targetSys.x - f.x, targetSys.y - f.y) else 0.3f
-                val travelTurns = max(1, ceil(dist * 8f).toInt())
+                val travelTurns = if (isWormholeJump) 1 else max(1, ceil(dist * 7.5f).toInt())
                 f.copy(targetSystemId = targetSystemId, progress = 0, currentTurn = 0, totalTurns = travelTurns)
             } else f
         }
         _gameState.value = state.copy(fleets = updatedFleets)
         val targetName = targetSys?.name ?: targetSystemId
-        _statusBanner.value = "Fleet dispatched toward $targetName."
+        _statusBanner.value = if (isWormholeJump) "Wormhole transit initiated to $targetName (1 Turn)!" else "Fleet dispatched toward $targetName."
+    }
+
+    fun setFleetFormation(fleetId: String, formation: BattleFormation) {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            fleets = state.fleets.map { if (it.id == fleetId) it.copy(formation = formation) else it }
+        )
+        _statusBanner.value = "Formation set: ${formation.displayName}"
     }
 
     fun updateColonySliders(planetId: String, food: Int, prod: Int, research: Int) {
@@ -214,36 +355,93 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _gameState.value = state.copy(systems = updatedSystems)
     }
 
+    fun toggleAutoGovernor(planetId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            systems = state.systems.map { sys ->
+                sys.copy(planets = sys.planets.map { p -> if (p.id == planetId) p.copy(autoGovernor = !p.autoGovernor) else p })
+            }
+        )
+    }
+
     fun queueBuilding(planetId: String, buildingType: BuildingType) {
         sound.playClick()
         val bDef = GameData.BUILDINGS[buildingType] ?: return
-        val state = _gameState.value
-        val updatedSystems = state.systems.map { sys ->
-            sys.copy(
-                planets = sys.planets.map { p ->
-                    if (p.id == planetId) {
-                        p.copy(currentBuild = BuildQueueItem(BuildItemType.BUILDING, buildingType.name, 0, bDef.cost))
-                    } else p
-                }
-            )
-        }
-        _gameState.value = state.copy(systems = updatedSystems)
+        enqueueItem(planetId, BuildQueueItem(BuildItemType.BUILDING, buildingType.name, 0, bDef.cost))
     }
 
     fun queueShip(planetId: String, hullSize: HullSize) {
         sound.playClick()
         val hDef = GameData.SHIP_HULLS[hullSize] ?: return
+        enqueueItem(planetId, BuildQueueItem(BuildItemType.SHIP, hullSize.name.lowercase(), 0, hDef.cost))
+    }
+
+    fun queueCustomShip(planetId: String, design: ShipDesign) {
+        sound.playClick()
+        enqueueItem(planetId, BuildQueueItem(BuildItemType.SHIP, design.name, 0, design.cost, designId = design.id))
+    }
+
+    fun queueTerraform(planetId: String) {
+        sound.playClick()
+        enqueueItem(planetId, BuildQueueItem(BuildItemType.TERRAFORM, "Planetary Terraforming", 0, 220))
+        unlockAchievement("terraform_world")
+    }
+
+    private fun enqueueItem(planetId: String, item: BuildQueueItem) {
         val state = _gameState.value
         val updatedSystems = state.systems.map { sys ->
             sys.copy(
                 planets = sys.planets.map { p ->
-                    if (p.id == planetId) {
-                        p.copy(currentBuild = BuildQueueItem(BuildItemType.SHIP, hullSize.name.lowercase(), 0, hDef.cost))
-                    } else p
+                    if (p.id != planetId) p
+                    else if (p.currentBuild == null) p.copy(currentBuild = item)
+                    else if (p.buildQueue.size < 5) p.copy(buildQueue = p.buildQueue + item)
+                    else p
                 }
             )
         }
         _gameState.value = state.copy(systems = updatedSystems)
+        _statusBanner.value = "Queued ${item.itemId} on colony."
+    }
+
+    fun rushBuyBuild(planetId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val planet = state.systems.flatMap { it.planets }.firstOrNull { it.id == planetId } ?: return
+        val cur = planet.currentBuild ?: return
+        val remaining = (cur.cost - cur.progress).coerceAtLeast(1)
+        val bcCost = remaining * 2
+        if (player.bc < bcCost) {
+            _statusBanner.value = "Need $bcCost BC to rush-complete ${cur.itemId}."
+            return
+        }
+        val updatedSystems = state.systems.map { sys ->
+            sys.copy(
+                planets = sys.planets.map { p ->
+                    if (p.id == planetId) p.copy(currentBuild = cur.copy(progress = cur.cost)) else p
+                }
+            )
+        }
+        val updatedEmpires = state.empires.map { if (it.id == player.id) it.copy(bc = it.bc - bcCost) else it }
+        _gameState.value = state.copy(systems = updatedSystems, empires = updatedEmpires)
+        _statusBanner.value = "Rush-bought ${cur.itemId} for $bcCost BC! Completes next turn."
+    }
+
+    fun setTaxRate(rate: Int) {
+        val clamped = rate.coerceIn(0, 50)
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            empires = state.empires.map { if (it.id == state.playerEmpireId) it.copy(taxRate = clamped) else it }
+        )
+    }
+
+    fun setResearchDirective(directive: ResearchDirective) {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            empires = state.empires.map { if (it.id == state.playerEmpireId) it.copy(researchDirective = directive) else it }
+        )
     }
 
     fun selectResearch(techId: String) {
@@ -258,6 +456,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun saveShipDesign(name: String, hull: HullSize, components: List<String>, attack: Int, defense: Int, hp: Int, cost: Int) {
         sound.playClick()
         val state = _gameState.value
+        val resolvedComps = components.mapNotNull { id -> GameData.SHIP_COMPONENTS.firstOrNull { it.id == id } }
+        val special = resolvedComps.firstOrNull { it.special != SpecialModule.NONE }?.special ?: SpecialModule.NONE
+        val speed = max(1, resolvedComps.filter { it.type == ComponentType.ENGINE }.sumOf { it.power } + 1)
         val design = ShipDesign(
             id = "design_${UUID.randomUUID().toString().take(6)}",
             empireId = state.playerEmpireId,
@@ -267,14 +468,38 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             attack = attack,
             defense = defense,
             hp = hp,
-            speed = 3,
-            cost = cost
+            speed = speed,
+            cost = cost,
+            special = special
         )
         val updatedEmpires = state.empires.map { emp ->
             if (emp.id == state.playerEmpireId) emp.copy(customDesigns = emp.customDesigns + design) else emp
         }
         _gameState.value = state.copy(empires = updatedEmpires)
         _statusBanner.value = "Blueprint '${design.name}' saved to imperial dockyards."
+    }
+
+    fun tradeMarketResource(resource: String, buy: Boolean) {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val updated = when (resource) {
+            "alloys" -> if (buy && player.bc >= 80) player.copy(bc = player.bc - 80, alloys = player.alloys + 40)
+            else if (!buy && player.alloys >= 40) player.copy(bc = player.bc + 60, alloys = player.alloys - 40) else null
+            "neutronium" -> if (buy && player.bc >= 120) player.copy(bc = player.bc - 120, neutronium = player.neutronium + 10)
+            else if (!buy && player.neutronium >= 10) player.copy(bc = player.bc + 90, neutronium = player.neutronium - 10) else null
+            "xenon" -> if (buy && player.bc >= 120) player.copy(bc = player.bc - 120, xenon = player.xenon + 10)
+            else if (!buy && player.xenon >= 10) player.copy(bc = player.bc + 90, xenon = player.xenon - 10) else null
+            "antimatter" -> if (buy && player.bc >= 160) player.copy(bc = player.bc - 160, antimatter = player.antimatter + 5)
+            else if (!buy && player.antimatter >= 5) player.copy(bc = player.bc + 120, antimatter = player.antimatter - 5) else null
+            else -> null
+        }
+        if (updated == null) {
+            _statusBanner.value = "Insufficient funds or resource stock for market exchange."
+            return
+        }
+        _gameState.value = state.copy(empires = state.empires.map { if (it.id == player.id) updated else it })
+        _statusBanner.value = "${if (buy) "Purchased" else "Sold"} $resource on Galactic Market."
     }
 
     fun declareWar(targetEmpireId: String) {
@@ -289,6 +514,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         logMessage("Peace treaty signed with ${empireName(targetEmpireId)}.")
     }
 
+    fun formAlliance(targetEmpireId: String) {
+        sound.playVictory()
+        updateDiplomacy(targetEmpireId, DiplomaticStatus.ALLIANCE, 85)
+        logMessage("Grand Alliance formed with ${empireName(targetEmpireId)}.")
+    }
+
     fun signTradeTreaty(targetEmpireId: String) {
         sound.playClick()
         val state = _gameState.value
@@ -296,12 +527,92 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (emp.id == state.playerEmpireId && emp.tradeRoutes.none { it.partnerEmpireId == targetEmpireId }) {
                 emp.copy(
                     bc = emp.bc + 150,
-                    tradeRoutes = emp.tradeRoutes + TradeRoute("tr_${UUID.randomUUID().toString().take(6)}", emp.id, targetEmpireId, 30)
+                    tradeRoutes = emp.tradeRoutes + TradeRoute("tr_${UUID.randomUUID().toString().take(6)}", emp.id, targetEmpireId, 35)
                 )
             } else emp
         }
         _gameState.value = state.copy(empires = updatedEmpires)
-        logMessage("Trade Treaty established with ${empireName(targetEmpireId)} (+30 BC/turn).")
+        logMessage("Trade Treaty established with ${empireName(targetEmpireId)} (+35 BC/turn).")
+    }
+
+    fun executeEspionageMission(targetEmpireId: String, mission: EspionageMission) {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        if (player.espionagePoints < mission.costEp) {
+            _statusBanner.value = "Requires ${mission.costEp} EP for ${mission.title}."
+            return
+        }
+        val successChance = (0.70 + player.bonuses.espionageBonus).coerceIn(0.3, 0.95)
+        val success = Random.nextDouble() < successChance
+
+        var updatedEmpires = state.empires.map { emp ->
+            if (emp.id != player.id) emp else emp.copy(espionagePoints = emp.espionagePoints - mission.costEp)
+        }
+        var updatedSystems = state.systems
+
+        if (success) {
+            when (mission) {
+                EspionageMission.STEAL_TECH -> {
+                    updatedEmpires = updatedEmpires.map { emp ->
+                        if (emp.id != player.id) emp else {
+                            val tid = emp.currentTechId
+                            val map = emp.techProgress.toMutableMap()
+                            if (tid != null) map[tid] = (map[tid] ?: 0) + 120
+                            emp.copy(techProgress = map)
+                        }
+                    }
+                }
+                EspionageMission.SABOTAGE_INDUSTRY -> {
+                    updatedSystems = updatedSystems.map { sys ->
+                        sys.copy(planets = sys.planets.map { p ->
+                            if (p.owner == targetEmpireId && p.currentBuild != null) {
+                                p.copy(currentBuild = p.currentBuild.copy(progress = max(0, p.currentBuild.progress - 60)))
+                            } else p
+                        })
+                    }
+                }
+                EspionageMission.INCITE_UNREST -> {
+                    updatedSystems = updatedSystems.map { sys ->
+                        sys.copy(planets = sys.planets.map { p ->
+                            if (p.owner == targetEmpireId) p.copy(morale = max(20, p.morale - 25)) else p
+                        })
+                    }
+                }
+                EspionageMission.STEAL_MAPS -> {
+                    updatedSystems = updatedSystems.map { sys ->
+                        if (sys.exploredBy.contains(targetEmpireId) && !sys.exploredBy.contains(player.id)) {
+                            sys.copy(exploredBy = sys.exploredBy + player.id)
+                        } else sys
+                    }
+                }
+            }
+            unlockAchievement("espionage_op")
+            _statusBanner.value = "Espionage Success: ${mission.title} against ${empireName(targetEmpireId)}!"
+            logMessage("Shadow Ops: ${mission.title} succeeded against ${empireName(targetEmpireId)}.")
+        } else {
+            _statusBanner.value = "Agent compromised! ${mission.title} failed (-15 Relations)."
+            updatedEmpires = updatedEmpires.map { emp ->
+                if (emp.id == targetEmpireId) emp.copy(relations = emp.relations + (player.id to ((emp.relations[player.id] ?: 0) - 15))) else emp
+            }
+        }
+        _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems)
+    }
+
+    fun voteSenate(inFavor: Boolean) {
+        sound.playVictory()
+        val state = _gameState.value
+        val res = state.senate.activeResolution ?: return
+        val newFor = res.votesFor + (if (inFavor) 2 else 0)
+        val newAgainst = res.votesAgainst + (if (!inFavor) 2 else 0)
+        val passed = newFor > newAgainst
+        val nextLaws = if (passed) (state.senate.enactedLaws + res.effectCode).distinct() else state.senate.enactedLaws
+        _gameState.value = state.copy(
+            senate = state.senate.copy(activeResolution = null, enactedLaws = nextLaws)
+        )
+        unlockAchievement("senate_vote")
+        _statusBanner.value = if (passed) "Senate passed '${res.title}'!" else "Senate rejected '${res.title}'."
+        logMessage("Galactic Senate ${if (passed) "enacted" else "defeated"} ${res.title} ($newFor–$newAgainst).")
     }
 
     private fun updateDiplomacy(targetEmpireId: String, status: DiplomaticStatus, relationScore: Int) {
@@ -324,14 +635,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun triggerCombat(systemId: String, enemyEmpireId: String) {
         sound.playClick()
-        val combat = GameEngine.createCombatState(systemId, _gameState.value.playerEmpireId, enemyEmpireId)
-        _selectedCombatUnitId.value = combat.units.firstOrNull { it.empireId == _gameState.value.playerEmpireId }?.id
-        _gameState.value = _gameState.value.copy(activeCombat = combat)
+        val state = _gameState.value
+        val combat = GameEngine.createCombatState(systemId, state.playerEmpireId, enemyEmpireId, state)
+        _selectedCombatUnitId.value = combat.units.firstOrNull { it.empireId == state.playerEmpireId }?.id
+        _gameState.value = state.copy(activeCombat = combat)
+        unlockAchievement("first_battle")
     }
 
     fun selectCombatUnit(unitId: String) {
         sound.playClick()
         _selectedCombatUnitId.value = unitId
+    }
+
+    fun moveCombatUnit(targetX: Int, targetY: Int) {
+        val combat = _gameState.value.activeCombat ?: return
+        val unitId = _selectedCombatUnitId.value ?: return
+        val updated = GameEngine.moveTacticalUnit(combat, unitId, targetX, targetY)
+        if (updated != combat) {
+            sound.playClick()
+            _gameState.value = _gameState.value.copy(activeCombat = updated)
+        }
     }
 
     fun attackCombatTarget(targetUnitId: String) {
@@ -371,14 +694,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun triggerInvasion(systemId: String, planetId: String, enemyEmpireId: String) {
         sound.playClick()
+        val planet = _gameState.value.systems.firstOrNull { it.id == systemId }?.planets?.firstOrNull { it.id == planetId }
+        val shieldStrength = planet?.buildings?.sumOf { GameData.BUILDINGS[it]?.outputBonus?.shield ?: 0 } ?: 0
         val invasion = InvasionState(
             systemId = systemId,
             planetId = planetId,
             attackerEmpireId = _gameState.value.playerEmpireId,
             defenderEmpireId = enemyEmpireId,
-            attackerTroops = 14,
-            defenderTroops = 12,
-            log = listOf("Planetary ground invasion commenced! Troop transports landing imperial divisions.")
+            attackerTroops = 16,
+            defenderTroops = 10 + (planet?.pops?.size ?: 2),
+            shieldRemaining = shieldStrength,
+            log = listOf("Planetary ground invasion commenced!${if (shieldStrength > 0) " Breaking planetary shields ($shieldStrength)..." else ""}")
         )
         _gameState.value = _gameState.value.copy(activeInvasion = invasion)
     }
@@ -406,12 +732,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             val newPops = p.pops.ifEmpty {
                                 listOf(PopUnit("pop_${UUID.randomUUID().toString().take(6)}", playerRace, PopJob.WORKER, 75))
                             }
-                            p.copy(owner = state.playerEmpireId, pops = newPops, currentBuild = null)
+                            p.copy(owner = state.playerEmpireId, pops = newPops, currentBuild = null, buildQueue = emptyList())
                         } else p
                     }
                 )
             }
             _gameState.value = state.copy(systems = updatedSystems, activeInvasion = null)
+            unlockAchievement("first_invasion")
             logMessage("Conquered colony in ${systemName(inv.systemId)} via ground invasion!")
         } else {
             _gameState.value = _gameState.value.copy(activeInvasion = null)
@@ -466,6 +793,30 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             } catch (_: Exception) {
                 _statusBanner.value = "Save Slot $slotId data is corrupted."
             }
+        }
+    }
+
+    fun exportCampaignJson(): String {
+        return json.encodeToString(_gameState.value)
+    }
+
+    fun importCampaignJson(raw: String): Boolean {
+        return try {
+            val loaded = json.decodeFromString<GameState>(raw.trim())
+            _gameState.value = loaded
+            _selectedSystemId.value = loaded.systems.firstOrNull()?.id
+            _statusBanner.value = "Imported cross-platform campaign (Turn ${loaded.turn})."
+            true
+        } catch (_: Exception) {
+            _statusBanner.value = "Invalid campaign JSON format."
+            false
+        }
+    }
+
+    private fun unlockAchievement(id: String) {
+        val def = GameData.ACHIEVEMENTS_CATALOG.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            dao.unlockAchievement(AchievementEntity(def.id, def.title))
         }
     }
 

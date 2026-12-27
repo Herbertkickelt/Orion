@@ -35,11 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.stellarorion.strategy.domain.model.GameState
 import com.stellarorion.strategy.domain.model.GameStateStatus
+import com.stellarorion.strategy.domain.model.MapOverlayMode
 import com.stellarorion.strategy.ui.AppTab
 import com.stellarorion.strategy.ui.GameViewModel
 import com.stellarorion.strategy.ui.components.*
 import com.stellarorion.strategy.ui.screens.*
+import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
 import com.stellarorion.strategy.ui.theme.StellarOrionTheme
@@ -50,15 +53,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
-            StellarOrionTheme {
-                StellarOrionApp()
+            val vm: GameViewModel = viewModel()
+            val hudThemeMode by vm.hudThemeMode.collectAsState()
+            StellarOrionTheme(hudThemeMode = hudThemeMode) {
+                StellarOrionApp(vm = vm)
             }
         }
     }
 }
 
 @Composable
-fun StellarOrionApp(vm: GameViewModel = viewModel()) {
+fun StellarOrionApp(vm: GameViewModel) {
+    val accent = LocalHudAccent.current
     val gameState by vm.gameState.collectAsState()
     val activeTab by vm.activeTab.collectAsState()
     val selectedSystemId by vm.selectedSystemId.collectAsState()
@@ -67,6 +73,11 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
     val statusBanner by vm.statusBanner.collectAsState()
     val saveSlots by vm.saveSlots.collectAsState()
     val eventLogs by vm.eventLogs.collectAsState()
+    val savedCustomRaces by vm.savedCustomRaces.collectAsState()
+    val achievements by vm.achievements.collectAsState()
+    val hudThemeMode by vm.hudThemeMode.collectAsState()
+    val mapOverlayMode by vm.mapOverlayMode.collectAsState()
+    val showTurnSummary by vm.showTurnSummary.collectAsState()
 
     var showSaveLoad by remember { mutableStateOf(false) }
     var showCodex by remember { mutableStateOf(false) }
@@ -74,7 +85,7 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
 
     LaunchedEffect(statusBanner) {
         if (statusBanner != null) {
-            delay(3000)
+            delay(3200)
             vm.clearBanner()
         }
     }
@@ -89,6 +100,9 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
     ) {
         if (gameState.status == GameStateStatus.TITLE) {
             TitleSetupScreen(
+                savedCustomRaces = savedCustomRaces,
+                onSaveCustomRace = { vm.saveCustomRaceConfig(it) },
+                onDeleteCustomRace = { vm.deleteCustomRaceConfig(it) },
                 onLaunchCampaign = { raceId, settings -> vm.startGame(raceId, settings) },
                 onOpenSaveLoad = { showSaveLoad = true }
             )
@@ -100,10 +114,12 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
                     .fillMaxSize()
                     .safeDrawingPadding()
             ) {
-                // Top Telemetry Command Bar
                 TopTelemetryBar(
                     turn = gameState.turn,
+                    empireName = playerEmpire?.name ?: "Empire",
                     treasuryBc = playerEmpire?.bc ?: 0,
+                    alloys = playerEmpire?.alloys ?: 0,
+                    crisisActive = gameState.crisis.isActive,
                     soundEnabled = soundEnabled,
                     isWide = isWide,
                     onNextTurn = { vm.nextTurn() },
@@ -114,7 +130,6 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
                     onReturnTitle = { vm.returnToTitle() }
                 )
 
-                // Main Content + Adaptive Nav
                 if (isWide) {
                     Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         NavigationRail(
@@ -130,9 +145,9 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
                                     icon = { Icon(tabIcon(tab), contentDescription = tab.label) },
                                     label = { Text(tab.label, fontSize = 11.sp, maxLines = 1) },
                                     colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = OrionColors.LaserCyan,
-                                        selectedTextColor = OrionColors.LaserCyan,
-                                        indicatorColor = OrionColors.LaserCyan.copy(alpha = 0.16f),
+                                        selectedIconColor = accent,
+                                        selectedTextColor = accent,
+                                        indicatorColor = accent.copy(alpha = 0.16f),
                                         unselectedIconColor = OrionColors.TextSecondary,
                                         unselectedTextColor = OrionColors.TextSecondary
                                     )
@@ -144,6 +159,7 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
                                 activeTab = activeTab,
                                 gameState = gameState,
                                 selectedSystemId = selectedSystemId,
+                                mapOverlayMode = mapOverlayMode,
                                 vm = vm
                             )
                         }
@@ -154,6 +170,7 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
                             activeTab = activeTab,
                             gameState = gameState,
                             selectedSystemId = selectedSystemId,
+                            mapOverlayMode = mapOverlayMode,
                             vm = vm
                         )
                     }
@@ -183,9 +200,9 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = OrionColors.LaserCyan,
-                                    selectedTextColor = OrionColors.LaserCyan,
-                                    indicatorColor = OrionColors.LaserCyan.copy(alpha = 0.16f),
+                                    selectedIconColor = accent,
+                                    selectedTextColor = accent,
+                                    indicatorColor = accent.copy(alpha = 0.16f),
                                     unselectedIconColor = OrionColors.TextSecondary,
                                     unselectedTextColor = OrionColors.TextSecondary
                                 )
@@ -204,7 +221,7 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
                     .safeDrawingPadding()
                     .padding(top = 64.dp, start = 16.dp, end = 16.dp),
                 color = OrionColors.SurfaceElevated,
-                border = BorderStroke(1.dp, OrionColors.LaserCyan),
+                border = BorderStroke(1.dp, accent),
                 shape = RoundedCornerShape(10.dp),
                 shadowElevation = 6.dp
             ) {
@@ -217,6 +234,25 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
             }
         }
 
+        // Hotseat Handoff Privacy Curtain
+        if (gameState.awaitingHotseatHandoff) {
+            val activeEmp = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
+            HotseatHandoffDialog(
+                commanderName = activeEmp?.name ?: "Next Commander",
+                turn = gameState.turn,
+                onReady = { vm.confirmHotseatHandoff() }
+            )
+        }
+
+        // Turn Digest
+        if (showTurnSummary && gameState.activeCombat == null && gameState.activeEvent == null && !gameState.awaitingHotseatHandoff) {
+            TurnSummaryDialog(
+                turn = gameState.turn,
+                summaryItems = gameState.lastTurnSummary,
+                onDismiss = { vm.dismissTurnSummary() }
+            )
+        }
+
         // Modals
         gameState.activeCombat?.let { combat ->
             TacticalCombatDialog(
@@ -224,6 +260,7 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
                 playerEmpireId = gameState.playerEmpireId,
                 selectedUnitId = selectedCombatUnitId,
                 onSelectUnit = { vm.selectCombatUnit(it) },
+                onMoveUnit = { gx, gy -> vm.moveCombatUnit(gx, gy) },
                 onAttackTarget = { vm.attackCombatTarget(it) },
                 onEndTacticalTurn = { vm.endTacticalTurn() },
                 onConcludeCombat = { vm.concludeCombat() }
@@ -248,12 +285,19 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
                 canSaveCurrentGame = gameState.status != GameStateStatus.TITLE,
                 onSaveSlot = { vm.saveToSlot(it) },
                 onLoadSlot = { vm.loadFromSlot(it) },
+                onExportJson = { vm.exportCampaignJson() },
+                onImportJson = { vm.importCampaignJson(it) },
                 onDismiss = { showSaveLoad = false }
             )
         }
 
         if (showCodex) {
-            CodexDialog(onDismiss = { showCodex = false })
+            CodexDialog(
+                achievements = achievements,
+                currentTheme = hudThemeMode,
+                onSetTheme = { vm.setHudTheme(it) },
+                onDismiss = { showCodex = false }
+            )
         }
 
         if (showLogs) {
@@ -273,18 +317,24 @@ fun StellarOrionApp(vm: GameViewModel = viewModel()) {
 @Composable
 private fun ActiveTabViewport(
     activeTab: AppTab,
-    gameState: com.stellarorion.strategy.domain.model.GameState,
+    gameState: GameState,
     selectedSystemId: String?,
+    mapOverlayMode: MapOverlayMode,
     vm: GameViewModel
 ) {
     when (activeTab) {
         AppTab.STARMAP -> StarmapScreen(
             gameState = gameState,
             selectedSystemId = selectedSystemId,
+            mapOverlayMode = mapOverlayMode,
+            onSetMapOverlay = { vm.setMapOverlay(it) },
             onSelectSystem = { vm.selectSystem(it) },
             onColonizePlanet = { sysId, planetId -> vm.colonizePlanet(sysId, planetId) },
+            onScanAnomaly = { vm.scanAnomaly(it) },
+            onBuildMiningStation = { vm.buildMiningStation(it) },
             onBuildOrUpgradeStarbase = { vm.buildOrUpgradeStarbase(it) },
             onDispatchFleet = { fId, targetId -> vm.dispatchFleet(fId, targetId) },
+            onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
             onTriggerCombat = { sysId, empId -> vm.triggerCombat(sysId, empId) },
             onTriggerInvasion = { sysId, planetId, empId -> vm.triggerInvasion(sysId, planetId, empId) },
             onOpenColonyTab = { vm.selectTab(AppTab.COLONIES) }
@@ -293,12 +343,17 @@ private fun ActiveTabViewport(
             gameState = gameState,
             selectedSystemId = selectedSystemId,
             onUpdateSliders = { pId, f, p, r -> vm.updateColonySliders(pId, f, p, r) },
+            onToggleAutoGovernor = { vm.toggleAutoGovernor(it) },
+            onRushBuyBuild = { vm.rushBuyBuild(it) },
+            onQueueTerraform = { vm.queueTerraform(it) },
             onQueueBuilding = { pId, b -> vm.queueBuilding(pId, b) },
-            onQueueShip = { pId, h -> vm.queueShip(pId, h) }
+            onQueueShip = { pId, h -> vm.queueShip(pId, h) },
+            onQueueCustomShip = { pId, d -> vm.queueCustomShip(pId, d) }
         )
         AppTab.TECH -> TechTreeScreen(
             gameState = gameState,
-            onSelectResearch = { vm.selectResearch(it) }
+            onSelectResearch = { vm.selectResearch(it) },
+            onSetResearchDirective = { vm.setResearchDirective(it) }
         )
         AppTab.SHIPYARD -> ShipDesignerScreen(
             gameState = gameState,
@@ -309,13 +364,19 @@ private fun ActiveTabViewport(
             onJumpToSystemOnStarmap = { sysId ->
                 vm.selectSystem(sysId)
                 vm.selectTab(AppTab.STARMAP)
-            }
+            },
+            onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) }
         )
         AppTab.DIPLOMACY -> DiplomacyScreen(
             gameState = gameState,
             onDeclareWar = { vm.declareWar(it) },
             onProposePeace = { vm.proposePeace(it) },
-            onSignTradeTreaty = { vm.signTradeTreaty(it) }
+            onFormAlliance = { vm.formAlliance(it) },
+            onSignTradeTreaty = { vm.signTradeTreaty(it) },
+            onExecuteEspionage = { id, m -> vm.executeEspionageMission(id, m) },
+            onVoteSenate = { vm.voteSenate(it) },
+            onTradeMarket = { res, buy -> vm.tradeMarketResource(res, buy) },
+            onSetTaxRate = { vm.setTaxRate(it) }
         )
     }
 }
@@ -323,7 +384,10 @@ private fun ActiveTabViewport(
 @Composable
 private fun TopTelemetryBar(
     turn: Int,
+    empireName: String,
     treasuryBc: Int,
+    alloys: Int,
+    crisisActive: Boolean,
     soundEnabled: Boolean,
     isWide: Boolean,
     onNextTurn: () -> Unit,
@@ -333,82 +397,78 @@ private fun TopTelemetryBar(
     onOpenLogs: () -> Unit,
     onReturnTitle: () -> Unit
 ) {
+    val accent = LocalHudAccent.current
     Surface(
         color = OrionColors.PanelSlate,
-        border = BorderStroke(1.dp, OrionColors.BorderSubtle)
+        border = BorderStroke(1.dp, if (crisisActive) OrionColors.CrimsonDanger else OrionColors.BorderSubtle)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
                 Column {
                     Text("TURN", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)
-                    Text("$turn", style = MonoNumericStyle.copy(fontSize = 16.sp), color = OrionColors.LaserCyan)
+                    Text("$turn", style = MonoNumericStyle.copy(fontSize = 15.sp), color = accent)
                 }
                 Column {
-                    Text("TREASURY", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)
-                    Text("$treasuryBc BC", style = MonoNumericStyle.copy(fontSize = 16.sp), color = OrionColors.AmberGold)
+                    Text("BC", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)
+                    Text("$treasuryBc", style = MonoNumericStyle.copy(fontSize = 15.sp), color = OrionColors.AmberGold)
+                }
+                Column {
+                    Text("ALLOYS", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)
+                    Text("$alloys", style = MonoNumericStyle.copy(fontSize = 15.sp), color = OrionColors.EmeraldSuccess)
+                }
+                if (isWide) {
+                    Text(
+                        text = if (crisisActive) "CRISIS: $empireName" else empireName,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (crisisActive) OrionColors.CrimsonDanger else OrionColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
             var menuExpanded by remember { mutableStateOf(false) }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onOpenSaveLoad, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Save, contentDescription = "Save / Load", tint = OrionColors.LaserCyan)
+                IconButton(onClick = onOpenSaveLoad, modifier = Modifier.size(46.dp)) {
+                    Icon(Icons.Default.Save, contentDescription = "Save / Load / Sync", tint = accent)
                 }
                 if (isWide) {
-                    IconButton(onClick = onOpenLogs, modifier = Modifier.size(48.dp)) {
+                    IconButton(onClick = onOpenLogs, modifier = Modifier.size(46.dp)) {
                         Icon(Icons.Default.History, contentDescription = "Chronicle Log", tint = OrionColors.TextPrimary)
                     }
-                    IconButton(onClick = onOpenCodex, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.MenuBook, contentDescription = "Codex", tint = OrionColors.TextPrimary)
+                    IconButton(onClick = onOpenCodex, modifier = Modifier.size(46.dp)) {
+                        Icon(Icons.Default.MenuBook, contentDescription = "Codex & Themes", tint = OrionColors.TextPrimary)
                     }
-                    IconButton(onClick = onToggleSound, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            if (soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
-                            contentDescription = "Audio",
-                            tint = OrionColors.TextPrimary
-                        )
+                    IconButton(onClick = onToggleSound, modifier = Modifier.size(46.dp)) {
+                        Icon(if (soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff, contentDescription = "Audio", tint = OrionColors.TextPrimary)
                     }
-                    IconButton(onClick = onReturnTitle, modifier = Modifier.size(48.dp)) {
+                    IconButton(onClick = onReturnTitle, modifier = Modifier.size(46.dp)) {
                         Icon(Icons.Default.Home, contentDescription = "Title Menu", tint = OrionColors.TextSecondary)
                     }
                 } else {
                     Box {
-                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(48.dp)) {
+                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(46.dp)) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Command Menu", tint = OrionColors.TextPrimary)
                         }
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                            containerColor = OrionColors.SurfaceElevated
-                        ) {
+                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }, containerColor = OrionColors.SurfaceElevated) {
                             DropdownMenuItem(
                                 text = { Text("Chronicle Log") },
                                 leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
                                 onClick = { menuExpanded = false; onOpenLogs() }
                             )
                             DropdownMenuItem(
-                                text = { Text("Galactic Codex") },
+                                text = { Text("Codex, Trophies & HUD") },
                                 leadingIcon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
                                 onClick = { menuExpanded = false; onOpenCodex() }
                             )
                             DropdownMenuItem(
                                 text = { Text(if (soundEnabled) "Mute Audio" else "Enable Audio") },
-                                leadingIcon = {
-                                    Icon(
-                                        if (soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
-                                        contentDescription = null
-                                    )
-                                },
+                                leadingIcon = { Icon(if (soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff, contentDescription = null) },
                                 onClick = { menuExpanded = false; onToggleSound() }
                             )
                             DropdownMenuItem(
@@ -423,10 +483,7 @@ private fun TopTelemetryBar(
                 Button(
                     onClick = onNextTurn,
                     modifier = Modifier.height(48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = OrionColors.LaserCyan,
-                        contentColor = Color(0xFF021017)
-                    ),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF021017)),
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp)
                 ) {

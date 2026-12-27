@@ -3,10 +3,15 @@ package com.stellarorion.strategy.domain.engine
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
 import java.util.UUID
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.random.Random
 
 data class TurnResult(
@@ -20,166 +25,471 @@ object GameEngine {
         "Sol", "Vega", "Altair", "Sirius", "Rigel", "Orion", "Centauri", "Deneb", "Antares", "Capella",
         "Polaris", "Canopus", "Arcturus", "Spica", "Betelgeuse", "Aldebaran", "Procyon", "Fomalhaut",
         "Regulus", "Castor", "Pollux", "Bellatrix", "Alnitak", "Saiph", "Mirfak", "Achernar",
-        "Diphda", "Hamal", "Rastaban", "Eltanin", "Sadr", "Alpheratz"
+        "Diphda", "Hamal", "Rastaban", "Eltanin", "Sadr", "Alpheratz", "Nunki", "Shaula", "Girtab", "Enif"
+    )
+
+    private val senatePool = listOf(
+        Triple("res_free_trade", "Galactic Free Trade Charter", "All empires gain +15% Trade BC & lower tariffs."),
+        Triple("res_eco_accord", "Biosphere Preservation Accord", "Reduces colony pollution generation by 35%."),
+        Triple("res_open_science", "Interstellar Science Exchange", "All active research gains +15% RP speed."),
+        Triple("res_fleet_limit", "Orbital Arms Limitation", "Increases warship upkeep by 15% to curb warmongers.")
     )
 
     fun createNewGame(raceId: RaceId, settings: GameSettings): GameState {
-        val playerRace = GameData.RACES.getValue(raceId)
-        val aiRaces = GameData.RACES.keys.filter { it != raceId }
-        val aiEmpires = (0 until min(settings.aiCount, aiRaces.size)).map { idx ->
-            val rId = aiRaces[idx]
-            val trait = GameData.RACES.getValue(rId)
+        val humanCount = settings.humanPlayerCount.coerceIn(1, 4)
+        val availableBuiltIn = GameData.RACES.keys.filter { it != RaceId.CUSTOM }
+
+        // Build Human Empires
+        val usedRaces = mutableSetOf<RaceId>()
+        val humanEmpires = (0 until humanCount).map { hIdx ->
+            val rId = if (hIdx == 0) raceId else {
+                availableBuiltIn.firstOrNull { !usedRaces.contains(it) } ?: RaceId.TERRAN
+            }
+            if (rId != RaceId.CUSTOM) usedRaces.add(rId)
+
+            val trait = GameData.resolveEffectiveRaceTrait(rId, if (hIdx == 0) settings.customRace else null)
+            val sub = if (hIdx == 0 && rId != RaceId.CUSTOM) {
+                trait.subspecies.firstOrNull { it.id == settings.subspeciesId } ?: trait.subspecies.firstOrNull()
+            } else {
+                trait.subspecies.firstOrNull()
+            }
+            val effectiveBonuses = GameData.combineBonuses(trait.bonuses, sub)
+            val startBc = when (settings.difficulty) {
+                Difficulty.EASY -> 1400
+                Difficulty.HARD -> 750
+                Difficulty.NORMAL -> 1050
+            }
+
             Empire(
-                id = "emp_ai${idx + 1}",
-                name = trait.name,
+                id = if (hIdx == 0) "emp_player_1" else "emp_player_${hIdx + 1}",
+                name = if (humanCount > 1 && rId != RaceId.CUSTOM) "P${hIdx + 1} ${trait.name}" else trait.name,
                 race = rId,
+                category = trait.category,
+                subspeciesId = sub?.id,
                 leader = trait.leader,
                 colorHex = trait.colorHex,
-                isPlayer = false,
-                bc = if (settings.difficulty == Difficulty.HARD) 1200 else 900,
-                relations = mapOf("emp_player" to (50 - idx * 20)),
-                status = mapOf("emp_player" to DiplomaticStatus.PEACE)
+                isPlayer = true,
+                bc = startBc,
+                alloys = 150,
+                neutronium = 15,
+                xenon = 15,
+                antimatter = 5,
+                currentTechId = "comp_1",
+                bonuses = effectiveBonuses
             )
         }
 
-        val playerEmpire = Empire(
-            id = "emp_player",
-            name = playerRace.name,
-            race = raceId,
-            leader = playerRace.leader,
-            colorHex = playerRace.colorHex,
-            isPlayer = true,
-            bc = when (settings.difficulty) {
-                Difficulty.EASY -> 1400
-                Difficulty.HARD -> 700
-                Difficulty.NORMAL -> 1000
-            },
-            currentTechId = "comp_1",
-            relations = aiEmpires.mapIndexed { idx, ai -> ai.id to (50 - idx * 15) }.toMap(),
-            status = aiEmpires.associate { it.id to DiplomaticStatus.PEACE }
-        )
+        // Build AI Empires
+        val aiCandidateRaces = availableBuiltIn.filter { !usedRaces.contains(it) }.shuffled()
+        val aiEmpires = (0 until min(settings.aiCount, aiCandidateRaces.size)).map { idx ->
+            val rId = aiCandidateRaces[idx]
+            val trait = GameData.RACES.getValue(rId)
+            val sub = trait.subspecies.firstOrNull()
+            Empire(
+                id = "emp_ai_${idx + 1}",
+                name = trait.name,
+                race = rId,
+                category = trait.category,
+                subspeciesId = sub?.id,
+                leader = trait.leader,
+                colorHex = trait.colorHex,
+                isPlayer = false,
+                bc = if (settings.difficulty == Difficulty.HARD) 1300 else 950,
+                alloys = 140,
+                bonuses = GameData.combineBonuses(trait.bonuses, sub)
+            )
+        }
+
+        val allEmpiresRaw = humanEmpires + aiEmpires
+        val allEmpires = allEmpiresRaw.mapIndexed { idx, emp ->
+            val others = allEmpiresRaw.filter { it.id != emp.id }
+            emp.copy(
+                relations = others.associate { it.id to (50 - (idx * 8) + Random.nextInt(-10, 11)) },
+                status = others.associate { it.id to DiplomaticStatus.PEACE }
+            )
+        }
 
         val systemCount = when (settings.galaxySize) {
-            GalaxySize.SMALL -> 12
-            GalaxySize.MEDIUM -> 22
-            GalaxySize.MASSIVE -> 32
+            GalaxySize.SMALL -> 14
+            GalaxySize.MEDIUM -> 24
+            GalaxySize.MASSIVE -> 34
         }
 
-        val placedCoords = mutableListOf<Pair<Float, Float>>()
-        for (i in 0 until systemCount) {
-            var bestX = 0.5f
-            var bestY = 0.5f
-            for (attempt in 0 until 60) {
-                val cx = 0.08f + Random.nextFloat() * 0.84f
-                val cy = 0.08f + Random.nextFloat() * 0.84f
-                if (placedCoords.all { (px, py) -> hypot(cx - px, cy - py) >= 0.11f }) {
-                    bestX = cx
-                    bestY = cy
-                    break
-                }
-                if (attempt == 59) {
-                    bestX = cx
-                    bestY = cy
-                }
-            }
-            placedCoords.add(bestX to bestY)
-        }
+        val coords = generateGalaxyCoordinates(systemCount, settings.galaxyShape)
+        val wormholePairA = if (systemCount >= 18) 3 else -1
+        val wormholePairB = if (systemCount >= 18) systemCount - 3 else -1
+
+        val spectralPool = StarSpectralClass.entries
+        val rarities = listOf("Neutronium", "Xenon", "Antimatter", null, null, null)
 
         val systems = (0 until systemCount).map { i ->
             val sysName = systemNames.getOrNull(i) ?: "Sector ${i + 1}"
-            val ownerId = when {
-                i == 0 -> playerEmpire.id
-                i in 1..aiEmpires.size -> aiEmpires[i - 1].id
+            val ownerEmpire = allEmpires.getOrNull(i) // First N systems are empire homeworlds
+            val isHomeworld = ownerEmpire != null
+
+            val homeBiome = if (isHomeworld) {
+                val trait = GameData.resolveEffectiveRaceTrait(ownerEmpire!!.race, if (i == 0) settings.customRace else null)
+                val sub = trait.subspecies.firstOrNull { it.id == ownerEmpire.subspeciesId }
+                sub?.preferredBiome ?: settings.customRace?.preferredBiome ?: PlanetType.TERRAN
+            } else null
+
+            val planetsInSystem = if (isHomeworld) 1 else if (i % 3 == 0) 2 else 1
+            val planets = (0 until planetsInSystem).map { pIdx ->
+                val pTypes = PlanetType.entries
+                val pType = if (isHomeworld && homeBiome != null) homeBiome else pTypes[(i * 3 + pIdx) % pTypes.size]
+                val pops = if (isHomeworld && pIdx == 0) {
+                    listOf(
+                        PopUnit("pop_${i}_1", ownerEmpire!!.race, PopJob.WORKER, 88),
+                        PopUnit("pop_${i}_2", ownerEmpire.race, PopJob.SCIENTIST, 90),
+                        PopUnit("pop_${i}_3", ownerEmpire.race, PopJob.ADMINISTRATOR, 86)
+                    )
+                } else emptyList()
+
+                Planet(
+                    id = "planet_${i}_${pIdx + 1}",
+                    systemId = "sys_$i",
+                    name = if (planetsInSystem == 1) "$sysName Prime" else "$sysName ${roman(pIdx + 1)}",
+                    type = pType,
+                    maxPopulation = if (isHomeworld) 16 else Random.nextInt(10, 18),
+                    mineralRichness = when {
+                        isHomeworld || sysName == "Orion" -> MineralRichness.RICH
+                        (i + pIdx) % 5 == 0 -> MineralRichness.ULTRA_RICH
+                        (i + pIdx) % 4 == 0 -> MineralRichness.POOR
+                        else -> MineralRichness.MODERATE
+                    },
+                    pops = pops,
+                    owner = if (pIdx == 0) ownerEmpire?.id else null,
+                    cultureScore = if (isHomeworld) 60 else 10,
+                    buildings = if (isHomeworld) listOf(BuildingType.FACTORY, BuildingType.RESEARCH_LAB) else emptyList(),
+                    rarityYield = if (!isHomeworld) rarities[(i + pIdx) % rarities.size] else null
+                )
+            }
+
+            val wormholeTarget = when (i) {
+                wormholePairA -> "sys_$wormholePairB"
+                wormholePairB -> "sys_$wormholePairA"
                 else -> null
             }
-            val ownerRace = when (ownerId) {
-                playerEmpire.id -> playerEmpire.race
-                null -> null
-                else -> aiEmpires.firstOrNull { it.id == ownerId }?.race
-            }
-            val pops = if (ownerId != null && ownerRace != null) {
-                listOf(
-                    PopUnit("pop_${i}_1", ownerRace, PopJob.WORKER, 85),
-                    PopUnit("pop_${i}_2", ownerRace, PopJob.SCIENTIST, 90)
-                )
-            } else emptyList()
 
-            val planetTypes = PlanetType.entries
-            val pType = if (i == 0) PlanetType.TERRAN else planetTypes[(i * 3) % planetTypes.size]
+            val anomaly = if (!isHomeworld && i % 3 == 1) {
+                AnomalyType.entries[i % AnomalyType.entries.size]
+            } else null
 
             StarSystem(
                 id = "sys_$i",
                 name = sysName,
-                x = placedCoords[i].first,
-                y = placedCoords[i].second,
+                x = coords[i].first,
+                y = coords[i].second,
+                planets = planets,
                 isOrion = sysName == "Orion",
-                nebula = i % 4 == 0,
-                culturalInfluence = if (i == 0) mapOf(playerEmpire.id to 100) else emptyMap(),
-                planets = listOf(
-                    Planet(
-                        id = "planet_${i}_1",
-                        systemId = "sys_$i",
-                        name = "$sysName Prime",
-                        type = pType,
-                        maxPopulation = 14,
-                        mineralRichness = if (i == 0 || sysName == "Orion") MineralRichness.RICH else MineralRichness.MODERATE,
-                        pops = pops,
-                        owner = ownerId,
-                        cultureScore = if (i == 0) 50 else 10,
-                        buildings = if (i == 0) listOf(BuildingType.FACTORY, BuildingType.CULTURAL_CENTER) else emptyList()
-                    )
-                )
+                nebula = i % 5 == 0,
+                spectralClass = if (wormholeTarget != null) StarSpectralClass.PULSAR else spectralPool[i % spectralPool.size],
+                anomaly = anomaly,
+                exploredBy = if (isHomeworld) listOf(ownerEmpire!!.id) else emptyList(),
+                wormholeTargetId = wormholeTarget,
+                hasAsteroidBelt = !isHomeworld && i % 4 == 2,
+                culturalInfluence = if (isHomeworld) mapOf(ownerEmpire!!.id to 100) else emptyMap()
             )
         }
 
-        val initialFleets = listOf(
+        // Initial fleets for all empires
+        val initialFleets = allEmpires.mapIndexed { idx, emp ->
+            val homeSys = systems[idx]
             Fleet(
-                id = "fleet_player_1",
-                empireId = playerEmpire.id,
-                x = systems[0].x,
-                y = systems[0].y,
-                originSystemId = systems[0].id,
+                id = "fleet_${emp.id}_1",
+                empireId = emp.id,
+                x = homeSys.x,
+                y = homeSys.y,
+                originSystemId = homeSys.id,
                 targetSystemId = null,
                 progress = 100,
                 totalTurns = 1,
                 currentTurn = 1,
-                ships = listOf(FleetShip("destroyer", 4))
+                ships = listOf(
+                    FleetShip("destroyer", 3),
+                    FleetShip("science_vessel", 1),
+                    FleetShip("colony_ship", 1)
+                )
             )
-        )
+        }
 
+        val firstHuman = allEmpires.first { it.isPlayer }
         return GameState(
             status = GameStateStatus.PLAYING,
             turn = 1,
-            playerEmpireId = playerEmpire.id,
-            empires = listOf(playerEmpire) + aiEmpires,
+            playerEmpireId = firstHuman.id,
+            activeHumanIndex = 0,
+            awaitingHotseatHandoff = false,
+            empires = allEmpires,
             systems = systems,
             fleets = initialFleets,
-            settings = settings
+            settings = settings,
+            lastTurnSummary = listOf("Campaign initialized across ${systems.size} charted star systems.")
         )
     }
 
+    private fun generateGalaxyCoordinates(count: Int, shape: GalaxyShape): List<Pair<Float, Float>> {
+        val placed = mutableListOf<Pair<Float, Float>>()
+        for (i in 0 until count) {
+            var bestX = 0.5f
+            var bestY = 0.5f
+            for (attempt in 0 until 70) {
+                val (cx, cy) = when (shape) {
+                    GalaxyShape.SPIRAL -> {
+                        val arm = i % 3
+                        val t = (i.toFloat() / count.coerceAtLeast(1)) * 2.5f + Random.nextFloat() * 0.4f
+                        val angle = arm * (2f * PI.toFloat() / 3f) + t * 1.4f
+                        val radius = 0.08f + (t / 3.1f) * 0.36f
+                        val x = (0.5f + cos(angle) * radius + (Random.nextFloat() - 0.5f) * 0.06f).coerceIn(0.08f, 0.92f)
+                        val y = (0.5f + sin(angle) * radius + (Random.nextFloat() - 0.5f) * 0.06f).coerceIn(0.08f, 0.92f)
+                        x to y
+                    }
+                    GalaxyShape.RING -> {
+                        val angle = (i.toFloat() / count.coerceAtLeast(1)) * 2f * PI.toFloat() + Random.nextFloat() * 0.25f
+                        val radius = 0.27f + Random.nextFloat() * 0.14f
+                        val x = (0.5f + cos(angle) * radius).coerceIn(0.08f, 0.92f)
+                        val y = (0.5f + sin(angle) * radius).coerceIn(0.08f, 0.92f)
+                        x to y
+                    }
+                    GalaxyShape.CLUSTER -> {
+                        val clusters = listOf(0.24f to 0.28f, 0.76f to 0.26f, 0.25f to 0.74f, 0.75f to 0.74f, 0.5f to 0.5f)
+                        val center = clusters[i % clusters.size]
+                        val x = (center.first + (Random.nextFloat() - 0.5f) * 0.24f).coerceIn(0.08f, 0.92f)
+                        val y = (center.second + (Random.nextFloat() - 0.5f) * 0.24f).coerceIn(0.08f, 0.92f)
+                        x to y
+                    }
+                    GalaxyShape.ELLIPTICAL -> {
+                        val angle = Random.nextFloat() * 2f * PI.toFloat()
+                        val rx = 0.08f + Random.nextFloat() * 0.34f
+                        val ry = 0.06f + Random.nextFloat() * 0.26f
+                        val x = (0.5f + cos(angle) * rx).coerceIn(0.08f, 0.92f)
+                        val y = (0.5f + sin(angle) * ry).coerceIn(0.08f, 0.92f)
+                        x to y
+                    }
+                }
+                if (placed.all { (px, py) -> hypot(cx - px, cy - py) >= 0.095f }) {
+                    bestX = cx
+                    bestY = cy
+                    break
+                }
+                if (attempt == 69) {
+                    bestX = cx
+                    bestY = cy
+                }
+            }
+            placed.add(bestX to bestY)
+        }
+        return placed
+    }
+
+    private fun roman(n: Int): String = when (n) {
+        1 -> "I"
+        2 -> "II"
+        3 -> "III"
+        else -> "$n"
+    }
+
     fun processNextTurn(state: GameState): TurnResult {
+        val humanEmpires = state.empires.filter { it.isPlayer }
+        val nextHumanIdx = state.activeHumanIndex + 1
+
+        // Hotseat Handoff between human commanders before advancing global galaxy turn
+        if (humanEmpires.size > 1 && nextHumanIdx < humanEmpires.size) {
+            val nextHuman = humanEmpires[nextHumanIdx]
+            val handoffState = state.copy(
+                activeHumanIndex = nextHumanIdx,
+                playerEmpireId = nextHuman.id,
+                awaitingHotseatHandoff = true
+            )
+            return TurnResult(handoffState, listOf("Hotseat handoff to ${nextHuman.name}."))
+        }
+
+        // Full Galactic Simulation Tick
+        val summary = mutableListOf<String>()
         val logs = mutableListOf<String>()
         val nextTurn = state.turn + 1
 
         val empires = state.empires.toMutableList()
         var systems = state.systems.toMutableList()
         var fleets = state.fleets.toMutableList()
+        var senate = state.senate
+        var crisis = state.crisis
 
-        // 1. Player empire research + trade income
-        empires.replaceAll { emp ->
-            if (!emp.isPlayer) return@replaceAll emp
+        val freeTradeActive = senate.enactedLaws.contains("res_free_trade")
+        val ecoAccordActive = senate.enactedLaws.contains("res_eco_accord")
+        val openScienceActive = senate.enactedLaws.contains("res_open_science")
+        val armsLimitActive = senate.enactedLaws.contains("res_fleet_limit")
 
-            val tradeIncome = emp.tradeRoutes.sumOf { it.value }
-            val researchBuildings = systems.sumOf { sys ->
-                sys.planets.filter { it.owner == emp.id }.sumOf { p ->
-                    p.buildings.sumOf { b -> GameData.BUILDINGS[b]?.outputBonus?.research ?: 0 } +
-                        (p.pops.count { it.job == PopJob.SCIENTIST } * 10) +
-                        (p.researchAlloc / 2)
+        // 1. Human Empires Economic, Research & Colony Processing
+        for (hEmp in humanEmpires) {
+            var emp = empires.first { it.id == hEmp.id }
+            var totalBcDelta = 0
+            var totalAlloysGain = 0
+            var totalNeutroniumGain = 0
+            var totalXenonGain = 0
+            var totalAntimatterGain = 0
+            var totalEpGain = 4
+            var totalRpGain = 20
+
+            // Mining Stations bonus
+            systems.forEach { sys ->
+                if (sys.miningStationOwner == emp.id) {
+                    totalAlloysGain += 10
+                    totalBcDelta += 12
                 }
             }
-            val rpGain = max(30, researchBuildings + emp.researchedTechs.size * 5)
 
+            // Colonies
+            systems = systems.map { sys ->
+                var changed = false
+                val updatedPlanets = sys.planets.map { planet ->
+                    if (planet.owner != emp.id) return@map planet
+                    changed = true
+
+                    val popCount = planet.pops.size
+                    val buildingProd = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.production ?: 0 }
+                    val buildingRes = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.research ?: 0 }
+                    val buildingFood = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.food ?: 0 }
+                    val buildingTrade = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.trade ?: 0 }
+                    val buildingAlloys = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.alloys ?: 0 }
+                    val buildingCleanup = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.cleanup ?: 0 }
+                    val buildingEp = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.espionage ?: 0 }
+                    val buildingCulture = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.culture ?: 0 }
+                    val buildingUpkeep = planet.buildings.sumOf { GameData.BUILDINGS[it]?.maintenance ?: 0 }
+
+                    val richnessMult = when (planet.mineralRichness) {
+                        MineralRichness.POOR -> 0.75
+                        MineralRichness.MODERATE -> 1.0
+                        MineralRichness.RICH -> 1.3
+                        MineralRichness.ULTRA_RICH -> 1.65
+                    }
+
+                    // Tax & Trade revenue
+                    val tradeMult = 1.0 + emp.bonuses.trade + (if (freeTradeActive) 0.15 else 0.0)
+                    val taxGain = ((popCount * (emp.taxRate / 4.0)) + buildingTrade * tradeMult).roundToInt()
+                    val upkeepCost = (buildingUpkeep * (1.0 + emp.bonuses.upkeepMod)).roundToInt().coerceAtLeast(0)
+                    totalBcDelta += (taxGain - upkeepCost)
+
+                    // Strategic resources
+                    totalAlloysGain += buildingAlloys + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 6 else 3)
+                    when (planet.rarityYield) {
+                        "Neutronium" -> totalNeutroniumGain += 2
+                        "Xenon" -> totalXenonGain += 2
+                        "Antimatter" -> totalAntimatterGain += 1
+                    }
+                    totalEpGain += buildingEp
+                    totalRpGain += buildingRes + (planet.pops.count { it.job == PopJob.SCIENTIST } * 10) + (planet.researchAlloc / 2)
+
+                    // Pollution & Morale
+                    val rawPollution = ((popCount * 2 + buildingProd / 2) * (if (ecoAccordActive) 0.65 else 1.0)).roundToInt()
+                    val nextPollution = if (emp.category == RaceCategory.MECHANICAL || emp.race == RaceId.SILICOID) {
+                        0
+                    } else {
+                        (planet.pollution + max(0, rawPollution - 8 - buildingCleanup)).coerceIn(0, 100)
+                    }
+                    val targetMorale = (100 - emp.taxRate / 2 - nextPollution / 3 + buildingCulture / 3).coerceIn(25, 100)
+
+                    // Population Growth by RaceCategory
+                    val growthChance = when (emp.category) {
+                        RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() - nextPollution / 300f)
+                        RaceCategory.MECHANICAL -> (0.16f + (planet.prodAlloc + buildingProd) / 240f + emp.bonuses.growth.toFloat())
+                        RaceCategory.SEMI_MECHANICAL -> (0.15f + (planet.foodAlloc + planet.prodAlloc) / 420f + emp.bonuses.growth.toFloat() - nextPollution / 400f)
+                    }.coerceIn(0.05f, 0.75f)
+
+                    val newPops = if (popCount < planet.maxPopulation && Random.nextFloat() < growthChance) {
+                        planet.pops + PopUnit(
+                            id = "pop_${UUID.randomUUID().toString().take(6)}",
+                            species = emp.race,
+                            job = PopJob.entries[popCount % PopJob.entries.size],
+                            happiness = targetMorale
+                        )
+                    } else planet.pops
+
+                    // Construction & Queue
+                    var curBuild = planet.currentBuild
+                    var nextQueue = planet.buildQueue
+                    var updatedBuildings = planet.buildings
+                    var updatedType = planet.type
+                    var updatedMaxPop = planet.maxPopulation
+
+                    if (curBuild != null) {
+                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production)).roundToInt())
+                        val nextProg = curBuild.progress + prodRaw
+                        if (nextProg >= curBuild.cost) {
+                            when (buildTypeOf(curBuild)) {
+                                BuildItemType.BUILDING -> {
+                                    val bType = BuildingType.valueOf(curBuild.itemId)
+                                    updatedBuildings = (updatedBuildings + bType).distinct()
+                                    val bName = GameData.BUILDINGS[bType]?.name ?: bType.name
+                                    logs.add("Turn $nextTurn: Completed $bName on ${planet.name}.")
+                                    summary.add("${planet.name}: Built $bName")
+                                }
+                                BuildItemType.SHIP -> {
+                                    val shipKey = curBuild.designId ?: curBuild.itemId
+                                    fleets = addShipToSystemFleet(fleets, emp.id, sys, shipKey)
+                                    logs.add("Turn $nextTurn: Commissioned ${curBuild.itemId} at ${planet.name}.")
+                                    summary.add("${planet.name}: Commissioned ${curBuild.itemId.uppercase()}")
+                                }
+                                BuildItemType.TERRAFORM -> {
+                                    updatedType = when (planet.type) {
+                                        PlanetType.BARREN, PlanetType.VOLCANIC, PlanetType.ARID, PlanetType.TUNDRA -> PlanetType.TERRAN
+                                        PlanetType.TERRAN, PlanetType.OCEAN -> PlanetType.GAIA
+                                        PlanetType.GAIA -> PlanetType.GAIA
+                                    }
+                                    updatedMaxPop = min(22, updatedMaxPop + 3)
+                                    logs.add("Turn $nextTurn: Terraformed ${planet.name} to ${updatedType.name}!")
+                                    summary.add("${planet.name}: Terraformed to ${updatedType.name}")
+                                }
+                                else -> {}
+                            }
+                            curBuild = nextQueue.firstOrNull()
+                            nextQueue = if (nextQueue.isNotEmpty()) nextQueue.drop(1) else emptyList()
+                        } else {
+                            curBuild = curBuild.copy(progress = nextProg)
+                        }
+                    }
+
+                    // Auto-Governor if idle
+                    if (curBuild == null && planet.autoGovernor) {
+                        val candidate = listOf(BuildingType.FACTORY, BuildingType.RESEARCH_LAB, BuildingType.ECOLOGY_PURIFIER, BuildingType.ALLOY_FOUNDRY)
+                            .firstOrNull { b -> !updatedBuildings.contains(b) && (GameData.BUILDINGS[b]?.requiredTechId == null || emp.researchedTechs.contains(GameData.BUILDINGS[b]?.requiredTechId)) }
+                        if (candidate != null) {
+                            val bDef = GameData.BUILDINGS.getValue(candidate)
+                            curBuild = BuildQueueItem(BuildItemType.BUILDING, candidate.name, 0, bDef.cost)
+                        }
+                    }
+
+                    planet.copy(
+                        type = updatedType,
+                        maxPopulation = updatedMaxPop,
+                        pops = newPops,
+                        buildings = updatedBuildings,
+                        currentBuild = curBuild,
+                        buildQueue = nextQueue,
+                        pollution = nextPollution,
+                        morale = targetMorale
+                    )
+                }
+                if (changed) {
+                    sys.copy(
+                        planets = updatedPlanets,
+                        culturalInfluence = sys.culturalInfluence + (emp.id to ((sys.culturalInfluence[emp.id] ?: 0) + 12))
+                    )
+                } else sys
+            }.toMutableList()
+
+            // Fleet Upkeep
+            val empFleets = fleets.filter { it.empireId == emp.id }
+            val fleetUpkeepRaw = empFleets.sumOf { f ->
+                f.ships.sumOf { s ->
+                    val hull = HullSize.entries.firstOrNull { it.name.equals(s.designId, true) }
+                    (hull?.let { GameData.SHIP_HULLS[it]?.upkeepBc } ?: 2) * s.count
+                }
+            }
+            val fleetUpkeep = (fleetUpkeepRaw * (1.0 + emp.bonuses.upkeepMod + (if (armsLimitActive) 0.15 else 0.0))).roundToInt().coerceAtLeast(0)
+            val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + (if (freeTradeActive) 0.15 else 0.0))).roundToInt()
+
+            // Research calculation with ResearchDirective + Race bonus
             var updatedTechId = emp.currentTechId
             val updatedResearched = emp.researchedTechs.toMutableList()
             val updatedProgress = emp.techProgress.toMutableMap()
@@ -187,129 +497,170 @@ object GameEngine {
             if (updatedTechId != null) {
                 val tech = GameData.TECHNOLOGIES.firstOrNull { it.id == updatedTechId }
                 if (tech != null) {
-                    val newProg = (updatedProgress[tech.id] ?: 0) + rpGain
+                    val dirBonus = when (emp.researchDirective) {
+                        ResearchDirective.WEAPONS_FOCUS -> if (tech.category == TechCategory.WEAPONS) 0.25 else -0.05
+                        ResearchDirective.PROPULSION_FOCUS -> if (tech.category == TechCategory.PROPULSION) 0.25 else -0.05
+                        ResearchDirective.ECONOMY_FOCUS -> if (tech.category == TechCategory.CONSTRUCTION || tech.category == TechCategory.PLANETOLOGY) 0.25 else -0.05
+                        ResearchDirective.BALANCED -> 0.0
+                    }
+                    val openSciBonus = if (openScienceActive) 0.15 else 0.0
+                    val effectiveRp = max(20, ((totalRpGain + emp.researchedTechs.size * 4) * (1.0 + emp.bonuses.research + dirBonus + openSciBonus)).roundToInt())
+                    val newProg = (updatedProgress[tech.id] ?: 0) + effectiveRp
                     updatedProgress[tech.id] = newProg
                     if (newProg >= tech.cost) {
                         updatedResearched.add(tech.id)
                         updatedTechId = null
-                        logs.add("Turn $nextTurn: Breakthrough! Researched ${tech.name}.")
+                        logs.add("Turn $nextTurn: ${emp.name} researched ${tech.name}!")
+                        summary.add("Breakthrough: ${tech.name}")
                     }
                 }
             }
 
-            emp.copy(
-                bc = emp.bc + tradeIncome,
+            val epGain = (totalEpGain * (1.0 + emp.bonuses.espionageBonus)).roundToInt()
+            val netBc = totalBcDelta + tradeRouteIncome - fleetUpkeep
+            emp = emp.copy(
+                bc = max(0, emp.bc + netBc),
+                alloys = emp.alloys + totalAlloysGain,
+                neutronium = emp.neutronium + totalNeutroniumGain,
+                xenon = emp.xenon + totalXenonGain,
+                antimatter = emp.antimatter + totalAntimatterGain,
+                espionagePoints = emp.espionagePoints + epGain,
                 currentTechId = updatedTechId,
                 researchedTechs = updatedResearched,
                 techProgress = updatedProgress
             )
-        }
-
-        // 2. Player colonies production, growth, and ship spawning
-        var playerTreasuryDelta = 0
-        systems = systems.map { sys ->
-            val updatedPlanets = sys.planets.map { planet ->
-                if (planet.owner != state.playerEmpireId) return@map planet
-
-                val popCount = planet.pops.size
-                val tradeBonus = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.trade ?: 0 }
-                playerTreasuryDelta += (popCount * 5) + tradeBonus
-
-                val newPops = if (popCount < planet.maxPopulation && Random.nextFloat() < (0.15f + planet.foodAlloc / 200f)) {
-                    val playerRace = empires.first { it.isPlayer }.race
-                    planet.pops + PopUnit(
-                        id = "pop_${UUID.randomUUID().toString().take(6)}",
-                        species = playerRace,
-                        job = PopJob.entries[popCount % PopJob.entries.size],
-                        happiness = 85
-                    )
-                } else planet.pops
-
-                val build = planet.currentBuild
-                if (build != null) {
-                    val prodBonus = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.production ?: 0 }
-                    val prodGain = max(5, (popCount * 6) + prodBonus + (planet.prodAlloc / 4))
-                    val newProgress = build.progress + prodGain
-                    if (newProgress >= build.cost) {
-                        when (build.type) {
-                            BuildItemType.BUILDING -> {
-                                val bType = BuildingType.valueOf(build.itemId)
-                                logs.add("Turn $nextTurn: Completed ${GameData.BUILDINGS[bType]?.name ?: bType.name} on ${planet.name}.")
-                                planet.copy(
-                                    pops = newPops,
-                                    buildings = (planet.buildings + bType).distinct(),
-                                    currentBuild = null
-                                )
-                            }
-                            BuildItemType.SHIP -> {
-                                fleets = addShipToSystemFleet(fleets, state.playerEmpireId, sys, build.itemId)
-                                logs.add("Turn $nextTurn: Commissioned new ${build.itemId} vessel at ${planet.name}.")
-                                planet.copy(pops = newPops, currentBuild = null)
-                            }
-                            else -> planet.copy(pops = newPops, currentBuild = null)
-                        }
-                    } else {
-                        planet.copy(pops = newPops, currentBuild = build.copy(progress = newProgress))
-                    }
-                } else {
-                    planet.copy(pops = newPops)
-                }
+            val empIdx = empires.indexOfFirst { it.id == emp.id }
+            if (empIdx >= 0) empires[empIdx] = emp
+            if (emp.id == humanEmpires.first().id) {
+                summary.add("Economy: ${if (netBc >= 0) "+$netBc" else "$netBc"} BC, +$totalAlloysGain Alloys")
             }
-            sys.copy(planets = updatedPlanets)
-        }.toMutableList()
-
-        // Apply player colony BC revenue
-        empires.replaceAll { emp ->
-            if (emp.isPlayer) emp.copy(bc = emp.bc + playerTreasuryDelta) else emp
         }
 
-        // 3. Player fleet movements
+        // 2. Human Fleet Movements & Fog of War Exploration
         var combatTriggeredSystem: StarSystem? = null
+        var combatAttackerId: String? = null
         var combatEnemyId: String? = null
 
+        val humanIds = humanEmpires.map { it.id }.toSet()
         fleets = fleets.map { fleet ->
-            if (fleet.empireId == state.playerEmpireId && fleet.targetSystemId != null) {
-                val nextCur = fleet.currentTurn + 1
-                val prog = min(100, (nextCur * 100) / max(1, fleet.totalTurns))
-                val targetSys = systems.firstOrNull { it.id == fleet.targetSystemId }
-                if (nextCur >= fleet.totalTurns && targetSys != null) {
-                    val hostilePlanet = targetSys.planets.firstOrNull { it.owner != null && it.owner != state.playerEmpireId }
-                    if (hostilePlanet?.owner != null) {
-                        combatTriggeredSystem = targetSys
-                        combatEnemyId = hostilePlanet.owner
-                    }
-                    logs.add("Turn $nextTurn: Fleet arrived at ${targetSys.name}.")
-                    fleet.copy(
-                        x = targetSys.x,
-                        y = targetSys.y,
-                        originSystemId = targetSys.id,
-                        targetSystemId = null,
-                        progress = 100,
-                        currentTurn = 0
-                    )
-                } else if (targetSys != null) {
-                    val remaining = max(1, fleet.totalTurns - fleet.currentTurn)
-                    val stepFraction = 1f / remaining.toFloat()
-                    fleet.copy(
-                        x = fleet.x + (targetSys.x - fleet.x) * stepFraction,
-                        y = fleet.y + (targetSys.y - fleet.y) * stepFraction,
-                        currentTurn = nextCur,
-                        progress = prog
-                    )
-                } else fleet
+            if (!humanIds.contains(fleet.empireId) || fleet.targetSystemId == null) return@map fleet
+            val nextCur = fleet.currentTurn + 1
+            val prog = min(100, (nextCur * 100) / max(1, fleet.totalTurns))
+            val targetSys = systems.firstOrNull { it.id == fleet.targetSystemId }
+
+            if (nextCur >= fleet.totalTurns && targetSys != null) {
+                // Reveal Fog of War
+                systems = systems.map { s ->
+                    if (s.id == targetSys.id && !s.exploredBy.contains(fleet.empireId)) {
+                        s.copy(exploredBy = s.exploredBy + fleet.empireId)
+                    } else s
+                }.toMutableList()
+
+                val hostilePlanet = targetSys.planets.firstOrNull { it.owner != null && !humanIds.contains(it.owner) }
+                val hostileFleet = fleets.firstOrNull { it.originSystemId == targetSys.id && it.targetSystemId == null && it.empireId != fleet.empireId }
+                val enemyOwner = hostileFleet?.empireId ?: hostilePlanet?.owner
+                if (enemyOwner != null && combatTriggeredSystem == null) {
+                    combatTriggeredSystem = targetSys
+                    combatAttackerId = fleet.empireId
+                    combatEnemyId = enemyOwner
+                }
+                logs.add("Turn $nextTurn: Fleet arrived at ${targetSys.name}.")
+                summary.add("Fleet arrived at ${targetSys.name}")
+                fleet.copy(
+                    x = targetSys.x,
+                    y = targetSys.y,
+                    originSystemId = targetSys.id,
+                    targetSystemId = null,
+                    progress = 100,
+                    currentTurn = 0
+                )
+            } else if (targetSys != null) {
+                val remaining = max(1, fleet.totalTurns - fleet.currentTurn)
+                val stepFraction = 1f / remaining.toFloat()
+                fleet.copy(
+                    x = fleet.x + (targetSys.x - fleet.x) * stepFraction,
+                    y = fleet.y + (targetSys.y - fleet.y) * stepFraction,
+                    currentTurn = nextCur,
+                    progress = prog
+                )
             } else fleet
         }.toMutableList()
 
-        // 4. AI Empires turn
-        val aiOutcome = runAITurn(empires, systems, fleets, state.playerEmpireId, nextTurn, logs)
+        // 3. AI Empires Turn
+        val aiOutcome = runAITurn(empires, systems, fleets, humanIds.first(), nextTurn, logs)
         empires.clear()
         empires.addAll(aiOutcome.empires)
         systems = aiOutcome.systems.toMutableList()
         fleets = aiOutcome.fleets.toMutableList()
 
-        // 5. Random events
+        // 4. Galactic Senate Sessions
+        if (senate.activeResolution == null && nextTurn >= senate.nextSessionTurn) {
+            val resDef = senatePool[(nextTurn / 6) % senatePool.size]
+            senate = senate.copy(
+                activeResolution = SenateResolution(
+                    id = resDef.first,
+                    title = resDef.second,
+                    description = resDef.third,
+                    effectCode = resDef.first,
+                    votesFor = Random.nextInt(1, 3),
+                    votesAgainst = Random.nextInt(0, 2),
+                    playerVoted = false
+                ),
+                nextSessionTurn = nextTurn + 6
+            )
+            summary.add("Senate Session: ${resDef.second}")
+            logs.add("Turn $nextTurn [SENATE]: ${resDef.second} brought to Galactic Vote.")
+        }
+
+        // 5. Endgame Crisis Trigger
+        if (state.settings.enableCrisis && !crisis.isActive && nextTurn >= 24) {
+            val outerSys = systems.lastOrNull()
+            if (outerSys != null) {
+                crisis = CrisisState(
+                    isActive = true,
+                    name = "The Cybernetic Void Purge",
+                    waveCount = 1,
+                    targetSystemId = outerSys.id
+                )
+                val crisisEmpireId = "emp_crisis"
+                if (empires.none { it.id == crisisEmpireId }) {
+                    empires.add(
+                        Empire(
+                            id = crisisEmpireId,
+                            name = "Void Purge Vanguard",
+                            race = RaceId.VALHALLA_ENGINES,
+                            category = RaceCategory.MECHANICAL,
+                            leader = "Harbinger-Omega",
+                            colorHex = 0xFFFF0055,
+                            isPlayer = false,
+                            bc = 9999,
+                            status = empires.associate { it.id to DiplomaticStatus.WAR },
+                            relations = empires.associate { it.id to -100 }
+                        )
+                    )
+                }
+                fleets.add(
+                    Fleet(
+                        id = "fleet_crisis_${nextTurn}",
+                        empireId = crisisEmpireId,
+                        x = outerSys.x,
+                        y = outerSys.y,
+                        originSystemId = outerSys.id,
+                        targetSystemId = systems.first().id,
+                        progress = 0,
+                        totalTurns = 4,
+                        currentTurn = 0,
+                        ships = listOf(FleetShip("dreadnought", 2), FleetShip("cruiser", 4))
+                    )
+                )
+                summary.add("CRISIS: Void Purge Armada detected at ${outerSys.name}!")
+                logs.add("Turn $nextTurn [CRISIS]: Cybernetic Void Purge vanguard entered ${outerSys.name}!")
+            }
+        }
+
+        // 6. Random Events
         var triggeredEvent: RandomEvent? = null
-        if (state.settings.randomEventsEnabled && Random.nextFloat() < 0.18f) {
+        if (state.settings.randomEventsEnabled && Random.nextFloat() < 0.16f) {
             val ev = GameData.RANDOM_EVENTS.random()
             triggeredEvent = ev
             logs.add("Turn $nextTurn [EVENT]: ${ev.title} - ${ev.description}")
@@ -317,7 +668,9 @@ object GameEngine {
                 if (!emp.isPlayer) return@replaceAll emp
                 when (ev.effectType) {
                     RandomEventEffect.BONUS_BC, RandomEventEffect.COMET_DISCOVERY -> emp.copy(bc = emp.bc + ev.effectValue)
-                    RandomEventEffect.PIRATE_ATTACK -> emp.copy(bc = max(0, emp.bc - ev.effectValue))
+                    RandomEventEffect.PIRATE_ATTACK, RandomEventEffect.PLAGUE_OUTBREAK -> emp.copy(bc = max(0, emp.bc - ev.effectValue))
+                    RandomEventEffect.ALLOY_CACHE -> emp.copy(alloys = emp.alloys + ev.effectValue)
+                    RandomEventEffect.ANTIMATTER_SURGE -> emp.copy(antimatter = emp.antimatter + ev.effectValue)
                     RandomEventEffect.TECH_BOOST -> {
                         val tid = emp.currentTechId
                         if (tid != null) {
@@ -330,33 +683,40 @@ object GameEngine {
             }
         }
 
-        // 6. Victory / Defeat Check
-        val playerPlanets = systems.sumOf { sys -> sys.planets.count { it.owner == state.playerEmpireId } }
+        // 7. Victory / Defeat Check
+        val firstPlayerId = humanEmpires.first().id
+        val playerPlanets = systems.sumOf { sys -> sys.planets.count { it.owner == firstPlayerId } }
         val totalPlanets = systems.sumOf { it.planets.size }
         val newStatus = when {
-            playerPlanets == 0 -> GameStateStatus.DEFEAT
+            humanEmpires.all { h -> systems.sumOf { s -> s.planets.count { it.owner == h.id } } == 0 } -> GameStateStatus.DEFEAT
             totalPlanets > 0 && playerPlanets >= ceil(totalPlanets * 0.7) -> GameStateStatus.VICTORY
             else -> state.status
         }
 
-        val activeCombat = if (combatTriggeredSystem != null && combatEnemyId != null) {
-            createCombatState(combatTriggeredSystem!!.id, state.playerEmpireId, combatEnemyId!!)
+        val activeCombat = if (combatTriggeredSystem != null && combatAttackerId != null && combatEnemyId != null) {
+            createCombatState(combatTriggeredSystem!!.id, combatAttackerId!!, combatEnemyId!!, state.copy(empires = empires, systems = systems, fleets = fleets))
         } else null
-
-        logs.add("Turn $nextTurn: Economic cycle complete (+$playerTreasuryDelta BC).")
 
         val nextState = state.copy(
             turn = nextTurn,
+            playerEmpireId = firstPlayerId,
+            activeHumanIndex = 0,
+            awaitingHotseatHandoff = humanEmpires.size > 1,
             empires = empires,
             systems = systems,
             fleets = fleets,
             status = newStatus,
             victoryType = if (newStatus == GameStateStatus.VICTORY) "conquest" else state.victoryType,
             activeEvent = triggeredEvent,
-            activeCombat = activeCombat
+            activeCombat = activeCombat,
+            senate = senate,
+            crisis = crisis,
+            lastTurnSummary = summary.ifEmpty { listOf("Turn $nextTurn processed smoothly.") }
         )
         return TurnResult(nextState, logs)
     }
+
+    private fun buildTypeOf(item: BuildQueueItem): BuildItemType = item.type
 
     private fun addShipToSystemFleet(
         fleets: MutableList<Fleet>,
@@ -404,7 +764,7 @@ object GameEngine {
         inputEmpires: List<Empire>,
         inputSystems: List<StarSystem>,
         inputFleets: List<Fleet>,
-        playerId: String,
+        primaryPlayerId: String,
         turnNum: Int,
         logs: MutableList<String>
     ): AIOutcome {
@@ -428,7 +788,8 @@ object GameEngine {
             } else {
                 val tech = GameData.TECHNOLOGIES.firstOrNull { it.id == currentTechId }
                 if (tech != null) {
-                    val cur = (progress[tech.id] ?: 0) + 25 + Random.nextInt(15)
+                    val gain = ((24 + Random.nextInt(14)) * (1.0 + emp.bonuses.research)).roundToInt()
+                    val cur = (progress[tech.id] ?: 0) + gain
                     progress[tech.id] = cur
                     if (cur >= tech.cost) {
                         researched.add(tech.id)
@@ -442,7 +803,7 @@ object GameEngine {
                 val newPlanets = sys.planets.map { planet ->
                     if (planet.owner != emp.id) return@map planet
 
-                    val newPops = if (planet.pops.size < planet.maxPopulation && Random.nextFloat() < 0.35f) {
+                    val newPops = if (planet.pops.size < planet.maxPopulation && Random.nextFloat() < 0.30f) {
                         planet.pops + PopUnit("pop_${UUID.randomUUID().toString().take(5)}", emp.race, PopJob.WORKER, 85)
                     } else planet.pops
                     bcDelta += newPops.size * 4
@@ -465,7 +826,7 @@ object GameEngine {
                             )
                         }
                     } else {
-                        val nextProg = curBuild.progress + max(4, newPops.size * 4)
+                        val nextProg = curBuild.progress + max(5, newPops.size * 4)
                         if (nextProg >= curBuild.cost) {
                             if (curBuild.type == BuildItemType.BUILDING) {
                                 planet.copy(
@@ -485,16 +846,16 @@ object GameEngine {
                 sys.copy(planets = newPlanets)
             }.toMutableList()
 
-            // AI Fleet exploration & colonization
+            // AI Fleet movement
             fleets = fleets.map { fleet ->
                 if (fleet.empireId != emp.id) return@map fleet
                 if (fleet.targetSystemId == null) {
                     val unclaimedSys = systems.firstOrNull { s -> s.id != fleet.originSystemId && s.planets.any { it.owner == null } }
-                    val atWar = emp.status[playerId] == DiplomaticStatus.WAR
+                    val atWar = emp.status[primaryPlayerId] == DiplomaticStatus.WAR
                     val warTarget = if (atWar) {
-                        systems.firstOrNull { s -> s.id != fleet.originSystemId && s.planets.any { it.owner == playerId } }
+                        systems.firstOrNull { s -> s.id != fleet.originSystemId && s.planets.any { it.owner == primaryPlayerId } }
                     } else null
-                    val nextDest = unclaimedSys ?: warTarget
+                    val nextDest = warTarget ?: unclaimedSys
                     if (nextDest != null) {
                         val d = hypot(nextDest.x - fleet.x, nextDest.y - fleet.y)
                         val turns = max(1, ceil(d * 8f).toInt())
@@ -506,7 +867,7 @@ object GameEngine {
                         val targetSys = systems.firstOrNull { it.id == fleet.targetSystemId }
                         if (targetSys != null) {
                             val uncol = targetSys.planets.firstOrNull { it.owner == null }
-                            if (uncol != null) {
+                            if (uncol != null && emp.id != "emp_crisis") {
                                 systems = systems.map { s ->
                                     if (s.id == targetSys.id) {
                                         s.copy(planets = s.planets.map { p ->
@@ -537,41 +898,191 @@ object GameEngine {
         return AIOutcome(empires, systems, fleets)
     }
 
-    fun createCombatState(systemId: String, attackerId: String, defenderId: String): CombatState {
+    fun createCombatState(
+        systemId: String,
+        attackerId: String,
+        defenderId: String,
+        gameState: GameState? = null
+    ): CombatState {
+        val atkEmp = gameState?.empires?.firstOrNull { it.id == attackerId }
+        val defEmp = gameState?.empires?.firstOrNull { it.id == defenderId }
+        val atkFleet = gameState?.fleets?.firstOrNull { it.empireId == attackerId && it.originSystemId == systemId }
+            ?: gameState?.fleets?.firstOrNull { it.empireId == attackerId }
+        val defFleet = gameState?.fleets?.firstOrNull { it.empireId == defenderId && it.originSystemId == systemId }
+        val sys = gameState?.systems?.firstOrNull { it.id == systemId }
+
+        val atkUnits = mutableListOf<TacticalUnit>()
+        val atkFormation = atkFleet?.formation ?: BattleFormation.STANDARD
+        val atkMod = 1.0 + (atkEmp?.bonuses?.combat ?: 0.0) + (if (atkFormation == BattleFormation.WEDGE) 0.20 else 0.0)
+        val atkDefMod = 1.0 + (if (atkFormation == BattleFormation.PHALANX) 0.25 else 0.0)
+        val atkSpdBonus = if (atkFormation == BattleFormation.FLANK) 1 else 0
+        val atkShieldMod = 1.0 + (atkEmp?.bonuses?.shieldBonus ?: 0.0)
+
+        var rowIdx = 1
+        val rawAtkShips = atkFleet?.ships?.filter { it.designId != "colony_ship" && it.designId != "transport_ship" }.orEmpty()
+        if (rawAtkShips.isNotEmpty()) {
+            rawAtkShips.take(4).forEachIndexed { idx, fs ->
+                val custom = atkEmp?.customDesigns?.firstOrNull { it.id == fs.designId }
+                val hull = custom?.hull ?: HullSize.entries.firstOrNull { it.name.equals(fs.designId, true) } ?: HullSize.DESTROYER
+                val hullDef = GameData.SHIP_HULLS.getValue(hull)
+                val baseHp = custom?.hp ?: hullDef.hp
+                val baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6)
+                val baseDef = custom?.defense ?: (hullDef.defaultSlots * 4)
+                val maxShd = (30 * atkShieldMod + idx * 10).roundToInt()
+                atkUnits.add(
+                    TacticalUnit(
+                        id = "atk_${idx + 1}",
+                        designId = fs.designId,
+                        name = "${custom?.name ?: hullDef.name} (${fs.count}x)",
+                        empireId = attackerId,
+                        hull = hull,
+                        x = 1,
+                        y = (1 + (idx * 2)) % 7,
+                        hp = baseHp,
+                        maxHp = baseHp,
+                        shield = maxShd,
+                        maxShield = maxShd,
+                        attack = (baseAtk * atkMod).roundToInt(),
+                        defense = (baseDef * atkDefMod).roundToInt(),
+                        range = if (hull == HullSize.DREADNOUGHT || hull == HullSize.BATTLESHIP) 5 else 4,
+                        speed = (if (hull == HullSize.SCOUT || hull == HullSize.DESTROYER) 3 else 2) + atkSpdBonus,
+                        special = custom?.special ?: SpecialModule.NONE
+                    )
+                )
+                rowIdx++
+            }
+        } else {
+            atkUnits.add(TacticalUnit("u1", "destroyer", "Vanguard Alpha", attackerId, HullSize.DESTROYER, 1, 2, 100, 100, 35, 35, (38 * atkMod).roundToInt(), 20, 4, 3))
+            atkUnits.add(TacticalUnit("u2", "cruiser", "Vanguard Beta", attackerId, HullSize.CRUISER, 1, 4, 160, 160, 50, 50, (48 * atkMod).roundToInt(), 26, 4, 2))
+        }
+
+        val defUnits = mutableListOf<TacticalUnit>()
+        if (sys?.starbase != null) {
+            defUnits.add(
+                TacticalUnit(
+                    id = "def_sb",
+                    designId = "starbase",
+                    name = sys.starbase.name,
+                    empireId = defenderId,
+                    hull = HullSize.BATTLESHIP,
+                    x = 8,
+                    y = 3,
+                    hp = 140 + sys.starbase.level * 50,
+                    maxHp = 140 + sys.starbase.level * 50,
+                    shield = sys.starbase.shieldStrength,
+                    maxShield = sys.starbase.shieldStrength,
+                    attack = sys.starbase.weaponPower,
+                    defense = 30 + sys.starbase.level * 8,
+                    range = 5,
+                    speed = 0
+                )
+            )
+        }
+        val rawDefShips = defFleet?.ships.orEmpty()
+        if (rawDefShips.isNotEmpty()) {
+            rawDefShips.take(3).forEachIndexed { idx, fs ->
+                val hull = HullSize.entries.firstOrNull { it.name.equals(fs.designId, true) } ?: HullSize.DESTROYER
+                val hullDef = GameData.SHIP_HULLS.getValue(hull)
+                defUnits.add(
+                    TacticalUnit(
+                        id = "def_${idx + 1}",
+                        designId = fs.designId,
+                        name = "${hullDef.name} (${fs.count}x)",
+                        empireId = defenderId,
+                        hull = hull,
+                        x = 7,
+                        y = (1 + idx * 2) % 7,
+                        hp = hullDef.hp,
+                        maxHp = hullDef.hp,
+                        shield = 30,
+                        maxShield = 30,
+                        attack = hullDef.defaultSlots * 6,
+                        defense = hullDef.defaultSlots * 4,
+                        range = 4,
+                        speed = 2
+                    )
+                )
+            }
+        } else if (defUnits.isEmpty()) {
+            defUnits.add(TacticalUnit("u3", "starbase", "Orbital Battery", defenderId, HullSize.CRUISER, 8, 2, 130, 130, 45, 45, 40, 28, 4, 0))
+            defUnits.add(TacticalUnit("u4", "destroyer", "System Patrol", defenderId, HullSize.DESTROYER, 7, 5, 110, 110, 30, 30, 32, 22, 4, 2))
+        }
+
         return CombatState(
             systemId = systemId,
             attackerEmpireId = attackerId,
             defenderEmpireId = defenderId,
-            units = listOf(
-                TacticalUnit("u1", "destroyer", "Vanguard Alpha", attackerId, 2, 3, 100, 100, 35, 20, 3, false),
-                TacticalUnit("u2", "cruiser", "Vanguard Beta", attackerId, 2, 5, 150, 150, 45, 25, 4, false),
-                TacticalUnit("u3", "starbase", "Orbital Battery 1", defenderId, 8, 3, 120, 120, 40, 30, 4, false),
-                TacticalUnit("u4", "destroyer", "System Patrol 2", defenderId, 8, 5, 110, 110, 32, 22, 3, false)
-            ),
+            units = atkUnits + defUnits,
             log = listOf(
-                "Tactical combat initiated on orbital hex grid.",
-                "Select an attacking vessel and tap an enemy target to fire."
+                "Tactical combat initiated (${atkFormation.displayName}).",
+                "Tap a grid tile within cyan ring to maneuver, or tap enemy to fire."
             ),
             turn = 1
+        )
+    }
+
+    fun moveTacticalUnit(combat: CombatState, unitId: String, targetX: Int, targetY: Int): CombatState {
+        if (combat.isFinished) return combat
+        val unit = combat.units.firstOrNull { it.id == unitId } ?: return combat
+        if (unit.hasMoved || unit.empStunned || unit.speed <= 0) return combat
+        if (targetX !in 0..9 || targetY !in 0..6) return combat
+        if (combat.units.any { it.x == targetX && it.y == targetY }) return combat
+
+        val dist = max(abs(targetX - unit.x), abs(targetY - unit.y))
+        if (dist > unit.speed) return combat
+
+        val updated = combat.units.map {
+            if (it.id == unitId) it.copy(x = targetX, y = targetY, hasMoved = true) else it
+        }
+        return combat.copy(
+            units = updated,
+            log = combat.log + "${unit.name} maneuvered to ($targetX, $targetY)."
         )
     }
 
     fun resolveTacticalAttack(combat: CombatState, attackerUnitId: String, targetUnitId: String): CombatState {
         val attacker = combat.units.firstOrNull { it.id == attackerUnitId } ?: return combat
         val defender = combat.units.firstOrNull { it.id == targetUnitId } ?: return combat
-        if (attacker.empireId == defender.empireId || attacker.hasActed) return combat
+        if (attacker.empireId == defender.empireId || attacker.hasActed || attacker.empStunned) return combat
 
-        val damage = max(12, attacker.attack - defender.defense / 2)
-        val remainingHp = max(0, defender.hp - damage)
+        val dist = max(abs(attacker.x - defender.x), abs(attacker.y - defender.y))
+        if (dist > attacker.range) {
+            return combat.copy(log = combat.log + "${attacker.name}: Target out of range (Dist $dist > Rng ${attacker.range}). Move closer!")
+        }
+
+        // Cloaking evasion
+        if (defender.special == SpecialModule.CLOAKING && Random.nextFloat() < 0.25f) {
+            val unitsAfterMiss = combat.units.map { if (it.id == attackerUnitId) it.copy(hasActed = true) else it }
+            return combat.copy(
+                units = unitsAfterMiss,
+                log = combat.log + "${defender.name}'s Phase Cloak evaded ${attacker.name}'s volley!",
+                lastBeamFromX = attacker.x,
+                lastBeamFromY = attacker.y,
+                lastBeamToX = defender.x,
+                lastBeamToY = defender.y
+            )
+        }
+
+        val bonusMod = if (attacker.special == SpecialModule.PLANETARY_BOMBS) 1.25 else 1.0
+        val rawDmg = max(14, ((attacker.attack * bonusMod) - defender.defense / 3.0).roundToInt())
+        val absorbed = min(defender.shield, rawDmg)
+        val remainingShield = defender.shield - absorbed
+        val hullDmg = rawDmg - absorbed
+        val remainingHp = max(0, defender.hp - hullDmg)
+        val stunApplied = attacker.special == SpecialModule.EMP_PULSE
+
         val updatedUnits = combat.units.mapNotNull { u ->
             when (u.id) {
-                targetUnitId -> if (remainingHp > 0) u.copy(hp = remainingHp) else null
+                targetUnitId -> if (remainingHp > 0) {
+                    u.copy(hp = remainingHp, shield = remainingShield, empStunned = stunApplied || u.empStunned)
+                } else null
                 attackerUnitId -> u.copy(hasActed = true)
                 else -> u
             }
         }
 
-        val newLog = combat.log + "Turn ${combat.turn}: ${attacker.name} strikes ${defender.name} for $damage DMG ($remainingHp/${defender.maxHp} HP left)."
+        val stunTxt = if (stunApplied && remainingHp > 0) " [EMP STUNNED!]" else ""
+        val newLog = combat.log + "Turn ${combat.turn}: ${attacker.name} hits ${defender.name} ($absorbed SHD, $hullDmg HP)$stunTxt."
         val attackersLeft = updatedUnits.any { it.empireId == combat.attackerEmpireId }
         val defendersLeft = updatedUnits.any { it.empireId == combat.defenderEmpireId }
 
@@ -585,29 +1096,56 @@ object GameEngine {
             units = updatedUnits,
             log = newLog,
             isFinished = winner != null,
-            winner = winner
+            winner = winner,
+            lastBeamFromX = attacker.x,
+            lastBeamFromY = attacker.y,
+            lastBeamToX = defender.x,
+            lastBeamToY = defender.y
         )
     }
 
     fun endTacticalTurn(combat: CombatState): CombatState {
         if (combat.isFinished) return combat
-        var units = combat.units.map { it.copy(hasActed = false) }.toMutableList()
+        var units = combat.units.map { u ->
+            val regen = if (u.special == SpecialModule.REPAIR_BOTS) min(u.maxHp, u.hp + 15) else u.hp
+            u.copy(hp = regen, hasActed = false, hasMoved = false, empStunned = false)
+        }.toMutableList()
         val newLogs = combat.log.toMutableList()
 
-        // Enemy counter-fire
+        // Enemy AI Tactical Turn: Move & Fire
         val enemies = units.filter { it.empireId == combat.defenderEmpireId }
-        val targets = units.filter { it.empireId == combat.attackerEmpireId }
-        if (enemies.isNotEmpty() && targets.isNotEmpty()) {
-            val eUnit = enemies.first()
-            val tUnit = targets.first()
-            val dmg = max(10, eUnit.attack - tUnit.defense / 2)
-            val newHp = max(0, tUnit.hp - dmg)
-            units = units.mapNotNull { u ->
-                if (u.id == tUnit.id) {
-                    if (newHp > 0) u.copy(hp = newHp) else null
-                } else u
-            }.toMutableList()
-            newLogs.add("Enemy ${eUnit.name} returns fire on ${tUnit.name} for $dmg DMG!")
+        for (enemy in enemies) {
+            val targets = units.filter { it.empireId == combat.attackerEmpireId }
+            if (targets.isEmpty()) break
+            val target = targets.minByOrNull { max(abs(it.x - enemy.x), abs(it.y - enemy.y)) } ?: break
+            var currentEnemy = units.firstOrNull { it.id == enemy.id } ?: continue
+            var dist = max(abs(target.x - currentEnemy.x), abs(target.y - currentEnemy.y))
+
+            if (dist > currentEnemy.range && currentEnemy.speed > 0) {
+                val dx = (target.x - currentEnemy.x).coerceIn(-currentEnemy.speed, currentEnemy.speed)
+                val dy = (target.y - currentEnemy.y).coerceIn(-currentEnemy.speed, currentEnemy.speed)
+                val nx = (currentEnemy.x + dx).coerceIn(0, 9)
+                val ny = (currentEnemy.y + dy).coerceIn(0, 6)
+                if (units.none { it.x == nx && it.y == ny }) {
+                    currentEnemy = currentEnemy.copy(x = nx, y = ny)
+                    units = units.map { if (it.id == currentEnemy.id) currentEnemy else it }.toMutableList()
+                    dist = max(abs(target.x - currentEnemy.x), abs(target.y - currentEnemy.y))
+                }
+            }
+
+            if (dist <= currentEnemy.range) {
+                val rawDmg = max(10, currentEnemy.attack - target.defense / 3)
+                val absorbed = min(target.shield, rawDmg)
+                val nextShd = target.shield - absorbed
+                val hullDmg = rawDmg - absorbed
+                val nextHp = max(0, target.hp - hullDmg)
+                units = units.mapNotNull { u ->
+                    if (u.id == target.id) {
+                        if (nextHp > 0) u.copy(hp = nextHp, shield = nextShd) else null
+                    } else u
+                }.toMutableList()
+                newLogs.add("Enemy ${currentEnemy.name} fires on ${target.name} ($absorbed SHD, $hullDmg HP)!")
+            }
         }
 
         val attackersLeft = units.any { it.empireId == combat.attackerEmpireId }
@@ -623,18 +1161,36 @@ object GameEngine {
             log = newLogs,
             turn = combat.turn + 1,
             isFinished = winner != null,
-            winner = winner
+            winner = winner,
+            lastBeamFromX = null,
+            lastBeamFromY = null,
+            lastBeamToX = null,
+            lastBeamToY = null
         )
     }
 
     fun resolveInvasionRound(invasion: InvasionState): InvasionState {
         if (invasion.isFinished) return invasion
+        if (invasion.shieldRemaining > 0) {
+            val shieldDmg = Random.nextInt(20, 35)
+            val nextShield = max(0, invasion.shieldRemaining - shieldDmg)
+            val loss = Random.nextInt(1, 3)
+            val nextAttacker = max(0, invasion.attackerTroops - loss)
+            return invasion.copy(
+                shieldRemaining = nextShield,
+                attackerTroops = nextAttacker,
+                log = invasion.log + "Orbital drop-pods hammer planetary shield ($nextShield left); lost $loss squadrons.",
+                isFinished = nextAttacker == 0,
+                success = false
+            )
+        }
+
         val attackLoss = Random.nextInt(1, 4)
         val defendLoss = Random.nextInt(2, 6)
 
         val newAttacker = max(0, invasion.attackerTroops - attackLoss)
         val newDefender = max(0, invasion.defenderTroops - defendLoss)
-        val newLog = invasion.log + "Assault wave: Neutralized $defendLoss garrison troops, lost $attackLoss divisions."
+        val newLog = invasion.log + "Ground assault: Neutralized $defendLoss garrison troops, lost $attackLoss divisions."
 
         val finished = newDefender == 0 || newAttacker == 0
         return invasion.copy(

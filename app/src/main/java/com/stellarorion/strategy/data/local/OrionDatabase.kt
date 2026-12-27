@@ -24,6 +24,21 @@ data class EventLogEntity(
     val timestamp: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "custom_races")
+data class CustomRaceEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val serializedConfig: String,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "achievements")
+data class AchievementEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val unlockedAt: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface OrionDao {
     @Query("SELECT * FROM save_slots ORDER BY slotId ASC")
@@ -43,11 +58,31 @@ interface OrionDao {
 
     @Query("DELETE FROM event_logs")
     suspend fun clearLogs()
+
+    @Query("SELECT * FROM custom_races ORDER BY updatedAt DESC")
+    fun observeCustomRaces(): Flow<List<CustomRaceEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCustomRace(race: CustomRaceEntity)
+
+    @Query("DELETE FROM custom_races WHERE id = :id")
+    suspend fun deleteCustomRace(id: String)
+
+    @Query("SELECT * FROM achievements ORDER BY unlockedAt DESC")
+    fun observeAchievements(): Flow<List<AchievementEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun unlockAchievement(achievement: AchievementEntity)
 }
 
 @Database(
-    entities = [SaveSlotEntity::class, EventLogEntity::class],
-    version = 1,
+    entities = [
+        SaveSlotEntity::class,
+        EventLogEntity::class,
+        CustomRaceEntity::class,
+        AchievementEntity::class
+    ],
+    version = 2,
     exportSchema = false
 )
 abstract class OrionDatabase : RoomDatabase() {
@@ -63,7 +98,10 @@ abstract class OrionDatabase : RoomDatabase() {
                     context.applicationContext,
                     OrionDatabase::class.java,
                     "stellar_orion_native.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

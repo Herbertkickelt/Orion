@@ -8,8 +8,24 @@ enum class GameStateStatus {
 }
 
 @Serializable
+enum class RaceCategory(val displayName: String) {
+    BIOLOGICAL("Biological"),
+    MECHANICAL("Mechanical"),
+    SEMI_MECHANICAL("Semi-Mechanical")
+}
+
+@Serializable
 enum class RaceId {
-    TERRAN, MECHANOID, PSILON, KLACKON, SILICOID, DRACONIS, ZEEDIAN, ORION_SYNDICATE
+    // Original 8
+    TERRAN, MECHANOID, PSILON, KLACKON, SILICOID, DRACONIS, ZEEDIAN, ORION_SYNDICATE,
+    // 7 Biological
+    SYLVARI, AETHERION, VESPERA, SOLARIX, MYKORRHIZA, KAELOR, IGNIS,
+    // 6 Mechanical
+    CHRONOS_PRIME, AEGIS_BASTION, FERRUM_SWARM, VALHALLA_ENGINES, ARCHIVIST_ZERO, HELIOS_AUTOMATA,
+    // 7 Semi-Mechanical
+    NEXIS_CYBORG, VALKYRIA_ORDER, SYNAPSE_HIVE, TACHYON_CORSAIRS, XENO_GRAFT, AURELIA_ARISTOCRACY, OBSIDIAN_WALKERS,
+    // Custom Point-Buy
+    CUSTOM
 }
 
 @Serializable
@@ -19,7 +35,23 @@ data class RaceBonuses(
     val growth: Double = 0.0,
     val combat: Double = 0.0,
     val culture: Double = 0.0,
-    val trade: Double = 0.0
+    val trade: Double = 0.0,
+    val diplomacy: Int = 0,
+    val upkeepMod: Double = 0.0,
+    val shieldBonus: Double = 0.0,
+    val empVulnerability: Double = 0.0,
+    val espionageBonus: Double = 0.0,
+    val sensorBonus: Int = 0
+)
+
+@Serializable
+data class SubspeciesTrait(
+    val id: String,
+    val name: String,
+    val pros: String,
+    val cons: String,
+    val preferredBiome: PlanetType = PlanetType.TERRAN,
+    val bonuses: RaceBonuses = RaceBonuses()
 )
 
 @Serializable
@@ -28,9 +60,32 @@ data class RaceTrait(
     val name: String,
     val adjective: String,
     val leader: String,
+    val category: RaceCategory,
     val colorHex: Long,
     val description: String,
+    val bonuses: RaceBonuses,
+    val subspecies: List<SubspeciesTrait> = emptyList()
+)
+
+@Serializable
+data class CustomTraitOption(
+    val id: String,
+    val name: String,
+    val description: String,
+    val pickCost: Int,
     val bonuses: RaceBonuses
+)
+
+@Serializable
+data class CustomRaceConfig(
+    val id: String = "custom_emp",
+    val name: String = "Nova Vanguard",
+    val adjective: String = "Vanguard",
+    val leader: String = "Archon Lyra",
+    val category: RaceCategory = RaceCategory.BIOLOGICAL,
+    val preferredBiome: PlanetType = PlanetType.TERRAN,
+    val colorHex: Long = 0xFF06B6D4,
+    val selectedTraitIds: List<String> = listOf("trait_genius")
 )
 
 @Serializable
@@ -42,6 +97,14 @@ enum class TechCategory(val displayName: String) {
     PROPULSION("Propulsion & Warp"),
     WEAPONS("Weapons & Artillery"),
     MEGASTRUCTURES("Megastructures")
+}
+
+@Serializable
+enum class ResearchDirective(val displayName: String) {
+    BALANCED("Balanced Science"),
+    WEAPONS_FOCUS("Weapons Focus (+25%)"),
+    PROPULSION_FOCUS("Propulsion Focus (+25%)"),
+    ECONOMY_FOCUS("Economy Focus (+25% Prod/Bio)")
 }
 
 @Serializable
@@ -67,7 +130,8 @@ data class TechItem(
 @Serializable
 enum class BuildingType {
     FACTORY, ORBITAL_SHIPYARD, RESEARCH_LAB, PLANETARY_SHIELD, MISSILE_BASE,
-    HYDROPONICS_FARM, CULTURAL_CENTER, TRADE_EXCHANGE, DEEP_SPACE_SCANNER
+    HYDROPONICS_FARM, CULTURAL_CENTER, TRADE_EXCHANGE, DEEP_SPACE_SCANNER,
+    ECOLOGY_PURIFIER, SPY_ACADEMY, ALLOY_FOUNDRY
 }
 
 @Serializable
@@ -78,7 +142,10 @@ data class BuildingOutputBonus(
     val shield: Int = 0,
     val culture: Int = 0,
     val trade: Int = 0,
-    val sensor: Int = 0
+    val sensor: Int = 0,
+    val alloys: Int = 0,
+    val cleanup: Int = 0,
+    val espionage: Int = 0
 )
 
 @Serializable
@@ -88,7 +155,8 @@ data class Building(
     val cost: Int,
     val maintenance: Int,
     val outputBonus: BuildingOutputBonus,
-    val description: String
+    val description: String,
+    val requiredTechId: String? = null
 )
 
 @Serializable
@@ -120,7 +188,7 @@ data class Starbase(
 
 @Serializable
 enum class PopJob {
-    WORKER, SCIENTIST, ADMINISTRATOR
+    WORKER, SCIENTIST, ADMINISTRATOR, SOLDIER
 }
 
 @Serializable
@@ -143,7 +211,7 @@ enum class MineralRichness {
 
 @Serializable
 enum class BuildItemType {
-    BUILDING, SHIP, STARBASE, MEGASTRUCTURE
+    BUILDING, SHIP, STARBASE, MEGASTRUCTURE, TERRAFORM
 }
 
 @Serializable
@@ -151,7 +219,8 @@ data class BuildQueueItem(
     val type: BuildItemType,
     val itemId: String,
     val progress: Int,
-    val cost: Int
+    val cost: Int,
+    val designId: String? = null
 )
 
 @Serializable
@@ -169,8 +238,27 @@ data class Planet(
     val owner: String? = null,
     val cultureScore: Int = 10,
     val buildings: List<BuildingType> = emptyList(),
-    val currentBuild: BuildQueueItem? = null
+    val currentBuild: BuildQueueItem? = null,
+    val buildQueue: List<BuildQueueItem> = emptyList(),
+    val pollution: Int = 0,
+    val morale: Int = 85,
+    val autoGovernor: Boolean = false,
+    val rarityYield: String? = null
 )
+
+@Serializable
+enum class StarSpectralClass {
+    BLUE_O, WHITE_A, YELLOW_G, ORANGE_K, RED_M, PULSAR, BLACK_HOLE
+}
+
+@Serializable
+enum class AnomalyType(val title: String, val rewardDesc: String) {
+    PRECURSOR_RUINS("Precursor Monolith", "+180 RP & +100 BC"),
+    ANCIENT_SHIPYARD("Derelict Shipyard", "+80 Alloys & +10 Neutronium"),
+    XENON_CRYSTAL_VEIN("Xenon Crystal Vein", "+15 Xenon Crystals"),
+    SUBSPACE_RIFT("Antimatter Rift", "+10 Antimatter"),
+    PIRATE_CACHE("Smuggler Vault", "+250 BC")
+}
 
 @Serializable
 data class StarSystem(
@@ -183,12 +271,19 @@ data class StarSystem(
     val megastructure: Megastructure? = null,
     val isOrion: Boolean = false,
     val nebula: Boolean = false,
+    val spectralClass: StarSpectralClass = StarSpectralClass.YELLOW_G,
+    val anomaly: AnomalyType? = null,
+    val anomalyScannedBy: List<String> = emptyList(),
+    val exploredBy: List<String> = emptyList(),
+    val wormholeTargetId: String? = null,
+    val hasAsteroidBelt: Boolean = false,
+    val miningStationOwner: String? = null,
     val culturalInfluence: Map<String, Int> = emptyMap()
 )
 
 @Serializable
 enum class HullSize {
-    SCOUT, DESTROYER, CRUISER, BATTLESHIP, DREADNOUGHT, COLONY_SHIP, TRANSPORT_SHIP
+    SCOUT, DESTROYER, CRUISER, BATTLESHIP, DREADNOUGHT, COLONY_SHIP, TRANSPORT_SHIP, SCIENCE_VESSEL
 }
 
 @Serializable
@@ -196,15 +291,23 @@ data class ShipHull(
     val id: HullSize,
     val name: String,
     val cost: Int,
+    val alloyCost: Int,
+    val upkeepBc: Int,
     val space: Int,
     val hp: Int,
     val defaultSlots: Int,
-    val isCivilian: Boolean = false
+    val isCivilian: Boolean = false,
+    val requiredTechId: String? = null
 )
 
 @Serializable
 enum class ComponentType {
-    ENGINE, ARMOR, SHIELD, WEAPON, COMPUTER
+    ENGINE, ARMOR, SHIELD, WEAPON, COMPUTER, SPECIAL
+}
+
+@Serializable
+enum class SpecialModule {
+    NONE, CLOAKING, TRACTOR_BEAM, REPAIR_BOTS, EMP_PULSE, PLANETARY_BOMBS
 }
 
 @Serializable
@@ -215,7 +318,9 @@ data class ShipComponent(
     val space: Int,
     val cost: Int,
     val power: Int,
-    val range: Int = 0
+    val range: Int = 0,
+    val special: SpecialModule = SpecialModule.NONE,
+    val requiredTechId: String? = null
 )
 
 @Serializable
@@ -229,14 +334,24 @@ data class ShipDesign(
     val defense: Int,
     val hp: Int,
     val speed: Int,
-    val cost: Int
+    val cost: Int,
+    val special: SpecialModule = SpecialModule.NONE
 )
 
 @Serializable
 data class FleetShip(
     val designId: String,
-    val count: Int
+    val count: Int,
+    val xp: Int = 0
 )
+
+@Serializable
+enum class BattleFormation(val displayName: String) {
+    STANDARD("Balanced Line"),
+    WEDGE("Spearhead Wedge (+20% ATK)"),
+    PHALANX("Shield Phalanx (+25% DEF)"),
+    FLANK("Pincer Flank (+1 SPD)")
+}
 
 @Serializable
 data class Fleet(
@@ -249,7 +364,8 @@ data class Fleet(
     val progress: Int,
     val totalTurns: Int,
     val currentTurn: Int,
-    val ships: List<FleetShip>
+    val ships: List<FleetShip>,
+    val formation: BattleFormation = BattleFormation.STANDARD
 )
 
 @Serializable
@@ -262,26 +378,72 @@ data class TradeRoute(
 
 @Serializable
 enum class DiplomaticStatus {
-    PEACE, WAR, ALLIANCE, NON_AGGRESSION
+    PEACE, WAR, ALLIANCE, NON_AGGRESSION, VASSAL
 }
+
+@Serializable
+enum class EspionageMission(val title: String, val costEp: Int, val description: String) {
+    STEAL_TECH("Steal Technology", 40, "Infiltrate research vaults for +120 RP progress."),
+    SABOTAGE_INDUSTRY("Sabotage Industry", 35, "Disrupt enemy colony build progress & morale."),
+    INCITE_UNREST("Incite Unrest", 45, "Drop target colony morale by 25 points."),
+    STEAL_MAPS("Steal Star Charts", 25, "Reveal systems explored by the target empire.")
+}
+
+@Serializable
+data class SenateResolution(
+    val id: String,
+    val title: String,
+    val description: String,
+    val effectCode: String,
+    val votesFor: Int = 0,
+    val votesAgainst: Int = 0,
+    val playerVoted: Boolean = false
+)
+
+@Serializable
+data class SenateState(
+    val nextSessionTurn: Int = 6,
+    val activeResolution: SenateResolution? = null,
+    val enactedLaws: List<String> = emptyList()
+)
+
+@Serializable
+data class CrisisState(
+    val isActive: Boolean = false,
+    val name: String = "Cybernetic Purge",
+    val waveCount: Int = 0,
+    val targetSystemId: String? = null
+)
 
 @Serializable
 data class Empire(
     val id: String,
     val name: String,
     val race: RaceId,
+    val category: RaceCategory = RaceCategory.BIOLOGICAL,
+    val subspeciesId: String? = null,
     val leader: String,
     val colorHex: Long,
     val isPlayer: Boolean,
     val bc: Int,
+    val alloys: Int = 120,
+    val neutronium: Int = 10,
+    val xenon: Int = 10,
+    val antimatter: Int = 5,
+    val taxRate: Int = 20,
     val researchPoints: Int = 0,
+    val researchDirective: ResearchDirective = ResearchDirective.BALANCED,
     val currentTechId: String? = null,
     val researchedTechs: List<String> = emptyList(),
     val techProgress: Map<String, Int> = emptyMap(),
     val customDesigns: List<ShipDesign> = emptyList(),
     val relations: Map<String, Int> = emptyMap(),
     val status: Map<String, DiplomaticStatus> = emptyMap(),
-    val tradeRoutes: List<TradeRoute> = emptyList()
+    val tradeRoutes: List<TradeRoute> = emptyList(),
+    val embargoedEmpires: List<String> = emptyList(),
+    val spyAgents: Int = 1,
+    val espionagePoints: Int = 20,
+    val bonuses: RaceBonuses = RaceBonuses()
 )
 
 @Serializable
@@ -290,14 +452,21 @@ data class TacticalUnit(
     val designId: String,
     val name: String,
     val empireId: String,
+    val hull: HullSize = HullSize.DESTROYER,
     val x: Int,
     val y: Int,
     val hp: Int,
     val maxHp: Int,
+    val shield: Int = 30,
+    val maxShield: Int = 30,
     val attack: Int,
     val defense: Int,
     val range: Int,
-    val hasActed: Boolean = false
+    val speed: Int = 2,
+    val special: SpecialModule = SpecialModule.NONE,
+    val hasMoved: Boolean = false,
+    val hasActed: Boolean = false,
+    val empStunned: Boolean = false
 )
 
 @Serializable
@@ -309,7 +478,11 @@ data class CombatState(
     val log: List<String>,
     val turn: Int,
     val isFinished: Boolean = false,
-    val winner: String? = null
+    val winner: String? = null,
+    val lastBeamFromX: Int? = null,
+    val lastBeamFromY: Int? = null,
+    val lastBeamToX: Int? = null,
+    val lastBeamToY: Int? = null
 )
 
 @Serializable
@@ -320,6 +493,7 @@ data class InvasionState(
     val defenderEmpireId: String,
     val attackerTroops: Int,
     val defenderTroops: Int,
+    val shieldRemaining: Int = 0,
     val log: List<String>,
     val isFinished: Boolean = false,
     val success: Boolean = false
@@ -327,7 +501,7 @@ data class InvasionState(
 
 @Serializable
 enum class RandomEventEffect {
-    BONUS_BC, TECH_BOOST, PIRATE_ATTACK, COMET_DISCOVERY
+    BONUS_BC, TECH_BOOST, PIRATE_ATTACK, COMET_DISCOVERY, ALLOY_CACHE, ANTIMATTER_SURGE, PLAGUE_OUTBREAK
 }
 
 @Serializable
@@ -345,29 +519,64 @@ enum class GalaxySize {
 }
 
 @Serializable
+enum class GalaxyShape(val displayName: String) {
+    SPIRAL("Spiral Galaxy"),
+    RING("Ring Halo"),
+    CLUSTER("Dense Clusters"),
+    ELLIPTICAL("Elliptical Core")
+}
+
+@Serializable
 enum class Difficulty {
     EASY, NORMAL, HARD
 }
 
 @Serializable
+enum class MapOverlayMode(val label: String) {
+    STANDARD("Standard"),
+    SENSORS("Sensors"),
+    TRADE("Trade"),
+    DIPLOMACY("Borders")
+}
+
+@Serializable
+enum class HudThemeMode(val label: String, val accentHex: Long) {
+    OBSIDIAN_CYAN("Obsidian Cyan", 0xFF06B6D4),
+    IMPERIAL_AMBER("Imperial Amber", 0xFFF59E0B),
+    BIO_EMERALD("Bio Emerald", 0xFF10B981),
+    CRIMSON_WAR("Crimson War", 0xFFEF4444)
+}
+
+@Serializable
 data class GameSettings(
-    val galaxySize: GalaxySize = GalaxySize.MASSIVE,
+    val galaxySize: GalaxySize = GalaxySize.MEDIUM,
+    val galaxyShape: GalaxyShape = GalaxyShape.SPIRAL,
     val difficulty: Difficulty = Difficulty.NORMAL,
-    val aiCount: Int = 2,
-    val randomEventsEnabled: Boolean = true
+    val aiCount: Int = 3,
+    val humanPlayerCount: Int = 1,
+    val randomEventsEnabled: Boolean = true,
+    val enableFogOfWar: Boolean = true,
+    val enableCrisis: Boolean = true,
+    val subspeciesId: String? = null,
+    val customRace: CustomRaceConfig? = null
 )
 
 @Serializable
 data class GameState(
     val status: GameStateStatus = GameStateStatus.TITLE,
     val turn: Int = 1,
-    val playerEmpireId: String = "emp_player",
+    val playerEmpireId: String = "emp_player_1",
+    val activeHumanIndex: Int = 0,
+    val awaitingHotseatHandoff: Boolean = false,
     val empires: List<Empire> = emptyList(),
     val systems: List<StarSystem> = emptyList(),
     val fleets: List<Fleet> = emptyList(),
     val activeCombat: CombatState? = null,
     val activeInvasion: InvasionState? = null,
     val activeEvent: RandomEvent? = null,
+    val senate: SenateState = SenateState(),
+    val crisis: CrisisState = CrisisState(),
+    val lastTurnSummary: List<String> = emptyList(),
     val settings: GameSettings = GameSettings(),
     val victoryType: String? = null
 )

@@ -2,79 +2,456 @@ package com.stellarorion.strategy.data
 
 import com.stellarorion.strategy.domain.model.*
 
+data class AchievementDef(
+    val id: String,
+    val title: String,
+    val description: String
+)
+
 object GameData {
+
+    val ACHIEVEMENTS_CATALOG: List<AchievementDef> = listOf(
+        AchievementDef("first_colony", "Frontier Pioneer", "Establish your first new interstellar colony."),
+        AchievementDef("first_starbase", "Orbital Bastion", "Construct or upgrade a system Starbase."),
+        AchievementDef("first_battle", "Fleet Tactician", "Command warships in tactical orbital combat."),
+        AchievementDef("first_invasion", "Planetary Liberator", "Conquer a rival world via ground invasion."),
+        AchievementDef("senate_vote", "Galactic Senator", "Cast a vote on a Galactic Senate resolution."),
+        AchievementDef("espionage_op", "Shadow Director", "Execute a covert espionage mission."),
+        AchievementDef("terraform_world", "World Shaper", "Terraform a harsh planet toward Terran/Gaia."),
+        AchievementDef("custom_empire", "Genesis Architect", "Launch a campaign with a Custom Point-Buy Race."),
+        AchievementDef("hotseat_launch", "Multi-Commander", "Start a Hotseat Multiplayer galactic campaign."),
+        AchievementDef("victory_achieved", "Galactic Hegemon", "Achieve victory across the charted sector.")
+    )
+
+    val CUSTOM_TRAITS: List<CustomTraitOption> = listOf(
+        CustomTraitOption("trait_genius", "Hyper-Cortex", "+25% Research output", 3, RaceBonuses(research = 0.25)),
+        CustomTraitOption("trait_industrious", "Forge Worlds", "+25% Production output", 3, RaceBonuses(production = 0.25)),
+        CustomTraitOption("trait_fertile", "Rapid Mitosis", "+25% Colony Growth", 2, RaceBonuses(growth = 0.25)),
+        CustomTraitOption("trait_warlord", "Warrior Caste", "+25% Fleet Attack", 3, RaceBonuses(combat = 0.25)),
+        CustomTraitOption("trait_merchant", "Freeport Cartels", "+30% Trade Revenue", 2, RaceBonuses(trade = 0.30)),
+        CustomTraitOption("trait_charismatic", "Silver Tongues", "+20 Diplomacy & +15% Culture", 2, RaceBonuses(diplomacy = 20, culture = 0.15)),
+        CustomTraitOption("trait_shields", "Aegis Harmonic", "+25% Tactical Shields", 2, RaceBonuses(shieldBonus = 0.25)),
+        CustomTraitOption("trait_shadow", "Covert Network", "+35% Espionage & +1 Sensor", 2, RaceBonuses(espionageBonus = 0.35, sensorBonus = 1)),
+        CustomTraitOption("trait_frugal", "Zero-Waste Logistics", "-20% Upkeep Costs", 2, RaceBonuses(upkeepMod = -0.20)),
+        // Negative traits refund points!
+        CustomTraitOption("flaw_slow_breeders", "Low Fertility", "-15% Growth (+2 Picks)", -2, RaceBonuses(growth = -0.15)),
+        CustomTraitOption("flaw_pacifist", "Non-Militant", "-15% Combat (+2 Picks)", -2, RaceBonuses(combat = -0.15)),
+        CustomTraitOption("flaw_repulsive", "Xenophobic Aura", "-20 Diplomacy (+2 Picks)", -2, RaceBonuses(diplomacy = -20)),
+        CustomTraitOption("flaw_wasteful", "High Maintenance", "+20% Upkeep (+2 Picks)", -2, RaceBonuses(upkeepMod = 0.20)),
+        CustomTraitOption("flaw_emp_fragile", "Exposed Circuits", "+35% EMP Vulnerability (+1 Pick)", -1, RaceBonuses(empVulnerability = 0.35))
+    )
+
     val RACES: Map<RaceId, RaceTrait> = mapOf(
+        // ==================== ORIGINAL 8 ====================
         RaceId.TERRAN to RaceTrait(
             id = RaceId.TERRAN,
             name = "Terran Directorate",
             adjective = "Terran",
             leader = "President Arthur Vance",
+            category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF3B82F6,
             description = "Balanced diplomats and explorers with strong adaptability across all colonial environments.",
-            bonuses = RaceBonuses(research = 0.1, production = 0.1, culture = 0.2)
+            bonuses = RaceBonuses(research = 0.10, production = 0.10, culture = 0.20, diplomacy = 15),
+            subspecies = listOf(
+                SubspeciesTrait("terran_core", "Sol Core Citizens", "+10% Trade & +10 Diplomacy", "-5% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.10, diplomacy = 10, combat = -0.05)),
+                SubspeciesTrait("terran_frontier", "Frontier Pioneers", "+15% Growth & +10% Prod", "-10% Culture", PlanetType.ARID, RaceBonuses(growth = 0.15, production = 0.10, culture = -0.10))
+            )
         ),
         RaceId.MECHANOID to RaceTrait(
             id = RaceId.MECHANOID,
             name = "Cybertronic Mechanoids",
             adjective = "Mechanoid",
             leader = "Unit-Zero",
+            category = RaceCategory.MECHANICAL,
             colorHex = 0xFF06B6D4,
             description = "Synthetic hive mind with extreme industrial production and advanced computing power.",
-            bonuses = RaceBonuses(production = 0.25, research = 0.15)
+            bonuses = RaceBonuses(production = 0.25, research = 0.15, empVulnerability = 0.25),
+            subspecies = listOf(
+                SubspeciesTrait("mech_prime", "Core Logic Nodes", "+15% Research", "+15% EMP Vulnerability", PlanetType.BARREN, RaceBonuses(research = 0.15, empVulnerability = 0.15)),
+                SubspeciesTrait("mech_forge", "Heavy Forge Chassis", "+15% Production & +10% Combat", "-15% Trade", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, trade = -0.15))
+            )
         ),
         RaceId.PSILON to RaceTrait(
             id = RaceId.PSILON,
             name = "Psilon Technocracy",
             adjective = "Psilon",
             leader = "Supreme Counciler Vos",
+            category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF8B5CF6,
             description = "Master scientists whose technological research speed outpaces all other galactic civilizations.",
-            bonuses = RaceBonuses(research = 0.35)
+            bonuses = RaceBonuses(research = 0.35, combat = -0.05),
+            subspecies = listOf(
+                SubspeciesTrait("psilon_quasar", "Quasar Savants", "+15% Research", "-15% Combat", PlanetType.TERRAN, RaceBonuses(research = 0.15, combat = -0.15)),
+                SubspeciesTrait("psilon_shield", "Aegis Thinkers", "+20% Shield Bonus", "-10% Production", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, production = -0.10))
+            )
         ),
         RaceId.KLACKON to RaceTrait(
             id = RaceId.KLACKON,
             name = "Klackon Swarm",
             adjective = "Klackon",
             leader = "Queen Xrixa",
+            category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF10B981,
             description = "Industrious insectoid collective that converts minerals into planetary output with zero waste.",
-            bonuses = RaceBonuses(production = 0.3, growth = 0.2)
+            bonuses = RaceBonuses(production = 0.30, growth = 0.20, diplomacy = -10),
+            subspecies = listOf(
+                SubspeciesTrait("klackon_chitin", "Armored Brood", "+15% Combat & +10% Prod", "-15% Research", PlanetType.ARID, RaceBonuses(combat = 0.15, production = 0.10, research = -0.15)),
+                SubspeciesTrait("klackon_nectar", "Royal Hive", "+20% Growth", "+10% Upkeep", PlanetType.TERRAN, RaceBonuses(growth = 0.20, upkeepMod = 0.10))
+            )
         ),
         RaceId.SILICOID to RaceTrait(
             id = RaceId.SILICOID,
             name = "Silicoid Lithovores",
             adjective = "Silicoid",
             leader = "Lithos Prime",
+            category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFF59E0B,
-            description = "Rock-based lifeforms unaffected by hostile planet conditions or pollution.",
-            bonuses = RaceBonuses(combat = 0.2, culture = 0.1)
+            description = "Rock-based lifeforms immune to hostile planet conditions and industrial pollution.",
+            bonuses = RaceBonuses(combat = 0.20, culture = 0.10, growth = -0.10),
+            subspecies = listOf(
+                SubspeciesTrait("sil_magma", "Magma Born", "+15% Production & +10% Combat", "-15 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, diplomacy = -15)),
+                SubspeciesTrait("sil_quartz", "Quartz Resonators", "+20% Shields & +10% Research", "-10% Growth", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, research = 0.10, growth = -0.10))
+            )
         ),
         RaceId.DRACONIS to RaceTrait(
             id = RaceId.DRACONIS,
             name = "Draconis Star Empire",
             adjective = "Draconian",
             leader = "Emperor Krixus",
+            category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFEF4444,
             description = "Fierce reptilian warlords with formidable warship attack bonuses and aggressive expansionism.",
-            bonuses = RaceBonuses(combat = 0.3, production = 0.1)
+            bonuses = RaceBonuses(combat = 0.30, production = 0.10, diplomacy = -15),
+            subspecies = listOf(
+                SubspeciesTrait("drac_imperial", "Crimson Wyrms", "+15% Combat", "+15% Ship Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.15, upkeepMod = 0.15)),
+                SubspeciesTrait("drac_noble", "Sun Scale Caste", "+15% Culture & +15 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(culture = 0.15, diplomacy = 15, combat = -0.10))
+            )
         ),
         RaceId.ZEEDIAN to RaceTrait(
             id = RaceId.ZEEDIAN,
             name = "Zeedian Collective",
             adjective = "Zeedian",
             leader = "Prime Overseer Zix",
+            category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF14B8A6,
-            description = "Psionic telepathic masters who excel in diplomacy, intelligence gathering, and cultural influence.",
-            bonuses = RaceBonuses(culture = 0.3, research = 0.1)
+            description = "Psionic telepathic masters who excel in diplomacy, espionage, and cultural influence.",
+            bonuses = RaceBonuses(culture = 0.30, research = 0.10, espionageBonus = 0.25),
+            subspecies = listOf(
+                SubspeciesTrait("zeed_telepath", "Mind Weavers", "+25% Espionage & +15 Diplomacy", "-10% Production", PlanetType.OCEAN, RaceBonuses(espionageBonus = 0.25, diplomacy = 15, production = -0.10)),
+                SubspeciesTrait("zeed_astral", "Astral Prophets", "+15% Research & +15% Shields", "-10% Growth", PlanetType.GAIA, RaceBonuses(research = 0.15, shieldBonus = 0.15, growth = -0.10))
+            )
         ),
         RaceId.ORION_SYNDICATE to RaceTrait(
             id = RaceId.ORION_SYNDICATE,
             name = "Orion Trade Syndicate",
             adjective = "Syndicate",
             leader = "Director Cash",
+            category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFFEAB308,
-            description = "Master merchants and smugglers generating massive MegaCredit revenues from interstellar trade.",
-            bonuses = RaceBonuses(trade = 0.35, production = 0.1)
+            description = "Augmented merchants and smugglers generating massive MegaCredit revenues from trade.",
+            bonuses = RaceBonuses(trade = 0.35, production = 0.10, espionageBonus = 0.15),
+            subspecies = listOf(
+                SubspeciesTrait("orion_bank", "Vault Magnates", "+25% Trade", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.25, combat = -0.10)),
+                SubspeciesTrait("orion_corsair", "Black-Market Raiders", "+15% Combat & +20% Espionage", "-15 Diplomacy", PlanetType.BARREN, RaceBonuses(combat = 0.15, espionageBonus = 0.20, diplomacy = -15))
+            )
+        ),
+
+        // ==================== 7 NEW BIOLOGICAL RACES ====================
+        RaceId.SYLVARI to RaceTrait(
+            id = RaceId.SYLVARI,
+            name = "Sylvari Verdant Kin",
+            adjective = "Sylvari",
+            leader = "Elder Root-Singer Liora",
+            category = RaceCategory.BIOLOGICAL,
+            colorHex = 0xFF22C55E,
+            description = "Bioluminescent floral sentients who nurture lush worlds and accelerate population growth.",
+            bonuses = RaceBonuses(growth = 0.30, culture = 0.20, production = -0.05),
+            subspecies = listOf(
+                SubspeciesTrait("syl_canopy", "Canopy Dreamers", "+20% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.20, research = 0.15, combat = -0.15)),
+                SubspeciesTrait("syl_thorn", "Thornbloom Wardens", "+15% Combat & +15% Growth", "-10% Trade", PlanetType.TERRAN, RaceBonuses(combat = 0.15, growth = 0.15, trade = -0.10))
+            )
+        ),
+        RaceId.AETHERION to RaceTrait(
+            id = RaceId.AETHERION,
+            name = "Aetherion Leviathans",
+            adjective = "Aetherion",
+            leader = "Tidecaller Pelagos",
+            category = RaceCategory.BIOLOGICAL,
+            colorHex = 0xFF0EA5E9,
+            description = "Abyssal aquatic cephalopods wielding harmonic energy shields and deep-ocean science.",
+            bonuses = RaceBonuses(shieldBonus = 0.25, research = 0.20, production = -0.05),
+            subspecies = listOf(
+                SubspeciesTrait("aeth_abyss", "Abyssal Krill-Lords", "+20% Shields & +10% Combat", "-15% Growth", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, combat = 0.10, growth = -0.15)),
+                SubspeciesTrait("aeth_reef", "Tidal Scholars", "+15% Research & +15% Trade", "-10% Production", PlanetType.OCEAN, RaceBonuses(research = 0.15, trade = 0.15, production = -0.10))
+            )
+        ),
+        RaceId.VESPERA to RaceTrait(
+            id = RaceId.VESPERA,
+            name = "Vespera Shadow-Kin",
+            adjective = "Vesperan",
+            leader = "Matriarch Nyx",
+            category = RaceCategory.BIOLOGICAL,
+            colorHex = 0xFFA855F7,
+            description = "Nocturnal wing-borne spies masters of stealth ops, sensor evasion, and precision strikes.",
+            bonuses = RaceBonuses(espionageBonus = 0.35, sensorBonus = 2, combat = 0.10, diplomacy = -10),
+            subspecies = listOf(
+                SubspeciesTrait("vesp_eclipse", "Eclipse Stalkers", "+25% Espionage & +1 Sensor", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(espionageBonus = 0.25, sensorBonus = 1, trade = -0.15)),
+                SubspeciesTrait("vesp_velvet", "Velvet Envoys", "+20% Trade & +20 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.20, diplomacy = 20, combat = -0.10))
+            )
+        ),
+        RaceId.SOLARIX to RaceTrait(
+            id = RaceId.SOLARIX,
+            name = "Solarix Photovores",
+            adjective = "Solarix",
+            leader = "Radiant Hierarch Sol",
+            category = RaceCategory.BIOLOGICAL,
+            colorHex = 0xFFFACC15,
+            description = "Avian solar-powered aristocrats radiating pure cultural majesty and rapid warship agility.",
+            bonuses = RaceBonuses(culture = 0.25, trade = 0.20, research = 0.10),
+            subspecies = listOf(
+                SubspeciesTrait("sol_zenith", "Zenith Sun-Priests", "+25% Culture & +15 Diplomacy", "-10% Production", PlanetType.ARID, RaceBonuses(culture = 0.25, diplomacy = 15, production = -0.10)),
+                SubspeciesTrait("sol_corona", "Corona Lancers", "+20% Combat", "+15% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.20, upkeepMod = 0.15))
+            )
+        ),
+        RaceId.MYKORRHIZA to RaceTrait(
+            id = RaceId.MYKORRHIZA,
+            name = "Mykorrhiza Spore-Mind",
+            adjective = "Mykor",
+            leader = "The Great Mycelium",
+            category = RaceCategory.BIOLOGICAL,
+            colorHex = 0xFF84CC16,
+            description = "Symbiotic fungal network thriving across toxic and frozen biospheres with minimal upkeep.",
+            bonuses = RaceBonuses(growth = 0.25, upkeepMod = -0.20, research = 0.05),
+            subspecies = listOf(
+                SubspeciesTrait("myk_frost", "Permafrost Spores", "+20% Production", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(production = 0.20, trade = -0.15)),
+                SubspeciesTrait("myk_bloom", "Nectar Symbionts", "+20% Growth & +15 Diplomacy", "-15% Combat", PlanetType.GAIA, RaceBonuses(growth = 0.20, diplomacy = 15, combat = -0.15))
+            )
+        ),
+        RaceId.KAELOR to RaceTrait(
+            id = RaceId.KAELOR,
+            name = "Kaelor Pack-Clans",
+            adjective = "Kaelor",
+            leader = "Alpha Fenris",
+            category = RaceCategory.BIOLOGICAL,
+            colorHex = 0xFFF97316,
+            description = "Lupine frost-hunters prized for boarding parties, ground invasions, and relentless pack tactics.",
+            bonuses = RaceBonuses(combat = 0.25, sensorBonus = 1, growth = 0.10, research = -0.05),
+            subspecies = listOf(
+                SubspeciesTrait("kael_ice", "Glacier Stalkers", "+15% Combat & +15% Prod", "-10% Diplomacy", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, production = 0.15, diplomacy = -10)),
+                SubspeciesTrait("kael_steppe", "Steppe Outriders", "+20% Trade & +1 Sensor", "-10% Shields", PlanetType.ARID, RaceBonuses(trade = 0.20, sensorBonus = 1, shieldBonus = -0.10))
+            )
+        ),
+        RaceId.IGNIS to RaceTrait(
+            id = RaceId.IGNIS,
+            name = "Ignis Pyre-Born",
+            adjective = "Ignis",
+            leader = "Forge-Lord Pyraxis",
+            category = RaceCategory.BIOLOGICAL,
+            colorHex = 0xFFDC2626,
+            description = "Plasma-veined volcanic extremophiles fueling heavy foundries and blistering thermal weapons.",
+            bonuses = RaceBonuses(production = 0.25, combat = 0.20, growth = -0.10),
+            subspecies = listOf(
+                SubspeciesTrait("ign_cinder", "Cinder Smiths", "+20% Production", "-15% Culture", PlanetType.VOLCANIC, RaceBonuses(production = 0.20, culture = -0.15)),
+                SubspeciesTrait("ign_flare", "Solar Flare Zealots", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15))
+            )
+        ),
+
+        // ==================== 6 NEW MECHANICAL RACES ====================
+        RaceId.CHRONOS_PRIME to RaceTrait(
+            id = RaceId.CHRONOS_PRIME,
+            name = "Chronos Prime Automata",
+            adjective = "Chronos",
+            leader = "Oracle-Clockwork IX",
+            category = RaceCategory.MECHANICAL,
+            colorHex = 0xFF38BDF8,
+            description = "Temporal prediction machines calculating optimal scientific breakthroughs ahead of rivals.",
+            bonuses = RaceBonuses(research = 0.30, sensorBonus = 2, empVulnerability = 0.25),
+            subspecies = listOf(
+                SubspeciesTrait("chr_prophecy", "Quantum Oracles", "+20% Research", "-15% Production", PlanetType.BARREN, RaceBonuses(research = 0.20, production = -0.15)),
+                SubspeciesTrait("chr_paradox", "Paradox Frames", "+15% Shields & +10% Combat", "+15% EMP Vulnerability", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, combat = 0.10, empVulnerability = 0.15))
+            )
+        ),
+        RaceId.AEGIS_BASTION to RaceTrait(
+            id = RaceId.AEGIS_BASTION,
+            name = "Aegis Bastion Protocol",
+            adjective = "Bastion",
+            leader = "Warden Sentinel-01",
+            category = RaceCategory.MECHANICAL,
+            colorHex = 0xFF6366F1,
+            description = "Autonomous orbital defense network built to fortify starlanes with impenetrable shields.",
+            bonuses = RaceBonuses(shieldBonus = 0.35, production = 0.15, empVulnerability = 0.15),
+            subspecies = listOf(
+                SubspeciesTrait("aeg_citadel", "Citadel Cores", "+20% Shields & -15% Upkeep", "-15% Trade", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, upkeepMod = -0.15, trade = -0.15)),
+                SubspeciesTrait("aeg_warden", "Interceptor Drones", "+15% Combat & +1 Sensor", "+15% Upkeep", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, sensorBonus = 1, upkeepMod = 0.15))
+            )
+        ),
+        RaceId.FERRUM_SWARM to RaceTrait(
+            id = RaceId.FERRUM_SWARM,
+            name = "Ferrum Nanite Swarm",
+            adjective = "Ferrum",
+            leader = "Swarm-Kernel V8",
+            category = RaceCategory.MECHANICAL,
+            colorHex = 0xFF64748B,
+            description = "Self-replicating grey-goo constructors consuming asteroid belts for cheap mass fleets.",
+            bonuses = RaceBonuses(production = 0.30, upkeepMod = -0.20, diplomacy = -20, empVulnerability = 0.30),
+            subspecies = listOf(
+                SubspeciesTrait("fer_replicator", "Hyper-Replicators", "+20% Growth & +10% Prod", "-15% Research", PlanetType.BARREN, RaceBonuses(growth = 0.20, production = 0.10, research = -0.15)),
+                SubspeciesTrait("fer_breaker", "Hull Shredders", "+20% Combat", "+20% EMP Vulnerability", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, empVulnerability = 0.20))
+            )
+        ),
+        RaceId.VALHALLA_ENGINES to RaceTrait(
+            id = RaceId.VALHALLA_ENGINES,
+            name = "Valhalla War-Engines",
+            adjective = "Valhallan",
+            leader = "Dread-Marshal Tyr-Bot",
+            category = RaceCategory.MECHANICAL,
+            colorHex = 0xFFE11D48,
+            description = "Ancient robotic crusaders forged purely for overwhelming battleship firepower.",
+            bonuses = RaceBonuses(combat = 0.35, production = 0.15, empVulnerability = 0.20),
+            subspecies = listOf(
+                SubspeciesTrait("val_berserk", "Siege Colossus", "+20% Combat", "-20 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, diplomacy = -20)),
+                SubspeciesTrait("val_aegis", "Honor Guard Chassis", "+15% Shields & +10% Culture", "-10% Production", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, culture = 0.10, production = -0.10))
+            )
+        ),
+        RaceId.ARCHIVIST_ZERO to RaceTrait(
+            id = RaceId.ARCHIVIST_ZERO,
+            name = "Archivist Zero-Vaults",
+            adjective = "Archivist",
+            leader = "Curator Alpha-7",
+            category = RaceCategory.MECHANICAL,
+            colorHex = 0xFF0D9488,
+            description = "Preservationist android librarians cataloging precursor relics and galactic culture.",
+            bonuses = RaceBonuses(research = 0.20, culture = 0.25, diplomacy = 15, empVulnerability = 0.20),
+            subspecies = listOf(
+                SubspeciesTrait("arc_relic", "Relic Decoders", "+20% Research & +1 Sensor", "-15% Combat", PlanetType.BARREN, RaceBonuses(research = 0.20, sensorBonus = 1, combat = -0.15)),
+                SubspeciesTrait("arc_envoy", "Diplomatic Couriers", "+25% Trade & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(trade = 0.25, diplomacy = 15, production = -0.10))
+            )
+        ),
+        RaceId.HELIOS_AUTOMATA to RaceTrait(
+            id = RaceId.HELIOS_AUTOMATA,
+            name = "Helios Dyson Collective",
+            adjective = "Helios",
+            leader = "Solar Node Prime",
+            category = RaceCategory.MECHANICAL,
+            colorHex = 0xFFF59E0B,
+            description = "Photovoltaic construct collectives powering gigantic orbital economies and trade lanes.",
+            bonuses = RaceBonuses(trade = 0.30, production = 0.20, empVulnerability = 0.25),
+            subspecies = listOf(
+                SubspeciesTrait("hel_array", "Dyson Collectors", "+20% Trade & -15% Upkeep", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.20, upkeepMod = -0.15, combat = -0.10)),
+                SubspeciesTrait("hel_beam", "Solar Lance Units", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15))
+            )
+        ),
+
+        // ==================== 7 NEW SEMI-MECHANICAL RACES ====================
+        RaceId.NEXIS_CYBORG to RaceTrait(
+            id = RaceId.NEXIS_CYBORG,
+            name = "Nexis Neural Union",
+            adjective = "Nexis",
+            leader = "Director Kaelen-V2",
+            category = RaceCategory.SEMI_MECHANICAL,
+            colorHex = 0xFF06B6D4,
+            description = "Transhuman cybernetic engineers fusing neural lattices with modular warship factories.",
+            bonuses = RaceBonuses(research = 0.20, production = 0.20, upkeepMod = 0.10),
+            subspecies = listOf(
+                SubspeciesTrait("nex_cortex", "Neural Overclock", "+15% Research & +15% Espionage", "-10% Growth", PlanetType.TERRAN, RaceBonuses(research = 0.15, espionageBonus = 0.15, growth = -0.10)),
+                SubspeciesTrait("nex_chrome", "Chrome Laborers", "+20% Production", "+15% Upkeep", PlanetType.BARREN, RaceBonuses(production = 0.20, upkeepMod = 0.15))
+            )
+        ),
+        RaceId.VALKYRIA_ORDER to RaceTrait(
+            id = RaceId.VALKYRIA_ORDER,
+            name = "Valkyria Steel Order",
+            adjective = "Valkyrian",
+            leader = "Grand Paladin Astrid",
+            category = RaceCategory.SEMI_MECHANICAL,
+            colorHex = 0xFFEC4899,
+            description = "Cyber-armored knightly orders fielding elite shielded cruisers with honorable discipline.",
+            bonuses = RaceBonuses(combat = 0.25, shieldBonus = 0.20, diplomacy = 10),
+            subspecies = listOf(
+                SubspeciesTrait("vlk_paladin", "Seraphim Exo-Suits", "+15% Combat & +15% Shields", "-15% Growth", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, shieldBonus = 0.15, growth = -0.15)),
+                SubspeciesTrait("vlk_herald", "Star Heralds", "+20% Culture & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(culture = 0.20, diplomacy = 15, production = -0.10))
+            )
+        ),
+        RaceId.SYNAPSE_HIVE to RaceTrait(
+            id = RaceId.SYNAPSE_HIVE,
+            name = "Synapse Biomech Hive",
+            adjective = "Synapse",
+            leader = "Overmind Nexus-9",
+            category = RaceCategory.SEMI_MECHANICAL,
+            colorHex = 0xFF10B981,
+            description = "Organic brains wired into cybernetic drones, uniting rapid growth with precision targeting.",
+            bonuses = RaceBonuses(growth = 0.20, research = 0.15, production = 0.10, diplomacy = -15),
+            subspecies = listOf(
+                SubspeciesTrait("syn_drone", "Worker Drones", "+20% Production & +10% Growth", "-15% Culture", PlanetType.ARID, RaceBonuses(production = 0.20, growth = 0.10, culture = -0.15)),
+                SubspeciesTrait("syn_psilink", "Psi-Link Savants", "+20% Research & +15% Espionage", "+15% EMP Vulnerability", PlanetType.OCEAN, RaceBonuses(research = 0.20, espionageBonus = 0.15, empVulnerability = 0.15))
+            )
+        ),
+        RaceId.TACHYON_CORSAIRS to RaceTrait(
+            id = RaceId.TACHYON_CORSAIRS,
+            name = "Tachyon Cyber-Corsairs",
+            adjective = "Corsair",
+            leader = "Captain Veyra Chrome",
+            category = RaceCategory.SEMI_MECHANICAL,
+            colorHex = 0xFFF43F5E,
+            description = "Void-augmented raiders striking supply lines with cloaked scouts and black-market trade.",
+            bonuses = RaceBonuses(trade = 0.20, combat = 0.15, espionageBonus = 0.25, sensorBonus = 1),
+            subspecies = listOf(
+                SubspeciesTrait("tac_ghost", "Phase Raiders", "+25% Espionage & +15% Combat", "-20 Diplomacy", PlanetType.BARREN, RaceBonuses(espionageBonus = 0.25, combat = 0.15, diplomacy = -20)),
+                SubspeciesTrait("tac_broker", "Freebooter Brokers", "+25% Trade", "-10% Shields", PlanetType.OCEAN, RaceBonuses(trade = 0.25, shieldBonus = -0.10))
+            )
+        ),
+        RaceId.XENO_GRAFT to RaceTrait(
+            id = RaceId.XENO_GRAFT,
+            name = "Xeno-Graft Directorate",
+            adjective = "Grafted",
+            leader = "Chief Surgeon Vex",
+            category = RaceCategory.SEMI_MECHANICAL,
+            colorHex = 0xFF8B5CF6,
+            description = "Flesh-and-chrome geneticists adapting seamlessly to toxic worlds through synthetic organs.",
+            bonuses = RaceBonuses(growth = 0.20, research = 0.15, shieldBonus = 0.10),
+            subspecies = listOf(
+                SubspeciesTrait("xeno_titan", "Titan Splicers", "+20% Combat & +10% Prod", "-15% Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, production = 0.10, diplomacy = -15)),
+                SubspeciesTrait("xeno_synth", "Bio-Circuit Guild", "+20% Research & -15% Upkeep", "-10% Combat", PlanetType.GAIA, RaceBonuses(research = 0.20, upkeepMod = -0.15, combat = -0.10))
+            )
+        ),
+        RaceId.AURELIA_ARISTOCRACY to RaceTrait(
+            id = RaceId.AURELIA_ARISTOCRACY,
+            name = "Aurelia Gilded Cyborgs",
+            adjective = "Aurelian",
+            leader = "Grand Doge Aurelius",
+            category = RaceCategory.SEMI_MECHANICAL,
+            colorHex = 0xFFEAB308,
+            description = "Immortal golden-plated nobles commanding boundless trade guilds and cultural dominance.",
+            bonuses = RaceBonuses(trade = 0.30, culture = 0.25, diplomacy = 20, upkeepMod = 0.10),
+            subspecies = listOf(
+                SubspeciesTrait("aur_patron", "Artisan Patrons", "+25% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.25, research = 0.15, combat = -0.15)),
+                SubspeciesTrait("aur_gilded", "Gilded Mercenaries", "+15% Combat & +20% Trade", "+20% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.15, trade = 0.20, upkeepMod = 0.20))
+            )
+        ),
+        RaceId.OBSIDIAN_WALKERS to RaceTrait(
+            id = RaceId.OBSIDIAN_WALKERS,
+            name = "Obsidian Mech-Ascetics",
+            adjective = "Obsidian",
+            leader = "Prelate Korr",
+            category = RaceCategory.SEMI_MECHANICAL,
+            colorHex = 0xFF78716C,
+            description = "Stoic cyber-monks who trade bodily frailty for obsidian exoskeletons and zero upkeep.",
+            bonuses = RaceBonuses(upkeepMod = -0.25, shieldBonus = 0.20, production = 0.15),
+            subspecies = listOf(
+                SubspeciesTrait("obs_monk", "Silent Monolith", "+20% Research & -15% Upkeep", "-15% Growth", PlanetType.BARREN, RaceBonuses(research = 0.20, upkeepMod = -0.15, growth = -0.15)),
+                SubspeciesTrait("obs_templar", "Iron Templars", "+20% Combat & +10% Shields", "-15% Trade", PlanetType.ARID, RaceBonuses(combat = 0.20, shieldBonus = 0.10, trade = -0.15))
+            )
+        ),
+
+        // ==================== CUSTOM RACE TEMPLATE ====================
+        RaceId.CUSTOM to RaceTrait(
+            id = RaceId.CUSTOM,
+            name = "Custom Empire",
+            adjective = "Custom",
+            leader = "Archon Lyra",
+            category = RaceCategory.BIOLOGICAL,
+            colorHex = 0xFF06B6D4,
+            description = "Player-designed civilization assembled via the Custom Point-Buy Trait Matrix.",
+            bonuses = RaceBonuses(research = 0.10, production = 0.10)
         )
     )
 
@@ -106,25 +483,46 @@ object GameData {
             description = "A rare neutronium comet entered orbit, adding 200 BC in orbital mining yield.",
             effectType = RandomEventEffect.COMET_DISCOVERY,
             effectValue = 200
+        ),
+        RandomEvent(
+            id = "event_alloys",
+            title = "Derelict Fleet Salvage",
+            description = "Recovery tugs dismantled a forgotten dreadnought hulk, yielding +90 Refined Alloys.",
+            effectType = RandomEventEffect.ALLOY_CACHE,
+            effectValue = 90
+        ),
+        RandomEvent(
+            id = "event_antimatter",
+            title = "Subspace Antimatter Surge",
+            description = "Orbital collectors harvested a passing particle wake for +12 Antimatter Pods.",
+            effectType = RandomEventEffect.ANTIMATTER_SURGE,
+            effectValue = 12
+        ),
+        RandomEvent(
+            id = "event_plague",
+            title = "Nebula Spore Outbreak",
+            description = "Quarantine sweeps across outer colonies cost 60 BC in emergency medical containment.",
+            effectType = RandomEventEffect.PLAGUE_OUTBREAK,
+            effectValue = 60
         )
     )
 
     val TECHNOLOGIES: List<TechItem> = listOf(
         TechItem("comp_1", "Positronic Computer", TechCategory.COMPUTERS, 1, 50, "Advanced processing cores for targeting and guidance.", emptyList(), TechUnlocks(shipComponent = "comp_basic")),
-        TechItem("comp_2", "Subspace Scanner", TechCategory.COMPUTERS, 2, 120, "Long-range sensors revealing enemy fleet movements.", listOf("comp_1"), TechUnlocks(building = BuildingType.DEEP_SPACE_SCANNER)),
-        TechItem("comp_3", "Quantum AI Matrix", TechCategory.COMPUTERS, 3, 300, "Autonomous battlefield AI calculating tactical evasion.", listOf("comp_2"), TechUnlocks(shipComponent = "comp_quantum")),
+        TechItem("comp_2", "Subspace Scanner", TechCategory.COMPUTERS, 2, 120, "Long-range sensors revealing enemy fleet movements and Spy Academies.", listOf("comp_1"), TechUnlocks(building = BuildingType.DEEP_SPACE_SCANNER, hull = HullSize.SCIENCE_VESSEL)),
+        TechItem("comp_3", "Quantum AI Matrix", TechCategory.COMPUTERS, 3, 300, "Autonomous battlefield AI & cloak emitters.", listOf("comp_2"), TechUnlocks(shipComponent = "comp_quantum", building = BuildingType.SPY_ACADEMY)),
 
         TechItem("const_1", "Automated Factories", TechCategory.CONSTRUCTION, 1, 40, "Robotic assembly lines boosting industrial output.", emptyList(), TechUnlocks(building = BuildingType.FACTORY)),
-        TechItem("const_2", "Orbital Shipyard", TechCategory.CONSTRUCTION, 2, 110, "Advanced space docks accelerating starship production.", listOf("const_1"), TechUnlocks(building = BuildingType.ORBITAL_SHIPYARD)),
-        TechItem("const_3", "Neutronium Armor", TechCategory.CONSTRUCTION, 3, 250, "Ultra-dense molecular armor resisting heavy plasma weaponry.", listOf("const_2"), TechUnlocks(shipComponent = "armor_neutronium", hull = HullSize.DREADNOUGHT)),
+        TechItem("const_2", "Orbital Shipyard", TechCategory.CONSTRUCTION, 2, 110, "Space docks & Alloy Foundries accelerating warship production.", listOf("const_1"), TechUnlocks(building = BuildingType.ORBITAL_SHIPYARD)),
+        TechItem("const_3", "Neutronium Armor", TechCategory.CONSTRUCTION, 3, 250, "Ultra-dense molecular armor & Imperial Dreadnought hulls.", listOf("const_2"), TechUnlocks(shipComponent = "armor_neutronium", hull = HullSize.DREADNOUGHT)),
 
         TechItem("field_1", "Deflector Shields", TechCategory.FORCE_FIELDS, 1, 60, "Electromagnetic energy barrier deflecting incoming energy bolts.", emptyList(), TechUnlocks(shipComponent = "shield_deflector", building = BuildingType.PLANETARY_SHIELD)),
-        TechItem("field_2", "Class III Shield", TechCategory.FORCE_FIELDS, 2, 150, "Heavy multi-layered shielding absorbing massive explosive yields.", listOf("field_1"), TechUnlocks(shipComponent = "shield_class3")),
-        TechItem("field_3", "Planetary Dissolver Shield", TechCategory.FORCE_FIELDS, 3, 350, "Impenetrable planetary defense shield against orbital bombardment.", listOf("field_2"), TechUnlocks(building = BuildingType.PLANETARY_SHIELD)),
+        TechItem("field_2", "Class III Shield", TechCategory.FORCE_FIELDS, 2, 150, "Heavy multi-layered shielding & Phase Cloaking.", listOf("field_1"), TechUnlocks(shipComponent = "shield_class3")),
+        TechItem("field_3", "Planetary Dissolver Shield", TechCategory.FORCE_FIELDS, 3, 350, "Impenetrable planetary defense shield & EMP emitters.", listOf("field_2"), TechUnlocks(shipComponent = "spec_emp")),
 
-        TechItem("planet_1", "Controlled Atmosphere", TechCategory.PLANETOLOGY, 1, 50, "Atmospheric domes allowing colonization of arid worlds.", emptyList(), TechUnlocks(building = BuildingType.HYDROPONICS_FARM)),
-        TechItem("planet_2", "Advanced Soil Enrichment", TechCategory.PLANETOLOGY, 2, 120, "Genetically engineered crops multiplying food yields.", listOf("planet_1"), TechUnlocks(building = BuildingType.CULTURAL_CENTER)),
-        TechItem("planet_3", "Ecological Restoration", TechCategory.PLANETOLOGY, 3, 280, "Terraforming harsh volcanic worlds into lush garden planets.", listOf("planet_2")),
+        TechItem("planet_1", "Controlled Atmosphere", TechCategory.PLANETOLOGY, 1, 50, "Atmospheric domes allowing colonization & Hydroponics.", emptyList(), TechUnlocks(building = BuildingType.HYDROPONICS_FARM)),
+        TechItem("planet_2", "Ecology Restoration", TechCategory.PLANETOLOGY, 2, 120, "Unlocks Ecology Purifiers to eliminate industrial pollution.", listOf("planet_1"), TechUnlocks(building = BuildingType.ECOLOGY_PURIFIER)),
+        TechItem("planet_3", "Gaia Terraforming", TechCategory.PLANETOLOGY, 3, 280, "Reshape barren or volcanic worlds into lush Terran & Gaia gardens.", listOf("planet_2"), TechUnlocks(building = BuildingType.CULTURAL_CENTER)),
 
         TechItem("prop_1", "Nuclear Engines", TechCategory.PROPULSION, 1, 40, "Reliable sublight and warp drives for star system transit.", emptyList(), TechUnlocks(shipComponent = "engine_nuclear")),
         TechItem("prop_2", "Subspace Interdriver", TechCategory.PROPULSION, 2, 110, "Faster warp corridors cutting inter-system travel times.", listOf("prop_1"), TechUnlocks(shipComponent = "engine_subspace")),
@@ -132,49 +530,110 @@ object GameData {
 
         TechItem("weap_1", "Laser Beam", TechCategory.WEAPONS, 1, 45, "Focused beam energy weapon standard for corvette defense.", emptyList(), TechUnlocks(shipComponent = "weapon_laser")),
         TechItem("weap_2", "Plasma Torpedoes", TechCategory.WEAPONS, 2, 130, "Self-guided energetic plasma warheads punching through armor.", listOf("weap_1"), TechUnlocks(shipComponent = "weapon_plasma")),
-        TechItem("weap_3", "Death Ray Disruptor", TechCategory.WEAPONS, 3, 320, "Devastating focal disintegration beam weapon.", listOf("weap_2"), TechUnlocks(shipComponent = "weapon_deathray")),
+        TechItem("weap_3", "Death Ray Disruptor", TechCategory.WEAPONS, 3, 320, "Devastating focal disintegration beam & Orbital Bombs.", listOf("weap_2"), TechUnlocks(shipComponent = "weapon_deathray")),
 
-        TechItem("mega_1", "Megastructure Engineering", TechCategory.MEGASTRUCTURES, 3, 500, "Enables construction of Dyson Spheres and Ringworlds.", listOf("const_3", "field_3"), TechUnlocks(megastructure = MegastructureType.DYSON_SPHERE))
+        TechItem("mega_1", "Megastructure Engineering", TechCategory.MEGASTRUCTURES, 3, 500, "Enables Dyson Spheres, Ring Worlds, and Science Nexuses.", listOf("const_3", "field_3"), TechUnlocks(megastructure = MegastructureType.DYSON_SPHERE))
     )
 
     val BUILDINGS: Map<BuildingType, Building> = mapOf(
-        BuildingType.FACTORY to Building(BuildingType.FACTORY, "Robotic Factory", 100, 2, BuildingOutputBonus(production = 6), "Increases industrial manufacturing output of the colony."),
-        BuildingType.ORBITAL_SHIPYARD to Building(BuildingType.ORBITAL_SHIPYARD, "Orbital Shipyard", 180, 4, BuildingOutputBonus(production = 12), "Orbital dockyards accelerating starship construction speed."),
-        BuildingType.RESEARCH_LAB to Building(BuildingType.RESEARCH_LAB, "Research Laboratory", 120, 3, BuildingOutputBonus(research = 10), "Generates advanced scientific research points per turn."),
-        BuildingType.CULTURAL_CENTER to Building(BuildingType.CULTURAL_CENTER, "Cultural Broadcasting Center", 140, 2, BuildingOutputBonus(culture = 15), "Broadcasts imperial art and values, expanding cultural borders."),
-        BuildingType.TRADE_EXCHANGE to Building(BuildingType.TRADE_EXCHANGE, "Interstellar Trade Exchange", 160, 2, BuildingOutputBonus(trade = 25), "Boosts private merchant shipping and taxation revenue."),
-        BuildingType.DEEP_SPACE_SCANNER to Building(BuildingType.DEEP_SPACE_SCANNER, "Deep Space Scanner Array", 200, 4, BuildingOutputBonus(sensor = 5), "Advanced sensor array tracking fleet movements across sectors."),
-        BuildingType.PLANETARY_SHIELD to Building(BuildingType.PLANETARY_SHIELD, "Planetary Shield Generator", 250, 5, BuildingOutputBonus(shield = 60), "Protects surface population from orbital bombardment."),
-        BuildingType.MISSILE_BASE to Building(BuildingType.MISSILE_BASE, "Surface Missile Base", 150, 3, BuildingOutputBonus(shield = 30), "Automated ground-to-orbit defense missile battery."),
-        BuildingType.HYDROPONICS_FARM to Building(BuildingType.HYDROPONICS_FARM, "Hydroponics Farm", 80, 1, BuildingOutputBonus(food = 8), "Produces abundant sustenance to support colony population.")
+        BuildingType.FACTORY to Building(BuildingType.FACTORY, "Robotic Factory", 95, 2, BuildingOutputBonus(production = 8), "Increases industrial manufacturing output of the colony."),
+        BuildingType.ALLOY_FOUNDRY to Building(BuildingType.ALLOY_FOUNDRY, "Alloy Smelter Foundry", 110, 2, BuildingOutputBonus(production = 4, alloys = 12), "Refines ore into Alloys (+12 Alloys/turn) for warship hulls."),
+        BuildingType.ORBITAL_SHIPYARD to Building(BuildingType.ORBITAL_SHIPYARD, "Orbital Shipyard", 170, 4, BuildingOutputBonus(production = 14, alloys = 6), "Orbital dockyards accelerating starship construction.", requiredTechId = "const_2"),
+        BuildingType.RESEARCH_LAB to Building(BuildingType.RESEARCH_LAB, "Research Laboratory", 115, 3, BuildingOutputBonus(research = 12), "Generates advanced scientific research points per turn."),
+        BuildingType.CULTURAL_CENTER to Building(BuildingType.CULTURAL_CENTER, "Cultural Holo-Center", 130, 2, BuildingOutputBonus(culture = 18), "Broadcasts imperial art, expanding cultural borders & morale."),
+        BuildingType.TRADE_EXCHANGE to Building(BuildingType.TRADE_EXCHANGE, "Interstellar Trade Exchange", 150, 2, BuildingOutputBonus(trade = 28), "Boosts merchant shipping and galactic taxation revenue."),
+        BuildingType.DEEP_SPACE_SCANNER to Building(BuildingType.DEEP_SPACE_SCANNER, "Deep Space Scanner Array", 180, 3, BuildingOutputBonus(sensor = 5), "Reveals Fog of War & detects cloaked fleets.", requiredTechId = "comp_2"),
+        BuildingType.PLANETARY_SHIELD to Building(BuildingType.PLANETARY_SHIELD, "Planetary Shield Generator", 230, 5, BuildingOutputBonus(shield = 60), "Protects surface population from orbital bombardment.", requiredTechId = "field_1"),
+        BuildingType.MISSILE_BASE to Building(BuildingType.MISSILE_BASE, "Surface Missile Base", 140, 3, BuildingOutputBonus(shield = 30), "Automated ground-to-orbit defense missile battery."),
+        BuildingType.HYDROPONICS_FARM to Building(BuildingType.HYDROPONICS_FARM, "Hydroponics Biodome", 80, 1, BuildingOutputBonus(food = 10), "Produces abundant sustenance to support biological growth."),
+        BuildingType.ECOLOGY_PURIFIER to Building(BuildingType.ECOLOGY_PURIFIER, "Atmospheric Purifier", 120, 2, BuildingOutputBonus(cleanup = 12, food = 4), "Eliminates industrial pollution (-12 Pollution/turn) & boosts morale.", requiredTechId = "planet_2"),
+        BuildingType.SPY_ACADEMY to Building(BuildingType.SPY_ACADEMY, "Imperial Shadow Academy", 160, 3, BuildingOutputBonus(espionage = 12), "Trains covert operatives (+12 EP/turn) for espionage missions.", requiredTechId = "comp_3")
     )
 
     val SHIP_HULLS: Map<HullSize, ShipHull> = mapOf(
-        HullSize.SCOUT to ShipHull(HullSize.SCOUT, "Scout Corvette", 40, 20, 30, 3),
-        HullSize.DESTROYER to ShipHull(HullSize.DESTROYER, "Destroyer", 90, 50, 70, 5),
-        HullSize.CRUISER to ShipHull(HullSize.CRUISER, "Combat Cruiser", 180, 100, 150, 7),
-        HullSize.BATTLESHIP to ShipHull(HullSize.BATTLESHIP, "Command Battleship", 350, 200, 300, 10),
-        HullSize.DREADNOUGHT to ShipHull(HullSize.DREADNOUGHT, "Imperial Dreadnought", 600, 350, 550, 14),
-        HullSize.COLONY_SHIP to ShipHull(HullSize.COLONY_SHIP, "Colony Transport", 120, 40, 40, 2, isCivilian = true),
-        HullSize.TRANSPORT_SHIP to ShipHull(HullSize.TRANSPORT_SHIP, "Troop Invasion Transport", 150, 60, 60, 3, isCivilian = true)
+        HullSize.SCOUT to ShipHull(HullSize.SCOUT, "Scout Corvette", 40, 15, 1, 4, 35, 3),
+        HullSize.SCIENCE_VESSEL to ShipHull(HullSize.SCIENCE_VESSEL, "Science Explorer", 75, 25, 2, 5, 55, 4, isCivilian = true, requiredTechId = "comp_2"),
+        HullSize.DESTROYER to ShipHull(HullSize.DESTROYER, "Destroyer", 90, 35, 2, 6, 80, 5),
+        HullSize.CRUISER to ShipHull(HullSize.CRUISER, "Combat Cruiser", 170, 75, 4, 8, 160, 7),
+        HullSize.BATTLESHIP to ShipHull(HullSize.BATTLESHIP, "Command Battleship", 330, 140, 7, 11, 320, 10),
+        HullSize.DREADNOUGHT to ShipHull(HullSize.DREADNOUGHT, "Imperial Dreadnought", 580, 260, 12, 16, 600, 14, requiredTechId = "const_3"),
+        HullSize.COLONY_SHIP to ShipHull(HullSize.COLONY_SHIP, "Colony Ark", 110, 40, 2, 3, 50, 2, isCivilian = true),
+        HullSize.TRANSPORT_SHIP to ShipHull(HullSize.TRANSPORT_SHIP, "Troop Invasion Transport", 130, 45, 2, 4, 70, 3, isCivilian = true)
     )
 
     val SHIP_COMPONENTS: List<ShipComponent> = listOf(
         ShipComponent("engine_nuclear", "Nuclear Drive", ComponentType.ENGINE, 2, 10, 1),
-        ShipComponent("engine_subspace", "Subspace Drive", ComponentType.ENGINE, 2, 25, 2),
-        ShipComponent("engine_hyper", "Hyper-Drive", ComponentType.ENGINE, 3, 50, 3),
+        ShipComponent("engine_subspace", "Subspace Drive", ComponentType.ENGINE, 2, 25, 2, requiredTechId = "prop_2"),
+        ShipComponent("engine_hyper", "Hyper-Drive", ComponentType.ENGINE, 3, 50, 3, requiredTechId = "prop_3"),
 
-        ShipComponent("armor_titanium", "Titanium Armor", ComponentType.ARMOR, 3, 15, 25),
-        ShipComponent("armor_neutronium", "Neutronium Armor", ComponentType.ARMOR, 4, 40, 60),
+        ShipComponent("armor_titanium", "Titanium Armor", ComponentType.ARMOR, 3, 15, 30),
+        ShipComponent("armor_neutronium", "Neutronium Armor", ComponentType.ARMOR, 4, 40, 75, requiredTechId = "const_3"),
 
-        ShipComponent("shield_deflector", "Deflector Shield", ComponentType.SHIELD, 3, 20, 20),
-        ShipComponent("shield_class3", "Class III Shield", ComponentType.SHIELD, 4, 45, 40),
+        ShipComponent("shield_deflector", "Deflector Shield", ComponentType.SHIELD, 3, 20, 30, requiredTechId = "field_1"),
+        ShipComponent("shield_class3", "Class III Shield", ComponentType.SHIELD, 4, 45, 65, requiredTechId = "field_2"),
 
-        ShipComponent("weapon_laser", "Laser Beam", ComponentType.WEAPON, 3, 25, 15, range = 3),
-        ShipComponent("weapon_plasma", "Plasma Torpedo", ComponentType.WEAPON, 5, 60, 35, range = 4),
-        ShipComponent("weapon_deathray", "Death Ray", ComponentType.WEAPON, 8, 120, 85, range = 5),
+        ShipComponent("weapon_laser", "Laser Beam", ComponentType.WEAPON, 3, 25, 18, range = 3),
+        ShipComponent("weapon_plasma", "Plasma Torpedo", ComponentType.WEAPON, 5, 60, 42, range = 4, requiredTechId = "weap_2"),
+        ShipComponent("weapon_deathray", "Death Ray", ComponentType.WEAPON, 8, 120, 95, range = 5, requiredTechId = "weap_3"),
 
-        ShipComponent("comp_basic", "Targeting Computer", ComponentType.COMPUTER, 1, 15, 10),
-        ShipComponent("comp_quantum", "Quantum AI Computer", ComponentType.COMPUTER, 2, 40, 30)
+        ShipComponent("comp_basic", "Targeting Computer", ComponentType.COMPUTER, 1, 15, 12),
+        ShipComponent("comp_quantum", "Quantum AI Computer", ComponentType.COMPUTER, 2, 40, 35, requiredTechId = "comp_3"),
+
+        // Tactical Special Modules
+        ShipComponent("spec_cloak", "Phase Cloaking Field", ComponentType.SPECIAL, 2, 55, 25, special = SpecialModule.CLOAKING, requiredTechId = "field_2"),
+        ShipComponent("spec_repair", "Nanite Repair Bots", ComponentType.SPECIAL, 2, 45, 20, special = SpecialModule.REPAIR_BOTS),
+        ShipComponent("spec_emp", "EMP Shockwave Emitter", ComponentType.SPECIAL, 3, 70, 30, range = 3, special = SpecialModule.EMP_PULSE, requiredTechId = "field_3"),
+        ShipComponent("spec_tractor", "Subspace Tractor Beam", ComponentType.SPECIAL, 2, 40, 15, range = 3, special = SpecialModule.TRACTOR_BEAM),
+        ShipComponent("spec_bombs", "Antimatter Bomb Bay", ComponentType.SPECIAL, 3, 65, 45, range = 2, special = SpecialModule.PLANETARY_BOMBS, requiredTechId = "weap_3")
     )
+
+    fun resolveEffectiveRaceTrait(raceId: RaceId, customConfig: CustomRaceConfig?): RaceTrait {
+        if (raceId == RaceId.CUSTOM && customConfig != null) {
+            val picked = CUSTOM_TRAITS.filter { customConfig.selectedTraitIds.contains(it.id) }
+            val merged = RaceBonuses(
+                research = picked.sumOf { it.bonuses.research },
+                production = picked.sumOf { it.bonuses.production },
+                growth = picked.sumOf { it.bonuses.growth },
+                combat = picked.sumOf { it.bonuses.combat },
+                culture = picked.sumOf { it.bonuses.culture },
+                trade = picked.sumOf { it.bonuses.trade },
+                diplomacy = picked.sumOf { it.bonuses.diplomacy },
+                upkeepMod = picked.sumOf { it.bonuses.upkeepMod },
+                shieldBonus = picked.sumOf { it.bonuses.shieldBonus },
+                empVulnerability = picked.sumOf { it.bonuses.empVulnerability },
+                espionageBonus = picked.sumOf { it.bonuses.espionageBonus },
+                sensorBonus = picked.sumOf { it.bonuses.sensorBonus }
+            )
+            return RaceTrait(
+                id = RaceId.CUSTOM,
+                name = customConfig.name.ifBlank { "Custom Empire" },
+                adjective = customConfig.adjective.ifBlank { "Custom" },
+                leader = customConfig.leader.ifBlank { "Supreme Archon" },
+                category = customConfig.category,
+                colorHex = customConfig.colorHex,
+                description = "Custom civilization (${customConfig.category.displayName}, ${customConfig.preferredBiome.name} Homeworld).",
+                bonuses = merged
+            )
+        }
+        return RACES.getValue(raceId)
+    }
+
+    fun combineBonuses(base: RaceBonuses, sub: SubspeciesTrait?): RaceBonuses {
+        if (sub == null) return base
+        val sb = sub.bonuses
+        return RaceBonuses(
+            research = base.research + sb.research,
+            production = base.production + sb.production,
+            growth = base.growth + sb.growth,
+            combat = base.combat + sb.combat,
+            culture = base.culture + sb.culture,
+            trade = base.trade + sb.trade,
+            diplomacy = base.diplomacy + sb.diplomacy,
+            upkeepMod = base.upkeepMod + sb.upkeepMod,
+            shieldBonus = base.shieldBonus + sb.shieldBonus,
+            empVulnerability = base.empVulnerability + sb.empVulnerability,
+            espionageBonus = base.espionageBonus + sb.espionageBonus,
+            sensorBonus = base.sensorBonus + sb.sensorBonus
+        )
+    }
 }

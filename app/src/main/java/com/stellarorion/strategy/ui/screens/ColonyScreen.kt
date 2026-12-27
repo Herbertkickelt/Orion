@@ -11,8 +11,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
 import kotlin.math.roundToInt
@@ -41,9 +44,15 @@ fun ColonyScreen(
     gameState: GameState,
     selectedSystemId: String?,
     onUpdateSliders: (String, Int, Int, Int) -> Unit,
+    onToggleAutoGovernor: (String) -> Unit,
+    onRushBuyBuild: (String) -> Unit,
+    onQueueTerraform: (String) -> Unit,
     onQueueBuilding: (String, BuildingType) -> Unit,
-    onQueueShip: (String, HullSize) -> Unit
+    onQueueShip: (String, HullSize) -> Unit,
+    onQueueCustomShip: (String, ShipDesign) -> Unit
 ) {
+    val accent = LocalHudAccent.current
+    val playerEmpire = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
     val ownedPlanets = remember(gameState.systems, gameState.playerEmpireId) {
         gameState.systems.flatMap { sys ->
             sys.planets.filter { it.owner == gameState.playerEmpireId }
@@ -59,42 +68,27 @@ fun ColonyScreen(
     val config = LocalConfiguration.current
     val isWide = config.screenWidthDp >= 720
 
-    if (activePlanet == null) {
+    if (activePlanet == null || playerEmpire == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                "No controlled colonies remaining.",
-                style = MaterialTheme.typography.titleMedium,
-                color = OrionColors.TextSecondary
-            )
+            Text("No controlled colonies remaining.", style = MaterialTheme.typography.titleMedium, color = OrionColors.TextSecondary)
         }
         return
     }
 
     if (isWide) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(10.dp),
+            modifier = Modifier.fillMaxSize().padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                modifier = Modifier
-                    .width(260.dp)
-                    .fillMaxHeight(),
+                modifier = Modifier.width(260.dp).fillMaxHeight(),
                 color = OrionColors.PanelSlate,
                 border = BorderStroke(1.dp, OrionColors.BorderSubtle),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                LazyColumn(
-                    modifier = Modifier.padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                LazyColumn(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
-                        Text(
-                            "IMPERIAL COLONIES (${ownedPlanets.size})",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = OrionColors.LaserCyan
-                        )
+                        Text("IMPERIAL COLONIES (${ownedPlanets.size})", style = MaterialTheme.typography.labelMedium, color = accent)
                     }
                     items(ownedPlanets, key = { it.id }) { planet ->
                         ColonySelectorItem(
@@ -108,23 +102,21 @@ fun ColonyScreen(
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 ColonyDetailHub(
                     planet = activePlanet,
+                    playerEmpire = playerEmpire,
                     onUpdateSliders = onUpdateSliders,
+                    onToggleAutoGovernor = onToggleAutoGovernor,
+                    onRushBuyBuild = onRushBuyBuild,
+                    onQueueTerraform = onQueueTerraform,
                     onQueueBuilding = onQueueBuilding,
-                    onQueueShip = onQueueShip
+                    onQueueShip = onQueueShip,
+                    onQueueCustomShip = onQueueCustomShip
                 )
             }
         }
     } else {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ownedPlanets.forEach { planet ->
@@ -134,21 +126,13 @@ fun ColonyScreen(
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .clickable { selectedPlanetId = planet.id },
-                        color = if (selected) OrionColors.LaserCyan.copy(alpha = 0.2f) else OrionColors.PanelSlate,
-                        border = BorderStroke(1.dp, if (selected) OrionColors.LaserCyan else OrionColors.BorderSubtle),
+                        color = if (selected) accent.copy(alpha = 0.2f) else OrionColors.PanelSlate,
+                        border = BorderStroke(1.dp, if (selected) accent else OrionColors.BorderSubtle),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                            Text(
-                                text = planet.name,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (selected) OrionColors.LaserCyan else OrionColors.TextPrimary
-                            )
-                            Text(
-                                text = "Pop ${planet.pops.size}/${planet.maxPopulation}",
-                                style = MonoNumericStyle.copy(fontSize = 11.sp),
-                                color = OrionColors.TextSecondary
-                            )
+                            Text(planet.name, fontWeight = FontWeight.SemiBold, color = if (selected) accent else OrionColors.TextPrimary)
+                            Text("Pop ${planet.pops.size}/${planet.maxPopulation}", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.TextSecondary)
                         }
                     }
                 }
@@ -156,9 +140,14 @@ fun ColonyScreen(
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 ColonyDetailHub(
                     planet = activePlanet,
+                    playerEmpire = playerEmpire,
                     onUpdateSliders = onUpdateSliders,
+                    onToggleAutoGovernor = onToggleAutoGovernor,
+                    onRushBuyBuild = onRushBuyBuild,
+                    onQueueTerraform = onQueueTerraform,
                     onQueueBuilding = onQueueBuilding,
-                    onQueueShip = onQueueShip
+                    onQueueShip = onQueueShip,
+                    onQueueCustomShip = onQueueCustomShip
                 )
             }
         }
@@ -166,27 +155,17 @@ fun ColonyScreen(
 }
 
 @Composable
-private fun ColonySelectorItem(
-    planet: Planet,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
+private fun ColonySelectorItem(planet: Planet, selected: Boolean, onClick: () -> Unit) {
+    val accent = LocalHudAccent.current
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick),
         color = if (selected) OrionColors.SurfaceElevated else OrionColors.SpaceBlack,
-        border = BorderStroke(1.dp, if (selected) OrionColors.LaserCyan else OrionColors.BorderSubtle),
+        border = BorderStroke(1.dp, if (selected) accent else OrionColors.BorderSubtle),
         shape = RoundedCornerShape(8.dp)
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(planet.name, fontWeight = FontWeight.Bold, color = if (selected) OrionColors.LaserCyan else OrionColors.TextPrimary)
-            Text(
-                "${planet.type.name} | Pop ${planet.pops.size}/${planet.maxPopulation}",
-                style = MonoNumericStyle.copy(fontSize = 11.sp),
-                color = OrionColors.TextSecondary
-            )
+            Text(planet.name, fontWeight = FontWeight.Bold, color = if (selected) accent else OrionColors.TextPrimary)
+            Text("${planet.type.name} | Pop ${planet.pops.size}/${planet.maxPopulation}", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.TextSecondary)
             Text(
                 text = planet.currentBuild?.let { "Building: ${it.itemId}" } ?: "Queue Idle",
                 style = MaterialTheme.typography.labelMedium,
@@ -201,11 +180,21 @@ private fun ColonySelectorItem(
 @Composable
 private fun ColonyDetailHub(
     planet: Planet,
+    playerEmpire: Empire,
     onUpdateSliders: (String, Int, Int, Int) -> Unit,
+    onToggleAutoGovernor: (String) -> Unit,
+    onRushBuyBuild: (String) -> Unit,
+    onQueueTerraform: (String) -> Unit,
     onQueueBuilding: (String, BuildingType) -> Unit,
-    onQueueShip: (String, HullSize) -> Unit
+    onQueueShip: (String, HullSize) -> Unit,
+    onQueueCustomShip: (String, ShipDesign) -> Unit
 ) {
-    var buildCategoryTab by remember { mutableIntStateOf(0) } // 0 = Buildings, 1 = Ships
+    val accent = LocalHudAccent.current
+    var buildCategoryTab by remember { mutableIntStateOf(0) } // 0 = Buildings, 1 = Hulls, 2 = Blueprints
+    val bannerDrawable = when (planet.type) {
+        PlanetType.VOLCANIC, PlanetType.BARREN, PlanetType.ARID -> R.drawable.planet_volcanic_surface
+        else -> R.drawable.planet_terran_surface
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -219,110 +208,109 @@ private fun ColonyDetailHub(
                 border = BorderStroke(1.dp, OrionColors.BorderSubtle),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
+                Box(modifier = Modifier.fillMaxWidth().height(142.dp)) {
                     Image(
-                        painter = painterResource(id = R.drawable.planet_terran_surface),
+                        painter = painterResource(id = bannerDrawable),
                         contentDescription = planet.name,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().alpha(0.55f)
+                        modifier = Modifier.fillMaxSize().alpha(0.58f)
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(OrionColors.SpaceBlack.copy(alpha = 0.92f), Color.Transparent)
-                                )
-                            )
+                            .background(Brush.horizontalGradient(listOf(OrionColors.SpaceBlack.copy(alpha = 0.92f), Color.Transparent)))
                     )
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(14.dp),
+                        modifier = Modifier.fillMaxSize().padding(14.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
+                            Text(planet.name, style = MaterialTheme.typography.headlineMedium, color = OrionColors.TextPrimary)
                             Text(
-                                text = planet.name,
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = OrionColors.TextPrimary
-                            )
-                            Text(
-                                text = "${planet.type.name} WORLD • ${planet.mineralRichness.name} MINERALS",
+                                text = "${planet.type.name} WORLD • ${planet.mineralRichness.name}${planet.rarityYield?.let { " • $it" } ?: ""}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = OrionColors.AmberGold
                             )
                         }
-                        val workers = planet.pops.count { it.job == PopJob.WORKER }
-                        val scientists = planet.pops.count { it.job == PopJob.SCIENTIST }
-                        val admins = planet.pops.count { it.job == PopJob.ADMINISTRATOR }
                         Text(
-                            text = "POP ${planet.pops.size}/${planet.maxPopulation}   |   WRK $workers  •  SCI $scientists  •  ADM $admins",
+                            text = "POP ${planet.pops.size}/${planet.maxPopulation}  •  MORALE ${planet.morale}%  •  POLLUTION ${planet.pollution}%",
                             style = MonoNumericStyle.copy(fontSize = 12.sp),
-                            color = OrionColors.LaserCyan
+                            color = if (planet.pollution > 45) OrionColors.CrimsonDanger else accent
                         )
                     }
                 }
             }
         }
 
-        // Economy Allocation Sliders
+        // Economy & Governor Card
         item {
             Surface(
                 color = OrionColors.PanelSlate,
                 border = BorderStroke(1.dp, OrionColors.BorderSubtle),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        "PLANETARY WORKFORCE ALLOCATION",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = OrionColors.LaserCyan
-                    )
-                    AllocationSliderRow(
-                        label = "Agriculture (Growth)",
-                        value = planet.foodAlloc,
-                        accent = OrionColors.EmeraldSuccess,
-                        onChange = { v -> onUpdateSliders(planet.id, v, planet.prodAlloc, planet.researchAlloc) }
-                    )
-                    AllocationSliderRow(
-                        label = "Industry (Production)",
-                        value = planet.prodAlloc,
-                        accent = OrionColors.AmberGold,
-                        onChange = { v -> onUpdateSliders(planet.id, planet.foodAlloc, v, planet.researchAlloc) }
-                    )
-                    AllocationSliderRow(
-                        label = "Science (Research)",
-                        value = planet.researchAlloc,
-                        accent = OrionColors.LaserCyan,
-                        onChange = { v -> onUpdateSliders(planet.id, planet.foodAlloc, planet.prodAlloc, v) }
-                    )
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("WORKFORCE & PLANETARY ECOLOGY", style = MaterialTheme.typography.labelMedium, color = accent)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Auto-Governor", fontSize = 12.sp, color = OrionColors.TextSecondary)
+                            Switch(checked = planet.autoGovernor, onCheckedChange = { onToggleAutoGovernor(planet.id) })
+                        }
+                    }
+                    AllocationSliderRow("Agriculture / Habitation", planet.foodAlloc, OrionColors.EmeraldSuccess) { v ->
+                        onUpdateSliders(planet.id, v, planet.prodAlloc, planet.researchAlloc)
+                    }
+                    AllocationSliderRow("Industry / Alloys", planet.prodAlloc, OrionColors.AmberGold) { v ->
+                        onUpdateSliders(planet.id, planet.foodAlloc, v, planet.researchAlloc)
+                    }
+                    AllocationSliderRow("Science Labs", planet.researchAlloc, accent) { v ->
+                        onUpdateSliders(planet.id, planet.foodAlloc, planet.prodAlloc, v)
+                    }
+
+                    if (planet.type != PlanetType.GAIA && playerEmpire.researchedTechs.contains("planet_3")) {
+                        OutlinedButton(
+                            onClick = { onQueueTerraform(planet.id) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                            border = BorderStroke(1.dp, OrionColors.EmeraldSuccess)
+                        ) {
+                            Icon(Icons.Default.Public, contentDescription = null, tint = OrionColors.EmeraldSuccess)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Terraform Biosphere (220 PROD)", color = OrionColors.EmeraldSuccess)
+                        }
+                    }
                 }
             }
         }
 
-        // Active Construction Progress
+        // Active Construction Progress & Queue
         item {
             Surface(
                 color = OrionColors.PanelSlate,
                 border = BorderStroke(1.dp, OrionColors.BorderSubtle),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("ACTIVE CONSTRUCTION QUEUE", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("CONSTRUCTION QUEUE (${planet.buildQueue.size}/5 QUEUED)", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
+                        val cur = planet.currentBuild
+                        if (cur != null) {
+                            val rushCost = ((cur.cost - cur.progress).coerceAtLeast(1)) * 2
+                            OutlinedButton(
+                                onClick = { onRushBuyBuild(planet.id) },
+                                enabled = playerEmpire.bc >= rushCost && cur.progress < cur.cost,
+                                modifier = Modifier.heightIn(min = 38.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp)
+                            ) {
+                                Icon(Icons.Default.Bolt, contentDescription = null, tint = OrionColors.AmberGold, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Rush ($rushCost BC)", fontSize = 11.sp, color = OrionColors.AmberGold)
+                            }
+                        }
+                    }
                     val cur = planet.currentBuild
                     if (cur != null) {
                         val frac = (cur.progress.toFloat() / cur.cost.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("${cur.type.name}: ${cur.itemId}", fontWeight = FontWeight.SemiBold)
                             Text("${cur.progress} / ${cur.cost} PROD", style = MonoNumericStyle, color = OrionColors.AmberGold)
                         }
@@ -332,120 +320,128 @@ private fun ColonyDetailHub(
                             color = OrionColors.AmberGold,
                             trackColor = OrionColors.SurfaceElevated
                         )
+                        if (planet.buildQueue.isNotEmpty()) {
+                            Text(
+                                text = "Next: " + planet.buildQueue.joinToString(" -> ") { it.itemId },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = OrionColors.TextSecondary
+                            )
+                        }
                     } else {
-                        Text("Orbital slipways and planetary constructors are idle. Select an order below.", color = OrionColors.TextSecondary)
+                        Text("Orbital slipways idle. Enqueue buildings or starships below.", color = OrionColors.TextSecondary)
                     }
                 }
             }
         }
 
-        // Queue Toggle: Infrastructure vs Starships
+        // Catalog Category Switcher
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { buildCategoryTab = 0 },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    border = BorderStroke(1.dp, if (buildCategoryTab == 0) OrionColors.LaserCyan else OrionColors.BorderSubtle),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (buildCategoryTab == 0) OrionColors.LaserCyan.copy(alpha = 0.16f) else Color.Transparent
-                    )
-                ) {
-                    Icon(Icons.Default.Build, contentDescription = null, tint = OrionColors.LaserCyan)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Buildings (9)", color = OrionColors.TextPrimary)
-                }
-                OutlinedButton(
-                    onClick = { buildCategoryTab = 1 },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    border = BorderStroke(1.dp, if (buildCategoryTab == 1) OrionColors.AmberGold else OrionColors.BorderSubtle),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (buildCategoryTab == 1) OrionColors.AmberGold.copy(alpha = 0.16f) else Color.Transparent
-                    )
-                ) {
-                    Icon(Icons.Default.RocketLaunch, contentDescription = null, tint = OrionColors.AmberGold)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Starships (7)", color = OrionColors.TextPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val tabs = listOf("Buildings (12)", "Ship Hulls (8)", "Blueprints (${playerEmpire.customDesigns.size})")
+                tabs.forEachIndexed { idx, label ->
+                    val selected = buildCategoryTab == idx
+                    OutlinedButton(
+                        onClick = { buildCategoryTab = idx },
+                        modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                        border = BorderStroke(1.dp, if (selected) accent else OrionColors.BorderSubtle),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) accent.copy(alpha = 0.16f) else Color.Transparent),
+                        contentPadding = PaddingValues(horizontal = 4.dp)
+                    ) {
+                        Text(label, fontSize = 11.sp, maxLines = 1, color = if (selected) accent else OrionColors.TextSecondary)
+                    }
                 }
             }
         }
 
-        if (buildCategoryTab == 0) {
-            val buildings = BuildingType.entries.mapNotNull { GameData.BUILDINGS[it] }
-            items(buildings, key = { it.id.name }) { building ->
-                val isBuilt = planet.buildings.contains(building.id)
-                val isQueued = planet.currentBuild?.type == BuildItemType.BUILDING &&
-                    planet.currentBuild.itemId == building.id.name
-
-                Surface(
-                    color = OrionColors.PanelSlate,
-                    border = BorderStroke(1.dp, if (isBuilt) OrionColors.EmeraldSuccess.copy(alpha = 0.5f) else OrionColors.BorderSubtle),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+        when (buildCategoryTab) {
+            0 -> {
+                val buildings = BuildingType.entries.mapNotNull { GameData.BUILDINGS[it] }
+                items(buildings, key = { it.id.name }) { building ->
+                    val isBuilt = planet.buildings.contains(building.id)
+                    val techOk = building.requiredTechId == null || playerEmpire.researchedTechs.contains(building.requiredTechId)
+                    Surface(
+                        color = OrionColors.PanelSlate,
+                        border = BorderStroke(1.dp, if (isBuilt) OrionColors.EmeraldSuccess.copy(alpha = 0.5f) else OrionColors.BorderSubtle),
+                        shape = RoundedCornerShape(10.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                            Text(building.name, fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
-                            Text(building.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
-                            Text(
-                                "Cost: ${building.cost} PROD  •  Upkeep: ${building.maintenance} BC",
-                                style = MonoNumericStyle.copy(fontSize = 11.sp),
-                                color = OrionColors.AmberGold
-                            )
-                        }
-                        if (isBuilt) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = "Built", tint = OrionColors.EmeraldSuccess)
-                                Spacer(Modifier.width(4.dp))
-                                Text("Built", style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                Text(building.name, fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
+                                Text(building.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                Text("Cost: ${building.cost} PROD • Upkeep: ${building.maintenance} BC", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)
                             }
-                        } else {
-                            Button(
-                                onClick = { onQueueBuilding(planet.id, building.id) },
-                                enabled = !isQueued,
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Text(if (isQueued) "Building" else "Construct")
+                            if (isBuilt) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.CheckCircle, contentDescription = "Built", tint = OrionColors.EmeraldSuccess)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Built", style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
+                                }
+                            } else {
+                                Button(
+                                    onClick = { onQueueBuilding(planet.id, building.id) },
+                                    enabled = techOk,
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Text(if (techOk) "Queue" else "Locked")
+                                }
                             }
                         }
                     }
                 }
             }
-        } else {
-            val hulls = HullSize.entries.mapNotNull { GameData.SHIP_HULLS[it] }
-            items(hulls, key = { it.id.name }) { hull ->
-                val isQueued = planet.currentBuild?.type == BuildItemType.SHIP &&
-                    planet.currentBuild.itemId == hull.id.name.lowercase()
-                Surface(
-                    color = OrionColors.PanelSlate,
-                    border = BorderStroke(1.dp, OrionColors.BorderSubtle),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            1 -> {
+                val hulls = HullSize.entries.mapNotNull { GameData.SHIP_HULLS[it] }
+                items(hulls, key = { it.id.name }) { hull ->
+                    val techOk = hull.requiredTechId == null || playerEmpire.researchedTechs.contains(hull.requiredTechId)
+                    Surface(
+                        color = OrionColors.PanelSlate,
+                        border = BorderStroke(1.dp, OrionColors.BorderSubtle),
+                        shape = RoundedCornerShape(10.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                            Text(hull.name, fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
-                            Text(
-                                "Cost: ${hull.cost} PROD  •  HP: ${hull.hp}  •  Space: ${hull.space}${if (hull.isCivilian) "  •  CIVILIAN" else ""}",
-                                style = MonoNumericStyle.copy(fontSize = 11.sp),
-                                color = OrionColors.LaserCyan
-                            )
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                Text(hull.name, fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
+                                Text(
+                                    "Cost: ${hull.cost} PROD • Alloys: ${hull.alloyCost} • HP ${hull.hp} • Upkeep ${hull.upkeepBc} BC",
+                                    style = MonoNumericStyle.copy(fontSize = 11.sp),
+                                    color = accent
+                                )
+                            }
+                            Button(
+                                onClick = { onQueueShip(planet.id, hull.id) },
+                                enabled = techOk,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = OrionColors.AmberGold, contentColor = Color(0xFF1A1000))
+                            ) {
+                                Text(if (techOk) "Build" else "Locked")
+                            }
                         }
-                        Button(
-                            onClick = { onQueueShip(planet.id, hull.id) },
-                            enabled = !isQueued,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = OrionColors.AmberGold,
-                                contentColor = Color(0xFF1A1000)
-                            )
+                    }
+                }
+            }
+            else -> {
+                if (playerEmpire.customDesigns.isEmpty()) {
+                    item {
+                        Text("Design custom warships in the Shipyard tab to build them here.", color = OrionColors.TextSecondary, modifier = Modifier.padding(8.dp))
+                    }
+                } else {
+                    items(playerEmpire.customDesigns, key = { it.id }) { bp ->
+                        Surface(
+                            color = OrionColors.PanelSlate,
+                            border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
+                            shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text(if (isQueued) "In Dock" else "Commission")
+                            Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                    Text(bp.name, fontWeight = FontWeight.Bold, color = OrionColors.TextPrimary)
+                                    Text("${bp.hull.name} • ATK ${bp.attack} / DEF ${bp.defense} / HP ${bp.hp} • ${bp.special.name}", style = MonoNumericStyle.copy(fontSize = 11.sp), color = accent)
+                                }
+                                Button(onClick = { onQueueCustomShip(planet.id, bp) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                    Icon(Icons.Default.RocketLaunch, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Build")
+                                }
+                            }
                         }
                     }
                 }
@@ -455,12 +451,7 @@ private fun ColonyDetailHub(
 }
 
 @Composable
-private fun AllocationSliderRow(
-    label: String,
-    value: Int,
-    accent: Color,
-    onChange: (Int) -> Unit
-) {
+private fun AllocationSliderRow(label: String, value: Int, accent: Color, onChange: (Int) -> Unit) {
     Column {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, fontSize = 13.sp, color = OrionColors.TextPrimary)
@@ -470,11 +461,7 @@ private fun AllocationSliderRow(
             value = value.toFloat(),
             onValueChange = { onChange(it.roundToInt()) },
             valueRange = 0f..100f,
-            colors = SliderDefaults.colors(
-                thumbColor = accent,
-                activeTrackColor = accent,
-                inactiveTrackColor = OrionColors.SurfaceElevated
-            )
+            colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = OrionColors.SurfaceElevated)
         )
     }
 }

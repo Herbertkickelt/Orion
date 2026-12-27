@@ -59,13 +59,15 @@ jobs:
           --ks-key-alias stellar_release_key \
           --ks-pass pass:stellar_orion_2026 \
           --key-pass pass:stellar_orion_2026 \
+          --min-sdk-version 21 \
           --v1-signing-enabled true \
           --v2-signing-enabled true \
           --v3-signing-enabled true \
           --out "$SIGNED_APK" \
           "$ALIGNED_APK"
-        "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$SIGNED_APK"
-        "$BUILD_TOOLS/aapt2" dump badging "$SIGNED_APK" | head -n 25
+        "$BUILD_TOOLS/zipalign" -c -p -v 4 "$SIGNED_APK" | tail -n 10
+        "$BUILD_TOOLS/apksigner" verify --min-sdk-version 21 --verbose --print-certs "$SIGNED_APK"
+        "$BUILD_TOOLS/aapt2" dump badging "$SIGNED_APK" | head -n 45
 
     - name: Upload Signed Native APK Artifact
       uses: actions/upload-artifact@v4
