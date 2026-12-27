@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "StellarOrion4X"
-include(":app")
+include(":core", ":app", ":desktop", ":server")

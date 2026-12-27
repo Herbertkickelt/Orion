@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -38,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stellarorion.strategy.domain.model.GameState
 import com.stellarorion.strategy.domain.model.GameStateStatus
 import com.stellarorion.strategy.domain.model.MapOverlayMode
+import com.stellarorion.strategy.domain.model.RaceId
 import com.stellarorion.strategy.ui.AppTab
 import com.stellarorion.strategy.ui.GameViewModel
 import com.stellarorion.strategy.ui.components.*
@@ -78,10 +80,12 @@ fun StellarOrionApp(vm: GameViewModel) {
     val hudThemeMode by vm.hudThemeMode.collectAsState()
     val mapOverlayMode by vm.mapOverlayMode.collectAsState()
     val showTurnSummary by vm.showTurnSummary.collectAsState()
+    val mpState by vm.multiplayerState.collectAsState()
 
     var showSaveLoad by remember { mutableStateOf(false) }
     var showCodex by remember { mutableStateOf(false) }
     var showLogs by remember { mutableStateOf(false) }
+    var showMultiplayer by remember { mutableStateOf(false) }
 
     LaunchedEffect(statusBanner) {
         if (statusBanner != null) {
@@ -101,10 +105,12 @@ fun StellarOrionApp(vm: GameViewModel) {
         if (gameState.status == GameStateStatus.TITLE) {
             TitleSetupScreen(
                 savedCustomRaces = savedCustomRaces,
+                mpConnected = mpState.isConnected,
                 onSaveCustomRace = { vm.saveCustomRaceConfig(it) },
                 onDeleteCustomRace = { vm.deleteCustomRaceConfig(it) },
                 onLaunchCampaign = { raceId, settings -> vm.startGame(raceId, settings) },
-                onOpenSaveLoad = { showSaveLoad = true }
+                onOpenSaveLoad = { showSaveLoad = true },
+                onOpenMultiplayer = { showMultiplayer = true }
             )
         } else {
             val playerEmpire = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
@@ -121,10 +127,12 @@ fun StellarOrionApp(vm: GameViewModel) {
                     alloys = playerEmpire?.alloys ?: 0,
                     crisisActive = gameState.crisis.isActive,
                     soundEnabled = soundEnabled,
+                    mpConnected = mpState.isConnected,
                     isWide = isWide,
                     onNextTurn = { vm.nextTurn() },
                     onToggleSound = { vm.toggleSound() },
                     onOpenSaveLoad = { showSaveLoad = true },
+                    onOpenMultiplayer = { showMultiplayer = true },
                     onOpenCodex = { showCodex = true },
                     onOpenLogs = { showLogs = true },
                     onReturnTitle = { vm.returnToTitle() }
@@ -261,6 +269,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                 selectedUnitId = selectedCombatUnitId,
                 onSelectUnit = { vm.selectCombatUnit(it) },
                 onMoveUnit = { gx, gy -> vm.moveCombatUnit(gx, gy) },
+                onOverdriveUnit = { vm.overdriveCombatUnit() },
                 onAttackTarget = { vm.attackCombatTarget(it) },
                 onEndTacticalTurn = { vm.endTacticalTurn() },
                 onConcludeCombat = { vm.concludeCombat() }
@@ -270,13 +279,33 @@ fun StellarOrionApp(vm: GameViewModel) {
         gameState.activeInvasion?.let { invasion ->
             InvasionDialog(
                 invasion = invasion,
+                onSetTactic = { vm.setInvasionTactic(it) },
+                onBombard = { vm.bombardInvasion() },
                 onStepInvasion = { vm.stepInvasion() },
                 onConcludeInvasion = { vm.concludeInvasion() }
             )
         }
 
         gameState.activeEvent?.let { ev ->
-            EventDialog(event = ev, onDismiss = { vm.dismissEvent() })
+            EventDialog(
+                event = ev,
+                onChoose = { vm.resolveEventChoice(it) },
+                onDismiss = { vm.dismissEvent() }
+            )
+        }
+
+        if (showMultiplayer) {
+            val activeEmp = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
+            MultiplayerDialog(
+                mpState = mpState,
+                defaultPlayerName = activeEmp?.leader ?: "Commander",
+                defaultRace = activeEmp?.race ?: RaceId.TERRAN,
+                onHostMatch = { name, raceId, port -> vm.hostMultiplayer(name, raceId, port) },
+                onJoinMatch = { ip, port, name, raceId -> vm.joinMultiplayer(ip, port, name, raceId) },
+                onSendChat = { vm.sendMultiplayerChat(it) },
+                onDisconnect = { vm.disconnectMultiplayer() },
+                onDismiss = { showMultiplayer = false }
+            )
         }
 
         if (showSaveLoad) {
@@ -307,6 +336,7 @@ fun StellarOrionApp(vm: GameViewModel) {
         if (gameState.status == GameStateStatus.VICTORY || gameState.status == GameStateStatus.DEFEAT) {
             GameOverDialog(
                 isVictory = gameState.status == GameStateStatus.VICTORY,
+                victoryType = gameState.victoryType,
                 turn = gameState.turn,
                 onReturnToTitle = { vm.returnToTitle() }
             )
@@ -348,7 +378,8 @@ private fun ActiveTabViewport(
             onQueueTerraform = { vm.queueTerraform(it) },
             onQueueBuilding = { pId, b -> vm.queueBuilding(pId, b) },
             onQueueShip = { pId, h -> vm.queueShip(pId, h) },
-            onQueueCustomShip = { pId, d -> vm.queueCustomShip(pId, d) }
+            onQueueCustomShip = { pId, d -> vm.queueCustomShip(pId, d) },
+            onQueueMegastructure = { pId, m -> vm.queueMegastructure(pId, m) }
         )
         AppTab.TECH -> TechTreeScreen(
             gameState = gameState,
@@ -365,7 +396,9 @@ private fun ActiveTabViewport(
                 vm.selectSystem(sysId)
                 vm.selectTab(AppTab.STARMAP)
             },
-            onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) }
+            onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
+            onToggleAutoExplore = { vm.toggleFleetAutoExplore(it) },
+            onMergeSystemFleets = { vm.mergeFleetsInSystem(it) }
         )
         AppTab.DIPLOMACY -> DiplomacyScreen(
             gameState = gameState,
@@ -376,7 +409,10 @@ private fun ActiveTabViewport(
             onExecuteEspionage = { id, m -> vm.executeEspionageMission(id, m) },
             onVoteSenate = { vm.voteSenate(it) },
             onTradeMarket = { res, buy -> vm.tradeMarketResource(res, buy) },
-            onSetTaxRate = { vm.setTaxRate(it) }
+            onSetTaxRate = { vm.setTaxRate(it) },
+            onSetGovernment = { vm.setGovernment(it) },
+            onTogglePolicy = { vm.togglePolicy(it) },
+            onHireLeader = { vm.hireLeader(it) }
         )
     }
 }
@@ -389,10 +425,12 @@ private fun TopTelemetryBar(
     alloys: Int,
     crisisActive: Boolean,
     soundEnabled: Boolean,
+    mpConnected: Boolean,
     isWide: Boolean,
     onNextTurn: () -> Unit,
     onToggleSound: () -> Unit,
     onOpenSaveLoad: () -> Unit,
+    onOpenMultiplayer: () -> Unit,
     onOpenCodex: () -> Unit,
     onOpenLogs: () -> Unit,
     onReturnTitle: () -> Unit
@@ -434,28 +472,36 @@ private fun TopTelemetryBar(
             var menuExpanded by remember { mutableStateOf(false) }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onOpenSaveLoad, modifier = Modifier.size(46.dp)) {
+                IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Default.Hub, contentDescription = "LAN Multiplayer", tint = if (mpConnected) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
+                }
+                IconButton(onClick = onOpenSaveLoad, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.Save, contentDescription = "Save / Load / Sync", tint = accent)
                 }
                 if (isWide) {
-                    IconButton(onClick = onOpenLogs, modifier = Modifier.size(46.dp)) {
+                    IconButton(onClick = onOpenLogs, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Default.History, contentDescription = "Chronicle Log", tint = OrionColors.TextPrimary)
                     }
-                    IconButton(onClick = onOpenCodex, modifier = Modifier.size(46.dp)) {
+                    IconButton(onClick = onOpenCodex, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Default.MenuBook, contentDescription = "Codex & Themes", tint = OrionColors.TextPrimary)
                     }
-                    IconButton(onClick = onToggleSound, modifier = Modifier.size(46.dp)) {
+                    IconButton(onClick = onToggleSound, modifier = Modifier.size(44.dp)) {
                         Icon(if (soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff, contentDescription = "Audio", tint = OrionColors.TextPrimary)
                     }
-                    IconButton(onClick = onReturnTitle, modifier = Modifier.size(46.dp)) {
+                    IconButton(onClick = onReturnTitle, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Default.Home, contentDescription = "Title Menu", tint = OrionColors.TextSecondary)
                     }
                 } else {
                     Box {
-                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(46.dp)) {
+                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Command Menu", tint = OrionColors.TextPrimary)
                         }
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }, containerColor = OrionColors.SurfaceElevated) {
+                            DropdownMenuItem(
+                                text = { Text("LAN Multiplayer") },
+                                leadingIcon = { Icon(Icons.Default.Hub, contentDescription = null, tint = if (mpConnected) OrionColors.EmeraldSuccess else accent) },
+                                onClick = { menuExpanded = false; onOpenMultiplayer() }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Chronicle Log") },
                                 leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },

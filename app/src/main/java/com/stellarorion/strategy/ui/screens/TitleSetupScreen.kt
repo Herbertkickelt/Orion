@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Tune
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.ui.components.NebulaShaderBackdrop
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -45,10 +47,12 @@ import kotlin.math.roundToInt
 @Composable
 fun TitleSetupScreen(
     savedCustomRaces: List<CustomRaceConfig>,
+    mpConnected: Boolean = false,
     onSaveCustomRace: (CustomRaceConfig) -> Unit,
     onDeleteCustomRace: (String) -> Unit,
     onLaunchCampaign: (RaceId, GameSettings) -> Unit,
-    onOpenSaveLoad: () -> Unit
+    onOpenSaveLoad: () -> Unit,
+    onOpenMultiplayer: () -> Unit
 ) {
     val accent = LocalHudAccent.current
     var selectedRace by remember { mutableStateOf(RaceId.TERRAN) }
@@ -74,6 +78,7 @@ fun TitleSetupScreen(
     var randomEvents by remember { mutableStateOf(true) }
     var enableFog by remember { mutableStateOf(true) }
     var enableCrisis by remember { mutableStateOf(true) }
+    var researchMode by remember { mutableStateOf(ResearchMode.FULL_TREE) }
 
     val config = LocalConfiguration.current
     val isWide = config.screenWidthDp >= 720
@@ -95,6 +100,7 @@ fun TitleSetupScreen(
                 randomEventsEnabled = randomEvents,
                 enableFogOfWar = enableFog,
                 enableCrisis = enableCrisis,
+                researchMode = researchMode,
                 subspeciesId = selectedSubspeciesId,
                 customRace = if (selectedRace == RaceId.CUSTOM) customConfig else null
             )
@@ -114,14 +120,15 @@ fun TitleSetupScreen(
                 .fillMaxSize()
                 .alpha(0.32f)
         )
+        NebulaShaderBackdrop(accentColor = accent)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            OrionColors.SpaceBlack.copy(alpha = 0.65f),
-                            OrionColors.SpaceBlack.copy(alpha = 0.94f)
+                            OrionColors.SpaceBlack.copy(alpha = 0.52f),
+                            OrionColors.SpaceBlack.copy(alpha = 0.90f)
                         )
                     )
                 )
@@ -148,19 +155,32 @@ fun TitleSetupScreen(
                         color = accent
                     )
                     Text(
-                        text = "28 Civilizations • Subspecies • Custom Builder • Hotseat",
+                        text = "28 Civilizations • Cross-Platform LAN • AGSL Shaders",
                         style = MaterialTheme.typography.labelMedium,
                         color = OrionColors.TextSecondary
                     )
                 }
-                OutlinedButton(
-                    onClick = onOpenSaveLoad,
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Icon(Icons.Default.Save, contentDescription = null, tint = accent)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Load / Export", color = OrionColors.TextPrimary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onOpenMultiplayer,
+                        border = BorderStroke(1.dp, if (mpConnected) OrionColors.EmeraldSuccess else OrionColors.AmberGold.copy(alpha = 0.7f)),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp)
+                    ) {
+                        Icon(Icons.Default.Hub, contentDescription = null, tint = if (mpConnected) OrionColors.EmeraldSuccess else OrionColors.AmberGold, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(if (mpConnected) "LAN On" else "LAN Coop", fontSize = 12.sp, color = if (mpConnected) OrionColors.EmeraldSuccess else OrionColors.TextPrimary)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenSaveLoad,
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp)
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("Load", fontSize = 12.sp, color = OrionColors.TextPrimary)
+                    }
                 }
             }
 
@@ -216,6 +236,8 @@ fun TitleSetupScreen(
                             onEnableFogChange = { enableFog = it },
                             enableCrisis = enableCrisis,
                             onEnableCrisisChange = { enableCrisis = it },
+                            researchMode = researchMode,
+                            onResearchModeChange = { researchMode = it },
                             onLaunch = launchSettings
                         )
                     }
@@ -264,6 +286,8 @@ fun TitleSetupScreen(
                     onEnableFogChange = { enableFog = it },
                     enableCrisis = enableCrisis,
                     onEnableCrisisChange = { enableCrisis = it },
+                    researchMode = researchMode,
+                    onResearchModeChange = { researchMode = it },
                     onLaunch = launchSettings
                 )
             }
@@ -626,6 +650,8 @@ private fun CampaignConfigPanel(
     onEnableFogChange: (Boolean) -> Unit,
     enableCrisis: Boolean,
     onEnableCrisisChange: (Boolean) -> Unit,
+    researchMode: ResearchMode,
+    onResearchModeChange: (ResearchMode) -> Unit,
     onLaunch: () -> Unit
 ) {
     val accent = LocalHudAccent.current
@@ -710,6 +736,27 @@ private fun CampaignConfigPanel(
             // Hotseat Humans
             NumberSelectorRow("Human Players (Hotseat)", humanPlayers, listOf(1, 2, 3, 4), accent, onHumanPlayersChange)
             NumberSelectorRow("Rival AI Empires", aiCount, listOf(1, 2, 3, 4), OrionColors.AmberGold, onAiCountChange)
+
+            // Research Mode (MoO2 Exclusive vs Full Tree)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Research Rules", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ResearchMode.entries.forEach { rm ->
+                        val active = researchMode == rm
+                        OutlinedButton(
+                            onClick = { onResearchModeChange(rm) },
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                            border = BorderStroke(1.dp, if (active) accent else OrionColors.BorderSubtle),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (active) accent.copy(alpha = 0.16f) else Color.Transparent
+                            ),
+                            contentPadding = PaddingValues(horizontal = 4.dp)
+                        ) {
+                            Text(rm.displayName, fontSize = 11.sp, color = if (active) accent else OrionColors.TextSecondary, maxLines = 1)
+                        }
+                    }
+                }
+            }
 
             ToggleRow("Fog of War Sensors", "Systems stay veiled until scouted", enableFog, onEnableFogChange)
             ToggleRow("Endgame Void Crisis", "Synthetic armada arrives mid-late game", enableCrisis, onEnableCrisisChange)

@@ -20,10 +20,37 @@ object GameData {
         AchievementDef("terraform_world", "World Shaper", "Terraform a harsh planet toward Terran/Gaia."),
         AchievementDef("custom_empire", "Genesis Architect", "Launch a campaign with a Custom Point-Buy Race."),
         AchievementDef("hotseat_launch", "Multi-Commander", "Start a Hotseat Multiplayer galactic campaign."),
+        AchievementDef("hire_leader", "Council of Heroes", "Recruit an Admiral, Governor, or Lead Scientist."),
+        AchievementDef("megastructure_built", "Cosmic Engineer", "Construct a Dyson Sphere, Ring World, or Science Nexus."),
         AchievementDef("victory_achieved", "Galactic Hegemon", "Achieve victory across the charted sector.")
     )
 
+    val PLANETARY_LANDMARKS: List<String> = listOf(
+        "Crystal Rift (+20% RP)",
+        "Geothermal Mantle (+20% PROD)",
+        "Precursor Vault (+15% RP & Culture)",
+        "Orbital Gravity Ring (+20% Alloys)",
+        "Bioluminescent Canopy (+20% Morale)",
+        "Magnetar Vein (+15% Trade)"
+    )
+
+    val LEADERS_CATALOG: List<Leader> = listOf(
+        Leader("ldr_adm_vance", "Admiral Marcus Thorne", LeaderRole.ADMIRAL, 1, 0, "+22% Fleet Attack & +1 Tact. Speed", 0.22, 160),
+        Leader("ldr_adm_kaelen", "Commodore Sera Vex", LeaderRole.ADMIRAL, 1, 0, "+25% Fleet Shields & Precision", 0.25, 175),
+        Leader("ldr_adm_krix", "Warlord Drak'or", LeaderRole.ADMIRAL, 1, 0, "+30% Heavy Hull Attack", 0.30, 210),
+        Leader("ldr_adm_zhao", "Tactician Lin Zhao", LeaderRole.ADMIRAL, 1, 0, "+18% Combat & Point-Defense", 0.18, 150),
+        Leader("ldr_gov_elena", "Governor Elena Rostova", LeaderRole.GOVERNOR, 1, 0, "+25% Colony Production & Alloys", 0.25, 155),
+        Leader("ldr_gov_solis", "Magistrate Solis Valen", LeaderRole.GOVERNOR, 1, 0, "+30% Trade BC & +10% Morale", 0.30, 170),
+        Leader("ldr_gov_talia", "Warden Talia Mykor", LeaderRole.GOVERNOR, 1, 0, "+25% Bio Growth & -35% Pollution", 0.25, 145),
+        Leader("ldr_gov_kron", "Overseer Kron-9", LeaderRole.GOVERNOR, 1, 0, "+30% Industrial Output", 0.30, 190),
+        Leader("ldr_sci_arion", "Dr. Arion Voss", LeaderRole.SCIENTIST, 1, 0, "+25% Global Research Speed", 0.25, 180),
+        Leader("ldr_sci_lyra", "Arch-Savante Lyra", LeaderRole.SCIENTIST, 1, 0, "+30% Weapons & Propulsion RP", 0.30, 200),
+        Leader("ldr_sci_unit7", "Logic Core Seven", LeaderRole.SCIENTIST, 1, 0, "+22% Computers & Force Fields RP", 0.22, 165),
+        Leader("ldr_sci_orion", "Curator Talos", LeaderRole.SCIENTIST, 1, 0, "+20% Research & +15 EP/turn", 0.20, 190)
+    )
+
     val CUSTOM_TRAITS: List<CustomTraitOption> = listOf(
+        CustomTraitOption("trait_creative", "Creative Geniuses", "Unlock ALL techs in MoO2 Exclusive Mode", 4, RaceBonuses(creativeResearch = true, research = 0.05)),
         CustomTraitOption("trait_genius", "Hyper-Cortex", "+25% Research output", 3, RaceBonuses(research = 0.25)),
         CustomTraitOption("trait_industrious", "Forge Worlds", "+25% Production output", 3, RaceBonuses(production = 0.25)),
         CustomTraitOption("trait_fertile", "Rapid Mitosis", "+25% Colony Growth", 2, RaceBonuses(growth = 0.25)),
@@ -78,8 +105,8 @@ object GameData {
             leader = "Supreme Counciler Vos",
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF8B5CF6,
-            description = "Master scientists whose technological research speed outpaces all other galactic civilizations.",
-            bonuses = RaceBonuses(research = 0.35, combat = -0.05),
+            description = "Creative master scientists whose research versatility outpaces all other civilizations.",
+            bonuses = RaceBonuses(research = 0.35, combat = -0.05, creativeResearch = true),
             subspecies = listOf(
                 SubspeciesTrait("psilon_quasar", "Quasar Savants", "+15% Research", "-15% Combat", PlanetType.TERRAN, RaceBonuses(research = 0.15, combat = -0.15)),
                 SubspeciesTrait("psilon_shield", "Aegis Thinkers", "+20% Shield Bonus", "-10% Production", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, production = -0.10))
@@ -320,8 +347,8 @@ object GameData {
             leader = "Curator Alpha-7",
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF0D9488,
-            description = "Preservationist android librarians cataloging precursor relics and galactic culture.",
-            bonuses = RaceBonuses(research = 0.20, culture = 0.25, diplomacy = 15, empVulnerability = 0.20),
+            description = "Creative android librarians cataloging precursor relics and galactic culture.",
+            bonuses = RaceBonuses(research = 0.20, culture = 0.25, diplomacy = 15, empVulnerability = 0.20, creativeResearch = true),
             subspecies = listOf(
                 SubspeciesTrait("arc_relic", "Relic Decoders", "+20% Research & +1 Sensor", "-15% Combat", PlanetType.BARREN, RaceBonuses(research = 0.20, sensorBonus = 1, combat = -0.15)),
                 SubspeciesTrait("arc_envoy", "Diplomatic Couriers", "+25% Trade & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(trade = 0.25, diplomacy = 15, production = -0.10))
@@ -504,35 +531,76 @@ object GameData {
             description = "Quarantine sweeps across outer colonies cost 60 BC in emergency medical containment.",
             effectType = RandomEventEffect.PLAGUE_OUTBREAK,
             effectValue = 60
+        ),
+        RandomEvent(
+            id = "choice_precursor_ai",
+            title = "Dormant Precursor AI Core",
+            description = "Deep-core surveyors unearthed a sentient machine vault humming beneath an outer world.",
+            effectType = RandomEventEffect.CHOICE_DILEMMA,
+            effectValue = 0,
+            choices = listOf(
+                EventChoice("c_ai_link", "Integrate Neural Archives", "+260 Research RP, -10 Colony Morale", rpDelta = 260, moraleDelta = -10),
+                EventChoice("c_ai_scrap", "Dismantle for Neutronium", "+140 Alloys & +150 BC", bcDelta = 150, alloysDelta = 140),
+                EventChoice("c_ai_muse", "Enshrine as Cultural Relic", "+15 Colony Morale & +25 EP", moraleDelta = 15, epDelta = 25)
+            )
+        ),
+        RandomEvent(
+            id = "choice_refugee_convoy",
+            title = "Nomadic Ark Fleet Arrives",
+            description = "A damaged civilian convoy requests sanctuary in imperial space, offering star charts and engineers.",
+            effectType = RandomEventEffect.CHOICE_DILEMMA,
+            effectValue = 0,
+            choices = listOf(
+                EventChoice("c_ref_welcome", "Grant Imperial Sanctuary", "-100 BC, +120 RP & +10 Morale", bcDelta = -100, rpDelta = 120, moraleDelta = 10),
+                EventChoice("c_ref_tax", "Enforce Transit Tariffs", "+280 BC, -8 Colony Morale", bcDelta = 280, moraleDelta = -8),
+                EventChoice("c_ref_recruit", "Draft Into Shadow Intel", "+40 Espionage EP & +50 Alloys", epDelta = 40, alloysDelta = 50)
+            )
+        ),
+        RandomEvent(
+            id = "choice_solar_flare",
+            title = "Hyper-Magnetic Solar Storm",
+            description = "Unprecedented coronal ejections threaten orbital stations unless emergency countermeasures deploy.",
+            effectType = RandomEventEffect.CHOICE_DILEMMA,
+            effectValue = 0,
+            choices = listOf(
+                EventChoice("c_sf_harvest", "Harvest Flare Energy", "+300 BC, -80 Alloys repair cost", bcDelta = 300, alloysDelta = -80),
+                EventChoice("c_sf_shield", "Brace Planetary Grids", "-90 BC, +10 Colony Morale", bcDelta = -90, moraleDelta = 10)
+            )
         )
     )
 
     val TECHNOLOGIES: List<TechItem> = listOf(
         TechItem("comp_1", "Positronic Computer", TechCategory.COMPUTERS, 1, 50, "Advanced processing cores for targeting and guidance.", emptyList(), TechUnlocks(shipComponent = "comp_basic")),
-        TechItem("comp_2", "Subspace Scanner", TechCategory.COMPUTERS, 2, 120, "Long-range sensors revealing enemy fleet movements and Spy Academies.", listOf("comp_1"), TechUnlocks(building = BuildingType.DEEP_SPACE_SCANNER, hull = HullSize.SCIENCE_VESSEL)),
+        TechItem("comp_2", "Subspace Scanner", TechCategory.COMPUTERS, 2, 120, "Long-range sensors revealing Fog of War & Spy Academies.", listOf("comp_1"), TechUnlocks(building = BuildingType.DEEP_SPACE_SCANNER, hull = HullSize.SCIENCE_VESSEL), exclusiveGroup = "comp_t2"),
+        TechItem("comp_2b", "Cybernetic Trade Ledger", TechCategory.COMPUTERS, 2, 120, "Algorithmic galactic trade optimization hubs.", listOf("comp_1"), TechUnlocks(building = BuildingType.TRADE_EXCHANGE), exclusiveGroup = "comp_t2"),
         TechItem("comp_3", "Quantum AI Matrix", TechCategory.COMPUTERS, 3, 300, "Autonomous battlefield AI & cloak emitters.", listOf("comp_2"), TechUnlocks(shipComponent = "comp_quantum", building = BuildingType.SPY_ACADEMY)),
 
         TechItem("const_1", "Automated Factories", TechCategory.CONSTRUCTION, 1, 40, "Robotic assembly lines boosting industrial output.", emptyList(), TechUnlocks(building = BuildingType.FACTORY)),
-        TechItem("const_2", "Orbital Shipyard", TechCategory.CONSTRUCTION, 2, 110, "Space docks & Alloy Foundries accelerating warship production.", listOf("const_1"), TechUnlocks(building = BuildingType.ORBITAL_SHIPYARD)),
+        TechItem("const_2", "Orbital Shipyard", TechCategory.CONSTRUCTION, 2, 110, "Space docks accelerating warship production.", listOf("const_1"), TechUnlocks(building = BuildingType.ORBITAL_SHIPYARD), exclusiveGroup = "const_t2"),
+        TechItem("const_2b", "Heavy Alloy Smelting", TechCategory.CONSTRUCTION, 2, 110, "High-density ore smelters fueling Dreadnoughts.", listOf("const_1"), TechUnlocks(building = BuildingType.ALLOY_FOUNDRY), exclusiveGroup = "const_t2"),
         TechItem("const_3", "Neutronium Armor", TechCategory.CONSTRUCTION, 3, 250, "Ultra-dense molecular armor & Imperial Dreadnought hulls.", listOf("const_2"), TechUnlocks(shipComponent = "armor_neutronium", hull = HullSize.DREADNOUGHT)),
 
         TechItem("field_1", "Deflector Shields", TechCategory.FORCE_FIELDS, 1, 60, "Electromagnetic energy barrier deflecting incoming energy bolts.", emptyList(), TechUnlocks(shipComponent = "shield_deflector", building = BuildingType.PLANETARY_SHIELD)),
-        TechItem("field_2", "Class III Shield", TechCategory.FORCE_FIELDS, 2, 150, "Heavy multi-layered shielding & Phase Cloaking.", listOf("field_1"), TechUnlocks(shipComponent = "shield_class3")),
+        TechItem("field_2", "Class III Shield", TechCategory.FORCE_FIELDS, 2, 150, "Heavy multi-layered shielding.", listOf("field_1"), TechUnlocks(shipComponent = "shield_class3"), exclusiveGroup = "field_t2"),
+        TechItem("field_2b", "Point-Defense Flak Matrix", TechCategory.FORCE_FIELDS, 2, 150, "Intercepts enemy volleys & phase torpedoes.", listOf("field_1"), TechUnlocks(shipComponent = "spec_pd"), exclusiveGroup = "field_t2"),
         TechItem("field_3", "Planetary Dissolver Shield", TechCategory.FORCE_FIELDS, 3, 350, "Impenetrable planetary defense shield & EMP emitters.", listOf("field_2"), TechUnlocks(shipComponent = "spec_emp")),
 
         TechItem("planet_1", "Controlled Atmosphere", TechCategory.PLANETOLOGY, 1, 50, "Atmospheric domes allowing colonization & Hydroponics.", emptyList(), TechUnlocks(building = BuildingType.HYDROPONICS_FARM)),
         TechItem("planet_2", "Ecology Restoration", TechCategory.PLANETOLOGY, 2, 120, "Unlocks Ecology Purifiers to eliminate industrial pollution.", listOf("planet_1"), TechUnlocks(building = BuildingType.ECOLOGY_PURIFIER)),
         TechItem("planet_3", "Gaia Terraforming", TechCategory.PLANETOLOGY, 3, 280, "Reshape barren or volcanic worlds into lush Terran & Gaia gardens.", listOf("planet_2"), TechUnlocks(building = BuildingType.CULTURAL_CENTER)),
+        TechItem("planet_4", "Bio-Synthetic Ascension", TechCategory.PLANETOLOGY, 4, 460, "Pinnacle genetics & synthetic longevity adding +25% empire morale.", listOf("planet_3")),
 
         TechItem("prop_1", "Nuclear Engines", TechCategory.PROPULSION, 1, 40, "Reliable sublight and warp drives for star system transit.", emptyList(), TechUnlocks(shipComponent = "engine_nuclear")),
         TechItem("prop_2", "Subspace Interdriver", TechCategory.PROPULSION, 2, 110, "Faster warp corridors cutting inter-system travel times.", listOf("prop_1"), TechUnlocks(shipComponent = "engine_subspace")),
         TechItem("prop_3", "Hyper-Drive Core", TechCategory.PROPULSION, 3, 270, "Instantaneous fold-space propulsion across the galaxy.", listOf("prop_2"), TechUnlocks(shipComponent = "engine_hyper")),
 
         TechItem("weap_1", "Laser Beam", TechCategory.WEAPONS, 1, 45, "Focused beam energy weapon standard for corvette defense.", emptyList(), TechUnlocks(shipComponent = "weapon_laser")),
-        TechItem("weap_2", "Plasma Torpedoes", TechCategory.WEAPONS, 2, 130, "Self-guided energetic plasma warheads punching through armor.", listOf("weap_1"), TechUnlocks(shipComponent = "weapon_plasma")),
+        TechItem("weap_2", "Plasma Torpedoes", TechCategory.WEAPONS, 2, 130, "Self-guided energetic plasma warheads punching through armor.", listOf("weap_1"), TechUnlocks(shipComponent = "weapon_plasma"), exclusiveGroup = "weap_t2"),
+        TechItem("weap_2b", "Subspace Tractor Beam", TechCategory.WEAPONS, 2, 130, "Captures fleeing hulls & boosts boarding strikes.", listOf("weap_1"), TechUnlocks(shipComponent = "spec_tractor"), exclusiveGroup = "weap_t2"),
         TechItem("weap_3", "Death Ray Disruptor", TechCategory.WEAPONS, 3, 320, "Devastating focal disintegration beam & Orbital Bombs.", listOf("weap_2"), TechUnlocks(shipComponent = "weapon_deathray")),
 
-        TechItem("mega_1", "Megastructure Engineering", TechCategory.MEGASTRUCTURES, 3, 500, "Enables Dyson Spheres, Ring Worlds, and Science Nexuses.", listOf("const_3", "field_3"), TechUnlocks(megastructure = MegastructureType.DYSON_SPHERE))
+        TechItem("mega_1", "Megastructure Engineering", TechCategory.MEGASTRUCTURES, 3, 500, "Enables Dyson Spheres, Ring Worlds, and Science Nexuses.", listOf("const_3", "field_3"), TechUnlocks(megastructure = MegastructureType.DYSON_SPHERE)),
+        TechItem("mega_2", "Galactic Ascension Synthesis", TechCategory.MEGASTRUCTURES, 4, 750, "Unlocks Supreme Hegemon Science Victory upon Nexus completion.", listOf("mega_1", "planet_4"), TechUnlocks(megastructure = MegastructureType.SCIENCE_NEXUS))
     )
 
     val BUILDINGS: Map<BuildingType, Building> = mapOf(
@@ -582,6 +650,7 @@ object GameData {
         // Tactical Special Modules
         ShipComponent("spec_cloak", "Phase Cloaking Field", ComponentType.SPECIAL, 2, 55, 25, special = SpecialModule.CLOAKING, requiredTechId = "field_2"),
         ShipComponent("spec_repair", "Nanite Repair Bots", ComponentType.SPECIAL, 2, 45, 20, special = SpecialModule.REPAIR_BOTS),
+        ShipComponent("spec_pd", "Point-Defense Flak", ComponentType.SPECIAL, 2, 40, 22, special = SpecialModule.POINT_DEFENSE),
         ShipComponent("spec_emp", "EMP Shockwave Emitter", ComponentType.SPECIAL, 3, 70, 30, range = 3, special = SpecialModule.EMP_PULSE, requiredTechId = "field_3"),
         ShipComponent("spec_tractor", "Subspace Tractor Beam", ComponentType.SPECIAL, 2, 40, 15, range = 3, special = SpecialModule.TRACTOR_BEAM),
         ShipComponent("spec_bombs", "Antimatter Bomb Bay", ComponentType.SPECIAL, 3, 65, 45, range = 2, special = SpecialModule.PLANETARY_BOMBS, requiredTechId = "weap_3")
@@ -602,7 +671,8 @@ object GameData {
                 shieldBonus = picked.sumOf { it.bonuses.shieldBonus },
                 empVulnerability = picked.sumOf { it.bonuses.empVulnerability },
                 espionageBonus = picked.sumOf { it.bonuses.espionageBonus },
-                sensorBonus = picked.sumOf { it.bonuses.sensorBonus }
+                sensorBonus = picked.sumOf { it.bonuses.sensorBonus },
+                creativeResearch = picked.any { it.bonuses.creativeResearch }
             )
             return RaceTrait(
                 id = RaceId.CUSTOM,
@@ -633,7 +703,8 @@ object GameData {
             shieldBonus = base.shieldBonus + sb.shieldBonus,
             empVulnerability = base.empVulnerability + sb.empVulnerability,
             espionageBonus = base.espionageBonus + sb.espionageBonus,
-            sensorBonus = base.sensorBonus + sb.sensorBonus
+            sensorBonus = base.sensorBonus + sb.sensorBonus,
+            creativeResearch = base.creativeResearch || sb.creativeResearch
         )
     }
 }

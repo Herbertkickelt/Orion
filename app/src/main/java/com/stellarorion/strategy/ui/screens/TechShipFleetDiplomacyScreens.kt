@@ -13,8 +13,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.filled.MergeType
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Science
@@ -74,11 +77,26 @@ fun TechTreeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("ACTIVE RESEARCH PROJECT", style = MaterialTheme.typography.labelMedium, color = accent)
+                    Text(
+                        text = buildString {
+                            append("ACTIVE RESEARCH PROJECT")
+                            if (player.bonuses.creativeResearch) append(" [CREATIVE]")
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accent
+                    )
                     Text(
                         text = "${player.researchedTechs.size} / ${GameData.TECHNOLOGIES.size} COMPLETED",
                         style = MonoNumericStyle.copy(fontSize = 11.sp),
                         color = OrionColors.EmeraldSuccess
+                    )
+                }
+                if (gameState.settings.researchMode == ResearchMode.MOO2_EXCLUSIVE && !player.bonuses.creativeResearch) {
+                    Text(
+                        text = "MoO2 Exclusive Rules: Completing one branch in a Tier pair locks its rival tech.",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontSize = 11.sp,
+                        color = OrionColors.AmberGold
                     )
                 }
                 if (activeTech != null) {
@@ -138,6 +156,7 @@ fun TechTreeScreen(
         ) {
             items(techs, key = { it.id }) { tech ->
                 val researched = player.researchedTechs.contains(tech.id)
+                val lockedOut = player.lockedTechIds.contains(tech.id)
                 val active = player.currentTechId == tech.id
                 val unlocked = tech.prereqs.all { player.researchedTechs.contains(it) }
                 val progress = player.techProgress[tech.id] ?: 0
@@ -148,6 +167,7 @@ fun TechTreeScreen(
                         1.dp,
                         when {
                             researched -> OrionColors.EmeraldSuccess.copy(alpha = 0.55f)
+                            lockedOut -> OrionColors.CrimsonDanger.copy(alpha = 0.45f)
                             active -> accent
                             else -> OrionColors.BorderSubtle
                         }
@@ -160,14 +180,19 @@ fun TechTreeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("[T${tech.tier}] ${tech.name}", fontWeight = FontWeight.Bold, color = OrionColors.TextPrimary)
-                            Text(tech.category.displayName, style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
+                            Text("[T${tech.tier}] ${tech.name}", fontWeight = FontWeight.Bold, color = if (lockedOut) OrionColors.TextSecondary else OrionColors.TextPrimary)
+                            Text(
+                                text = tech.category.displayName + (tech.exclusiveGroup?.let { " • Pair: $it" } ?: ""),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = OrionColors.AmberGold
+                            )
                             Text(tech.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                             Text("Cost: ${tech.cost} RP  •  Progress: $progress RP", style = MonoNumericStyle.copy(fontSize = 11.sp), color = accent)
                         }
 
                         when {
                             researched -> Icon(Icons.Default.CheckCircle, contentDescription = "Researched", tint = OrionColors.EmeraldSuccess)
+                            lockedOut -> Text("LOCKED (MoO2)", style = MaterialTheme.typography.labelMedium, color = OrionColors.CrimsonDanger)
                             active -> Text("RESEARCHING", style = MaterialTheme.typography.labelMedium, color = accent)
                             !unlocked -> Text("LOCKED", style = MaterialTheme.typography.labelMedium, color = OrionColors.TextSecondary)
                             else -> Button(onClick = { onSelectResearch(tech.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -357,11 +382,20 @@ fun ShipDesignerScreen(
 fun FleetScreen(
     gameState: GameState,
     onJumpToSystemOnStarmap: (String) -> Unit,
-    onSetFleetFormation: (String, BattleFormation) -> Unit
+    onSetFleetFormation: (String, BattleFormation) -> Unit,
+    onToggleAutoExplore: (String) -> Unit,
+    onMergeSystemFleets: (String) -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
     val playerFleets = remember(gameState.fleets, gameState.playerEmpireId) {
         gameState.fleets.filter { it.empireId == gameState.playerEmpireId }
+    }
+    val mergeableSystems = remember(playerFleets) {
+        playerFleets.filter { it.targetSystemId == null }
+            .groupBy { it.originSystemId }
+            .filter { it.value.size > 1 }
+            .keys.toList()
     }
 
     LazyColumn(
@@ -372,30 +406,69 @@ fun FleetScreen(
         item {
             Text("ACTIVE IMPERIAL ARMADAS (${playerFleets.size})", style = MaterialTheme.typography.labelMedium, color = accent)
         }
+        if (mergeableSystems.isNotEmpty()) {
+            item {
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    mergeableSystems.forEach { sysId ->
+                        val sysName = gameState.systems.firstOrNull { it.id == sysId }?.name ?: sysId
+                        Button(
+                            onClick = { onMergeSystemFleets(sysId) },
+                            modifier = Modifier.heightIn(min = 44.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = OrionColors.AmberGold, contentColor = Color(0xFF1A1000))
+                        ) {
+                            Icon(Icons.Default.MergeType, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Merge Fleets @ $sysName", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
         items(playerFleets, key = { it.id }) { fleet ->
             val originName = gameState.systems.firstOrNull { it.id == fleet.originSystemId }?.name ?: fleet.originSystemId
             val targetName = gameState.systems.firstOrNull { it.id == fleet.targetSystemId }?.name
+            val admiral = player?.leaders?.firstOrNull { it.id == fleet.admiralId }
             Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(10.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Task Force ${fleet.id.takeLast(4).uppercase()}", fontWeight = FontWeight.Bold, color = accent)
+                            if (admiral != null) {
+                                Text("${admiral.name} (Lv.${admiral.level})", style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
+                            }
                             Text(
                                 text = if (targetName != null) "En route: $originName -> $targetName (${fleet.progress}%)" else "Orbiting $originName Sector",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = OrionColors.TextSecondary
                             )
                         }
-                        OutlinedButton(onClick = { onJumpToSystemOnStarmap(fleet.targetSystemId ?: fleet.originSystemId) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Icon(Icons.Default.RocketLaunch, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Locate")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(
+                                onClick = { onToggleAutoExplore(fleet.id) },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                border = BorderStroke(1.dp, if (fleet.autoExplore) OrionColors.EmeraldSuccess else OrionColors.BorderSubtle),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) {
+                                Icon(Icons.Default.Explore, contentDescription = null, modifier = Modifier.size(16.dp), tint = if (fleet.autoExplore) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
+                                Spacer(Modifier.width(4.dp))
+                                Text(if (fleet.autoExplore) "Auto" else "Scout", fontSize = 11.sp, color = if (fleet.autoExplore) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
+                            }
+                            OutlinedButton(onClick = { onJumpToSystemOnStarmap(fleet.targetSystemId ?: fleet.originSystemId) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
+                                Icon(Icons.Default.RocketLaunch, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Map", fontSize = 11.sp)
+                            }
                         }
                     }
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         fleet.ships.forEach { s ->
                             Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(6.dp)) {
-                                Text("${s.count}x ${s.designId.uppercase()}", style = MonoNumericStyle.copy(fontSize = 11.sp), modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = OrionColors.AmberGold)
+                                Text(
+                                    text = "${s.count}x ${s.designId.uppercase()}${if (s.vetLevel > 0) " ★${s.vetLevel}" else ""}",
+                                    style = MonoNumericStyle.copy(fontSize = 11.sp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    color = OrionColors.AmberGold
+                                )
                             }
                         }
                     }
@@ -421,7 +494,10 @@ fun DiplomacyScreen(
     onExecuteEspionage: (String, EspionageMission) -> Unit,
     onVoteSenate: (Boolean) -> Unit,
     onTradeMarket: (String, Boolean) -> Unit,
-    onSetTaxRate: (Int) -> Unit
+    onSetTaxRate: (Int) -> Unit,
+    onSetGovernment: (GovernmentType) -> Unit,
+    onTogglePolicy: (PolicyEdict) -> Unit,
+    onHireLeader: (String) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId } ?: return
@@ -507,6 +583,88 @@ fun DiplomacyScreen(
                             }
                             OutlinedButton(onClick = { onTradeMarket(key, false) }, modifier = Modifier.heightIn(min = 42.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
                                 Text("Sell $key", fontSize = 11.sp, color = OrionColors.AmberGold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Imperial Government & Policy Edicts
+        item {
+            Surface(
+                color = OrionColors.PanelSlate,
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("IMPERIAL GOVERNMENT & EDICTS (SCORE: ${player.empireScore})", style = MaterialTheme.typography.labelMedium, color = accent)
+                    Text("${player.government.displayName}: ${player.government.desc}", fontSize = 12.sp, color = OrionColors.EmeraldSuccess)
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GovernmentType.entries.forEach { gov ->
+                            FilterTabButton(gov.name.replace("_", " "), player.government == gov) { onSetGovernment(gov) }
+                        }
+                    }
+                    Text("ACTIVE POLICY EDICTS (${player.activePolicies.size}/3)", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.AmberGold)
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PolicyEdict.entries.forEach { edict ->
+                            val active = player.activePolicies.contains(edict)
+                            OutlinedButton(
+                                onClick = { onTogglePolicy(edict) },
+                                modifier = Modifier.heightIn(min = 42.dp),
+                                border = BorderStroke(1.dp, if (active) OrionColors.EmeraldSuccess else OrionColors.BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (active) OrionColors.EmeraldSuccess.copy(alpha = 0.16f) else Color.Transparent
+                                ),
+                                contentPadding = PaddingValues(horizontal = 10.dp)
+                            ) {
+                                Text("${edict.title} (-${edict.upkeepBc} BC)", fontSize = 11.sp, color = if (active) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Council & Hireable Leaders
+        item {
+            Surface(
+                color = OrionColors.PanelSlate,
+                border = BorderStroke(1.dp, OrionColors.AmberGold.copy(alpha = 0.55f)),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("IMPERIAL COUNCIL & HEROES (${player.leaders.size} ACTIVE)", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
+                    player.leaders.forEach { ldr ->
+                        Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(8.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("${ldr.name} (${ldr.role.displayName} Lv.${ldr.level})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = OrionColors.EmeraldSuccess)
+                                    Text("${ldr.bonusDesc} • XP ${ldr.xp}", fontSize = 11.sp, color = OrionColors.TextSecondary)
+                                }
+                            }
+                        }
+                    }
+                    if (player.availableLeaders.isNotEmpty()) {
+                        Text("AVAILABLE RECRUITS", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = accent)
+                        player.availableLeaders.take(3).forEach { cand ->
+                            Surface(color = OrionColors.SpaceBlack, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text("${cand.name} (${cand.role.displayName})", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                        Text(cand.bonusDesc, fontSize = 11.sp, color = OrionColors.TextSecondary)
+                                    }
+                                    Button(
+                                        onClick = { onHireLeader(cand.id) },
+                                        enabled = player.bc >= cand.hireCostBc,
+                                        modifier = Modifier.heightIn(min = 44.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp)
+                                    ) {
+                                        Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("${cand.hireCostBc} BC", fontSize = 11.sp)
+                                    }
+                                }
                             }
                         }
                     }

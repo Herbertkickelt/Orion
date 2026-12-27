@@ -14,8 +14,8 @@ android {
         applicationId = "com.stellarorion.strategy"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "2.2.0-native"
+        versionCode = 5
+        versionName = "2.4.0-crossplatform"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -33,7 +33,7 @@ android {
 
     packaging {
         jniLibs {
-            useLegacyPackaging = true
+            useLegacyPackaging = false
         }
         resources {
             excludes += listOf(
@@ -60,6 +60,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")

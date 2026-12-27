@@ -11,14 +11,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,6 +50,7 @@ import com.stellarorion.strategy.data.local.AchievementEntity
 import com.stellarorion.strategy.data.local.EventLogEntity
 import com.stellarorion.strategy.data.local.SaveSlotEntity
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.network.MultiplayerUiState
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -54,8 +58,145 @@ import com.stellarorion.strategy.ui.theme.portraitResForRace
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
+
+@Composable
+fun MultiplayerDialog(
+    mpState: MultiplayerUiState,
+    defaultPlayerName: String,
+    defaultRace: RaceId,
+    onHostMatch: (String, RaceId, Int) -> Unit,
+    onJoinMatch: (String, Int, String, RaceId) -> Unit,
+    onSendChat: (String) -> Unit,
+    onDisconnect: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val accent = LocalHudAccent.current
+    var nameInput by remember { mutableStateOf(defaultPlayerName.ifBlank { "Commander" }) }
+    var ipInput by remember { mutableStateOf("192.168.1.100") }
+    var portInput by remember { mutableStateOf("49490") }
+    var chatInput by remember { mutableStateOf("") }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.86f),
+            color = OrionColors.PanelSlate,
+            border = BorderStroke(1.5.dp, accent),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            LazyColumn(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Default.Hub, contentDescription = null, tint = accent)
+                            Text("LAN / DIRECT-IP MULTIPLAYER", style = MaterialTheme.typography.titleMedium, color = accent)
+                        }
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Close")
+                        }
+                    }
+                    Text(
+                        "Cross-platform TCP Relay (Android • Linux • Windows)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OrionColors.TextSecondary
+                    )
+                }
+
+                item {
+                    Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, OrionColors.BorderSubtle)) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Status: ${mpState.statusNote}", color = if (mpState.isConnected) OrionColors.EmeraldSuccess else OrionColors.AmberGold, fontWeight = FontWeight.Bold)
+                            if (!mpState.isConnected) {
+                                OutlinedTextField(value = nameInput, onValueChange = { nameInput = it }, label = { Text("Commander Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(value = ipInput, onValueChange = { ipInput = it }, label = { Text("Host IP") }, singleLine = true, modifier = Modifier.weight(1.5f))
+                                    OutlinedTextField(value = portInput, onValueChange = { portInput = it }, label = { Text("Port") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = { onHostMatch(nameInput, defaultRace, portInput.toIntOrNull() ?: 49490) },
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF021017))
+                                    ) {
+                                        Text("Host Room", fontWeight = FontWeight.Bold)
+                                    }
+                                    OutlinedButton(
+                                        onClick = { onJoinMatch(ipInput, portInput.toIntOrNull() ?: 49490, nameInput, defaultRace) },
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                        border = BorderStroke(1.dp, OrionColors.EmeraldSuccess)
+                                    ) {
+                                        Text("Join IP", color = OrionColors.EmeraldSuccess, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            } else {
+                                Text("Share Host Endpoint: ${mpState.hostIp}:${mpState.port}", style = MonoNumericStyle, color = accent)
+                                OutlinedButton(
+                                    onClick = onDisconnect,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                    border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
+                                ) {
+                                    Text("Disconnect Session", color = OrionColors.CrimsonDanger)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (mpState.lobbyPlayers.isNotEmpty()) {
+                    item {
+                        Text("CONNECTED COMMANDERS (${mpState.lobbyPlayers.size})", style = MaterialTheme.typography.labelMedium, color = accent)
+                    }
+                    items(mpState.lobbyPlayers, key = { it.playerId }) { p ->
+                        Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(8.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("${p.name} (${p.raceId.name})", fontWeight = FontWeight.SemiBold)
+                                Text(p.platform, style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.EmeraldSuccess)
+                            }
+                        }
+                    }
+                }
+
+                if (mpState.isConnected) {
+                    item {
+                        Text("SUBSPACE CHAT", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
+                        Surface(modifier = Modifier.fillMaxWidth().height(120.dp), color = OrionColors.SpaceBlack, shape = RoundedCornerShape(8.dp)) {
+                            LazyColumn(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                items(mpState.chatMessages) { line ->
+                                    Text(line, style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.TextSecondary)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = chatInput,
+                                onValueChange = { chatInput = it },
+                                label = { Text("Message...") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = {
+                                    if (chatInput.isNotBlank()) {
+                                        onSendChat(chatInput)
+                                        chatInput = ""
+                                    }
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Send, contentDescription = "Send", tint = accent)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun TacticalCombatDialog(
@@ -64,6 +205,7 @@ fun TacticalCombatDialog(
     selectedUnitId: String?,
     onSelectUnit: (String) -> Unit,
     onMoveUnit: (Int, Int) -> Unit,
+    onOverdriveUnit: () -> Unit,
     onAttackTarget: (String) -> Unit,
     onEndTacticalTurn: () -> Unit,
     onConcludeCombat: () -> Unit
@@ -76,15 +218,19 @@ fun TacticalCombatDialog(
 
     Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.95f).fillMaxHeight(0.9f),
+            modifier = Modifier.fillMaxWidth(0.95f).fillMaxHeight(0.92f),
             color = OrionColors.PanelSlate,
             border = BorderStroke(1.5.dp, OrionColors.AmberGold),
             shape = RoundedCornerShape(14.dp)
         ) {
-            Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("ORBITAL TACTICAL COMBAT", style = MaterialTheme.typography.titleMedium, color = OrionColors.AmberGold)
+                        Text(
+                            text = if (combat.isNebula) "ORBITAL COMBAT (NEBULA INTERFERENCE)" else "ORBITAL TACTICAL COMBAT",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OrionColors.AmberGold
+                        )
                         Text("Turn ${combat.turn} • Tap cell to MOVE or enemy ship to FIRE", style = MaterialTheme.typography.labelMedium)
                     }
                     if (combat.isFinished) {
@@ -96,101 +242,123 @@ fun TacticalCombatDialog(
                     }
                 }
 
-                // Interactive 10x7 Tactical Orbital Grid
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(165.dp).onSizeChanged { gridSize = it },
+                    modifier = Modifier.fillMaxWidth().height(175.dp).onSizeChanged { gridSize = it },
                     color = OrionColors.SpaceBlack,
                     border = BorderStroke(1.dp, OrionColors.BorderSubtle),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .pointerInput(combat, selectedUnitId, gridSize) {
-                                detectTapGestures { offset ->
-                                    if (combat.isFinished) return@detectTapGestures
-                                    val cols = 10
-                                    val rows = 7
-                                    val cellW = gridSize.width.toFloat().coerceAtLeast(1f) / cols
-                                    val cellH = gridSize.height.toFloat().coerceAtLeast(1f) / rows
-                                    val gx = (offset.x / cellW).toInt().coerceIn(0, cols - 1)
-                                    val gy = (offset.y / cellH).toInt().coerceIn(0, rows - 1)
-                                    val tappedUnit = combat.units.firstOrNull { it.x == gx && it.y == gy }
-                                    if (tappedUnit != null) {
-                                        if (tappedUnit.empireId == playerEmpireId) onSelectUnit(tappedUnit.id)
-                                        else onAttackTarget(tappedUnit.id)
-                                    } else {
-                                        onMoveUnit(gx, gy)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (combat.isNebula) {
+                            NebulaShaderBackdrop(accentColor = OrionColors.IndigoAccent)
+                        }
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .pointerInput(combat, selectedUnitId, gridSize) {
+                                    detectTapGestures { offset ->
+                                        if (combat.isFinished) return@detectTapGestures
+                                        val cols = 10
+                                        val rows = 7
+                                        val cellW = gridSize.width.toFloat().coerceAtLeast(1f) / cols
+                                        val cellH = gridSize.height.toFloat().coerceAtLeast(1f) / rows
+                                        val gx = (offset.x / cellW).toInt().coerceIn(0, cols - 1)
+                                        val gy = (offset.y / cellH).toInt().coerceIn(0, rows - 1)
+                                        val tappedUnit = combat.units.firstOrNull { it.x == gx && it.y == gy }
+                                        if (tappedUnit != null) {
+                                            if (tappedUnit.empireId == playerEmpireId) onSelectUnit(tappedUnit.id)
+                                            else onAttackTarget(tappedUnit.id)
+                                        } else {
+                                            onMoveUnit(gx, gy)
+                                        }
                                     }
                                 }
-                            }
-                    ) {
-                        val cols = 10
-                        val rows = 7
-                        val cellW = size.width / cols
-                        val cellH = size.height / rows
-
-                        for (c in 1 until cols) {
-                            drawLine(OrionColors.BorderSubtle.copy(alpha = 0.4f), Offset(c * cellW, 0f), Offset(c * cellW, size.height), 1f)
-                        }
-                        for (r in 1 until rows) {
-                            drawLine(OrionColors.BorderSubtle.copy(alpha = 0.4f), Offset(0f, r * cellH), Offset(size.width, r * cellH), 1f)
-                        }
-
-                        // Highlight valid movement cells
-                        if (activeAttacker != null && !activeAttacker.hasMoved && !activeAttacker.empStunned) {
-                            for (gx in 0 until cols) {
-                                for (gy in 0 until rows) {
-                                    val dist = max(abs(gx - activeAttacker.x), abs(gy - activeAttacker.y))
-                                    if (dist in 1..activeAttacker.speed && combat.units.none { it.x == gx && it.y == gy }) {
-                                        drawRect(
-                                            color = accent.copy(alpha = 0.14f),
-                                            topLeft = Offset(gx * cellW + 2f, gy * cellH + 2f),
-                                            size = androidx.compose.ui.geometry.Size(cellW - 4f, cellH - 4f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Laser Beam trace
-                        if (combat.lastBeamFromX != null && combat.lastBeamFromY != null &&
-                            combat.lastBeamToX != null && combat.lastBeamToY != null
                         ) {
-                            val from = Offset((combat.lastBeamFromX + 0.5f) * cellW, (combat.lastBeamFromY + 0.5f) * cellH)
-                            val to = Offset((combat.lastBeamToX + 0.5f) * cellW, (combat.lastBeamToY + 0.5f) * cellH)
-                            drawLine(OrionColors.AmberGold, from, to, strokeWidth = 5f)
-                            drawLine(Color.White, from, to, strokeWidth = 2f)
-                        }
+                            val cols = 10
+                            val rows = 7
+                            val cellW = size.width / cols
+                            val cellH = size.height / rows
 
-                        combat.units.forEach { u ->
-                            val cx = (u.x + 0.5f) * cellW
-                            val cy = (u.y + 0.5f) * cellH
-                            val isFriendly = u.empireId == playerEmpireId
-                            val isSelected = u.id == selectedUnitId
-                            val color = if (isFriendly) accent else OrionColors.CrimsonDanger
-
-                            if (isSelected) {
-                                drawCircle(color = accent.copy(alpha = 0.28f), radius = 21f, center = Offset(cx, cy))
+                            for (c in 1 until cols) {
+                                drawLine(OrionColors.BorderSubtle.copy(alpha = 0.35f), Offset(c * cellW, 0f), Offset(c * cellW, size.height), 1f)
                             }
-                            if (u.shield > 0) {
-                                drawCircle(color = Color(0xFF38BDF8).copy(alpha = 0.65f), radius = 15f, center = Offset(cx, cy), style = Stroke(width = 2f))
+                            for (r in 1 until rows) {
+                                drawLine(OrionColors.BorderSubtle.copy(alpha = 0.35f), Offset(0f, r * cellH), Offset(size.width, r * cellH), 1f)
                             }
 
-                            // Directional ship hull triangle
-                            val dir = if (isFriendly) 1f else -1f
-                            val shipPath = Path().apply {
-                                moveTo(cx + 11f * dir, cy)
-                                lineTo(cx - 8f * dir, cy - 8f)
-                                lineTo(cx - 8f * dir, cy + 8f)
-                                close()
+                            if (activeAttacker != null && !activeAttacker.hasMoved && !activeAttacker.empStunned) {
+                                for (gx in 0 until cols) {
+                                    for (gy in 0 until rows) {
+                                        val dist = max(abs(gx - activeAttacker.x), abs(gy - activeAttacker.y))
+                                        if (dist in 1..activeAttacker.speed && combat.units.none { it.x == gx && it.y == gy }) {
+                                            drawRect(
+                                                color = accent.copy(alpha = 0.14f),
+                                                topLeft = Offset(gx * cellW + 2f, gy * cellH + 2f),
+                                                size = androidx.compose.ui.geometry.Size(cellW - 4f, cellH - 4f)
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                            drawPath(path = shipPath, color = if (u.empStunned) OrionColors.IndigoAccent else color)
+
+                            if (combat.lastBeamFromX != null && combat.lastBeamFromY != null &&
+                                combat.lastBeamToX != null && combat.lastBeamToY != null
+                            ) {
+                                val from = Offset((combat.lastBeamFromX + 0.5f) * cellW, (combat.lastBeamFromY + 0.5f) * cellH)
+                                val to = Offset((combat.lastBeamToX + 0.5f) * cellW, (combat.lastBeamToY + 0.5f) * cellH)
+                                val beamColor = if (combat.lastActionType == "EMP") OrionColors.IndigoAccent else OrionColors.AmberGold
+                                drawLine(beamColor.copy(alpha = 0.55f), from, to, strokeWidth = 10f)
+                                drawLine(beamColor, from, to, strokeWidth = 4.5f)
+                                drawLine(Color.White, from, to, strokeWidth = 1.6f)
+                                drawCircle(beamColor.copy(alpha = 0.45f), radius = 20f, center = to)
+                            }
+
+                            combat.units.forEach { u ->
+                                val cx = (u.x + 0.5f) * cellW
+                                val cy = (u.y + 0.5f) * cellH
+                                val isFriendly = u.empireId == playerEmpireId
+                                val isSelected = u.id == selectedUnitId
+                                val color = if (isFriendly) accent else OrionColors.CrimsonDanger
+
+                                if (isSelected) {
+                                    drawCircle(color = accent.copy(alpha = 0.28f), radius = 22f, center = Offset(cx, cy))
+                                }
+                                if (u.shield > 0) {
+                                    drawCircle(color = Color(0xFF38BDF8).copy(alpha = 0.65f), radius = 16f, center = Offset(cx, cy), style = Stroke(width = 2f))
+                                }
+
+                                val dir = if (isFriendly) 1f else -1f
+                                val hullPath = Path().apply {
+                                    if (u.isStarbase) {
+                                        for (k in 0 until 8) {
+                                            val a = (k * 45.0) * PI / 180.0
+                                            val px = cx + (12f * cos(a)).toFloat()
+                                            val py = cy + (12f * sin(a)).toFloat()
+                                            if (k == 0) moveTo(px, py) else lineTo(px, py)
+                                        }
+                                    } else when (u.hull) {
+                                        HullSize.DREADNOUGHT, HullSize.BATTLESHIP -> {
+                                            moveTo(cx + 14f * dir, cy)
+                                            lineTo(cx + 2f * dir, cy - 10f)
+                                            lineTo(cx - 12f * dir, cy - 11f)
+                                            lineTo(cx - 8f * dir, cy)
+                                            lineTo(cx - 12f * dir, cy + 11f)
+                                            lineTo(cx + 2f * dir, cy + 10f)
+                                        }
+                                        else -> {
+                                            moveTo(cx + 11f * dir, cy)
+                                            lineTo(cx - 8f * dir, cy - 8f)
+                                            lineTo(cx - 8f * dir, cy + 8f)
+                                        }
+                                    }
+                                    close()
+                                }
+                                drawPath(path = hullPath, color = if (u.empStunned) OrionColors.IndigoAccent else color)
+                            }
                         }
                     }
                 }
 
-                // Fleets
                 Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         item { Text("ALLIED FLEET", style = MaterialTheme.typography.labelMedium, color = accent) }
@@ -203,13 +371,10 @@ fun TacticalCombatDialog(
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(u.name, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${u.name}${if (u.vetLevel > 0) " ★${u.vetLevel}" else ""}", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("HP ${u.hp}/${u.maxHp} • SHD ${u.shield} • RNG ${u.range}", style = MonoNumericStyle.copy(fontSize = 10.sp), color = OrionColors.EmeraldSuccess)
                                     Text(
-                                        text = buildString {
-                                            append(if (u.hasMoved) "MOVED " else "SPD ${u.speed} ")
-                                            append(if (u.hasActed) "• FIRED" else "• READY")
-                                        },
+                                        text = "${if (u.hasMoved) "MOVED" else "SPD ${u.speed}"} • ${if (u.hasActed) "FIRED" else "READY"}",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontSize = 10.sp,
                                         color = OrionColors.TextSecondary
@@ -241,8 +406,7 @@ fun TacticalCombatDialog(
                     }
                 }
 
-                // Log
-                Surface(modifier = Modifier.fillMaxWidth().height(84.dp), color = OrionColors.SpaceBlack, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
+                Surface(modifier = Modifier.fillMaxWidth().height(78.dp), color = OrionColors.SpaceBlack, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
                     LazyColumn(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         items(combat.log.takeLast(8)) { entry ->
                             Text(entry, style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.TextSecondary)
@@ -250,17 +414,26 @@ fun TacticalCombatDialog(
                     }
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (!combat.isFinished) {
+                        OutlinedButton(
+                            onClick = onOverdriveUnit,
+                            enabled = activeAttacker != null && !activeAttacker.overdriveUsed,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            border = BorderStroke(1.dp, accent)
+                        ) {
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
+                            Text("Overdrive", fontSize = 11.sp, color = accent)
+                        }
                         Button(
                             onClick = onEndTacticalTurn,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = OrionColors.AmberGold, contentColor = Color(0xFF1A1000))
                         ) {
-                            Text("End Tactical Turn", fontWeight = FontWeight.Bold)
+                            Text("End Turn", fontWeight = FontWeight.Bold)
                         }
                         OutlinedButton(onClick = onConcludeCombat, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text("Disengage")
+                            Text("Retreat", fontSize = 11.sp)
                         }
                     } else {
                         Button(
@@ -280,13 +453,15 @@ fun TacticalCombatDialog(
 @Composable
 fun InvasionDialog(
     invasion: InvasionState,
+    onSetTactic: (InvasionTactic) -> Unit,
+    onBombard: () -> Unit,
     onStepInvasion: () -> Unit,
     onConcludeInvasion: () -> Unit
 ) {
     val accent = LocalHudAccent.current
     Dialog(onDismissRequest = {}) {
         Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.5.dp, OrionColors.CrimsonDanger), shape = RoundedCornerShape(14.dp)) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Shield, contentDescription = null, tint = OrionColors.CrimsonDanger)
                     Text("PLANETARY GROUND INVASION", style = MaterialTheme.typography.titleMedium, color = OrionColors.CrimsonDanger)
@@ -311,7 +486,32 @@ fun InvasionDialog(
                     }
                 }
 
-                Surface(modifier = Modifier.fillMaxWidth().height(120.dp), color = OrionColors.SpaceBlack, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
+                if (!invasion.isFinished) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        InvasionTactic.entries.forEach { tac ->
+                            val active = invasion.tactic == tac
+                            OutlinedButton(
+                                onClick = { onSetTactic(tac) },
+                                modifier = Modifier.weight(1f).heightIn(min = 40.dp),
+                                border = BorderStroke(1.dp, if (active) accent else OrionColors.BorderSubtle),
+                                contentPadding = PaddingValues(horizontal = 4.dp)
+                            ) {
+                                Text(tac.displayName.split(" ").first(), fontSize = 11.sp, color = if (active) accent else OrionColors.TextSecondary)
+                            }
+                        }
+                    }
+                    if (invasion.bombardmentAvailable) {
+                        OutlinedButton(
+                            onClick = onBombard,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                            border = BorderStroke(1.dp, OrionColors.AmberGold)
+                        ) {
+                            Text("Orbital Bombardment (Break Shield + Garrison)", fontSize = 11.sp, color = OrionColors.AmberGold)
+                        }
+                    }
+                }
+
+                Surface(modifier = Modifier.fillMaxWidth().height(110.dp), color = OrionColors.SpaceBlack, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
                     LazyColumn(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(invasion.log) { line ->
                             Text(line, style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.TextSecondary)
@@ -347,20 +547,41 @@ fun InvasionDialog(
 }
 
 @Composable
-fun EventDialog(event: RandomEvent, onDismiss: () -> Unit) {
+fun EventDialog(
+    event: RandomEvent,
+    onChoose: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     val accent = LocalHudAccent.current
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = { if (event.choices.isEmpty()) onDismiss() }) {
         Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.5.dp, OrionColors.AmberGold), shape = RoundedCornerShape(14.dp)) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("GALACTIC DISPATCH", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
                 Text(event.title, style = MaterialTheme.typography.headlineMedium)
                 Text(event.description, style = MaterialTheme.typography.bodyMedium, color = OrionColors.TextSecondary)
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF021017))
-                ) {
-                    Text("Acknowledge Directive", fontWeight = FontWeight.Bold)
+
+                if (event.choices.isNotEmpty()) {
+                    event.choices.forEach { ch ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onChoose(ch.id) },
+                            color = OrionColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, accent.copy(alpha = 0.7f)),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(ch.label, fontWeight = FontWeight.Bold, color = accent)
+                                Text(ch.effectSummary, style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)
+                            }
+                        }
+                    }
+                } else {
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF021017))
+                    ) {
+                        Text("Acknowledge Directive", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -564,7 +785,6 @@ fun CodexDialog(
                     }
                 }
 
-                // HUD Theme Selector
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Palette, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
                     HudThemeMode.entries.forEach { mode ->
@@ -694,7 +914,12 @@ fun LogArchiveDialog(logs: List<EventLogEntity>, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun GameOverDialog(isVictory: Boolean, turn: Int, onReturnToTitle: () -> Unit) {
+fun GameOverDialog(
+    isVictory: Boolean,
+    victoryType: String?,
+    turn: Int,
+    onReturnToTitle: () -> Unit
+) {
     Dialog(onDismissRequest = {}) {
         Surface(
             color = OrionColors.PanelSlate,
@@ -703,12 +928,12 @@ fun GameOverDialog(isVictory: Boolean, turn: Int, onReturnToTitle: () -> Unit) {
         ) {
             Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = if (isVictory) "GALACTIC HEGEMONY ACHIEVED" else "EMPIRE COLLAPSED",
+                    text = if (isVictory) (victoryType?.uppercase() ?: "GALACTIC HEGEMONY") else "EMPIRE COLLAPSED",
                     style = MaterialTheme.typography.headlineMedium,
                     color = if (isVictory) OrionColors.EmeraldSuccess else OrionColors.CrimsonDanger
                 )
                 Text(
-                    text = if (isVictory) "Your fleets dominate over 70% of all charted worlds by Turn $turn." else "All imperial colonies were lost by Turn $turn.",
+                    text = if (isVictory) "Your civilization achieved total victory by Turn $turn." else "All imperial colonies were lost by Turn $turn.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = OrionColors.TextSecondary
                 )
