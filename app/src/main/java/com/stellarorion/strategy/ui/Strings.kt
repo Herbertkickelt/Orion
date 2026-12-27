@@ -168,7 +168,9 @@ data class AppStrings(
     val colonyFocus: String,
     val techMarket: String,
     val buyLabel: String,
-    val sellLabel: String
+    val sellLabel: String,
+    val trainAgent: String,
+    val commandPoints: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -268,7 +270,8 @@ val EnglishStrings = AppStrings(
     savedBlueprints = "SAVED IMPERIAL BLUEPRINTS", activeArmadas = "ACTIVE IMPERIAL ARMADAS",
     galacticSenate = "GALACTIC SENATE COUNCIL", treasuryMarket = "TREASURY, TAXATION & GALACTIC MARKET",
     foundOutpost = "Found Outpost (colony ship)", outpostFound = "OUTPOST", colonyFocus = "COLONY FOCUS",
-    techMarket = "TECH MARKET", buyLabel = "Buy", sellLabel = "Sell"
+    techMarket = "TECH MARKET", buyLabel = "Buy", sellLabel = "Sell",
+    trainAgent = "Train Agent (300 BC)", commandPoints = "COMMAND"
 )
 
 val GermanStrings = AppStrings(
@@ -345,7 +348,8 @@ val GermanStrings = AppStrings(
     savedBlueprints = "GESPEICHERTE IMPERIALE BLAUPAUSEN", activeArmadas = "AKTIVE IMPERIALE ARMADAS",
     galacticSenate = "GALAKTISCHER SENATSRAT", treasuryMarket = "SCHATZAMT, STEUERN & GALAKTISCHER MARKT",
     foundOutpost = "Außenposten gründen (Kolonieschiff)", outpostFound = "AUSSENPOSTEN", colonyFocus = "KOLONIE-FOKUS",
-    techMarket = "TECHNOLOGIE-MARKT", buyLabel = "Kaufen", sellLabel = "Verkaufen"
+    techMarket = "TECHNOLOGIE-MARKT", buyLabel = "Kaufen", sellLabel = "Verkaufen",
+    trainAgent = "Agent ausbilden (300 BC)", commandPoints = "KOMMANDO"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {

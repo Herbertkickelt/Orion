@@ -853,6 +853,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _statusBanner.value = "Research pact with ${empireName(targetEmpireId)}: +8% RP."
     }
 
+    /** Roadmap #4: train an additional spy agent (max 5, 300 BC each). */
+    fun trainSpyAgent() {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        if (player.spyAgents >= 5) {
+            _statusBanner.value = "Spy network at full strength (5 agents)."
+            return
+        }
+        if (player.bc < 300) {
+            _statusBanner.value = "Agent training costs 300 BC (have ${player.bc})."
+            return
+        }
+        _gameState.value = state.copy(
+            empires = state.empires.map { if (it.id == player.id) it.copy(bc = it.bc - 300, spyAgents = it.spyAgents + 1) else it }
+        )
+        syncMpState()
+        logMessage("Spy agent trained: network now at ${player.spyAgents + 1} agents (+10% success, +12% counter-espionage).")
+        _statusBanner.value = "Spy agent recruited: network at ${player.spyAgents + 1}/5."
+    }
+
     /** Roadmap #6/8: buy a researched tech from a rival empire. */
     fun buyTechFrom(rivalId: String, techId: String) {
         sound.playClick()
@@ -1019,8 +1040,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _statusBanner.value = "Requires ${mission.costEp} EP for ${mission.title}."
             return
         }
-        val successChance = (0.70 + player.bonuses.espionageBonus).coerceIn(0.3, 0.95)
+        val successChance = (0.55 + player.spyAgents * 0.10 + player.bonuses.espionageBonus).coerceIn(0.3, 0.95)
         val success = Random.nextDouble() < successChance
+        // Counter-espionage (roadmap #4): the target's spy network can expose the operation.
+        val targetEmpire = state.empires.firstOrNull { it.id == targetEmpireId }
+        val counterChance = if (targetEmpire != null && !targetEmpire.isPlayer) (0.10 + targetEmpire.spyAgents * 0.12).coerceAtMost(0.70) else 0.0
+        val exposed = !success && Random.nextDouble() < counterChance
 
         var updatedEmpires = state.empires.map { emp ->
             if (emp.id != player.id) emp else emp.copy(espionagePoints = emp.espionagePoints - mission.costEp)
@@ -1073,7 +1098,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 if (emp.id == targetEmpireId) emp.copy(relations = emp.relations + (player.id to ((emp.relations[player.id] ?: 0) - 15))) else emp
             }
         }
+        if (exposed) {
+            updatedEmpires = updatedEmpires.map { emp ->
+                when (emp.id) {
+                    player.id -> emp.copy(relations = emp.relations + (targetEmpireId to ((emp.relations[targetEmpireId] ?: 50) - 10).coerceIn(0, 100)))
+                    targetEmpireId -> emp.copy(relations = emp.relations + (player.id to ((emp.relations[player.id] ?: 50) + 5).coerceIn(0, 100)))
+                    else -> emp
+                }
+            }
+            logMessage("SPY EXPOSED: ${targetEmpire?.name ?: empireName(targetEmpireId)} caught our ${mission.title} operation! Relations damaged.")
+            _statusBanner.value = "Spy network exposed by ${targetEmpire?.name ?: empireName(targetEmpireId)}!"
+        }
         _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems)
+        syncMpState()
     }
 
     fun voteSenate(inFavor: Boolean) {

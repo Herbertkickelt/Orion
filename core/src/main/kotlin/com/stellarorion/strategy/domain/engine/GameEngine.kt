@@ -64,6 +64,16 @@ object GameEngine {
         return max(1, ceil(distance * 7.5f * driveMult).toInt())
     }
 
+    // ==================== FLEET COMMAND LIMIT (roadmap #18) ====================
+
+    /** Total warship hulls under command - every hull burns one command point. */
+    fun commandPointsUsed(fleets: List<Fleet>, empireId: String): Int =
+        fleets.filter { it.empireId == empireId }
+            .sumOf { f -> f.ships.sumOf { s -> if (isWarship(s.designId)) s.count else 0 } }
+
+    /** Capacity grows with the colonial base: 20 + 5 per colony. */
+    fun commandCapacity(colonies: Int): Int = 20 + colonies * 5
+
     // ==================== TECH TRADING (roadmap #6/8) ====================
 
     /** Price a seller asks for a tech: tech cost scaled by relations and seller doctrine. */
@@ -905,7 +915,14 @@ object GameEngine {
                     (hull?.let { GameData.SHIP_HULLS[it]?.upkeepBc } ?: 2) * s.count
                 }
             }
-            val fleetUpkeep = (fleetUpkeepRaw * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0))).roundToInt().coerceAtLeast(0)
+            // Command limit (roadmap #18): every warship beyond capacity burns +3 BC upkeep.
+            val cpUsed = empFleets.sumOf { f -> f.ships.sumOf { s -> if (isWarship(s.designId)) s.count else 0 } }
+            val commandCapacityNow = 20 + colonyCount * 5
+            val overCommandLimit = max(0, cpUsed - commandCapacityNow)
+            if (overCommandLimit > 0) {
+                summary.add("COMMAND LIMIT: $cpUsed/$commandCapacityNow warships (+$overCommandLimit over). Overflow upkeep +${overCommandLimit * 3} BC.")
+            }
+            val fleetUpkeep = ((fleetUpkeepRaw + overCommandLimit * 3) * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0))).roundToInt().coerceAtLeast(0)
             val outpostCount = systems.count { it.outpostOwnerId == emp.id }
             val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus)).roundToInt() +
                 outpostCount * 2 +
@@ -1785,6 +1802,66 @@ object GameEngine {
                 techProgress = progress,
                 empireScore = nextScore
             )
+        }
+
+        // Espionage ops against humans (roadmap #4): cheap doctrines spy often.
+        if (Random.nextFloat() < 0.35f) {
+            val spy = empires.filter { ai ->
+                !ai.isPlayer && ai.id != "emp_crisis" && ai.espionagePoints >= 40 &&
+                    humans.any { h -> (ai.relations[h.id] ?: 50) < 45 && ai.status[h.id] != DiplomaticStatus.ALLIANCE }
+            }.randomOrNull()
+            if (spy != null) {
+                val target = humans.filter { h -> (spy.relations[h.id] ?: 50) < 45 && spy.status[h.id] != DiplomaticStatus.ALLIANCE }.randomOrNull()
+                if (target != null) {
+                    val mission = EspionageMission.entries.random()
+                    val counterChance = (0.10 + target.spyAgents * 0.12).coerceAtMost(0.70)
+                    if (Random.nextFloat() < counterChance) {
+                        // Counter-espionage: the network is exposed.
+                        empires.replaceAll { e ->
+                            when (e.id) {
+                                spy.id -> e.copy(
+                                    espionagePoints = max(0, e.espionagePoints - mission.costEp),
+                                    relations = e.relations + (target.id to ((e.relations[target.id] ?: 50) - 12).coerceIn(0, 100))
+                                )
+                                target.id -> e.copy(relations = e.relations + (spy.id to ((e.relations[spy.id] ?: 50) + 5).coerceIn(0, 100)))
+                                else -> e
+                            }
+                        }
+                        logs.add("Turn $turnNum [SPY CAUGHT]: ${target.name} exposed an ${spy.name} ${mission.title} operation! Relations damaged.")
+                        summary.add("SPY CAUGHT: ${spy.name}'s ${mission.title} agents were exposed by ${target.name}!")
+                    } else {
+                        empires.replaceAll { e ->
+                            if (e.id != spy.id) e else when (mission) {
+                                EspionageMission.STEAL_TECH -> {
+                                    val tid = e.currentTechId
+                                    val map = e.techProgress.toMutableMap()
+                                    if (tid != null) map[tid] = (map[tid] ?: 0) + 120
+                                    e.copy(espionagePoints = max(0, e.espionagePoints - mission.costEp), techProgress = map)
+                                }
+                                else -> e.copy(espionagePoints = max(0, e.espionagePoints - mission.costEp))
+                            }
+                        }
+                        if (mission == EspionageMission.SABOTAGE_INDUSTRY) {
+                            systems = systems.map { sys ->
+                                sys.copy(planets = sys.planets.map { p ->
+                                    val curBuild = p.currentBuild
+                                    if (p.owner == target.id && curBuild != null) {
+                                        p.copy(currentBuild = curBuild.copy(progress = max(0, curBuild.progress - 60)))
+                                    } else p
+                                })
+                            }.toMutableList()
+                        } else if (mission == EspionageMission.INCITE_UNREST) {
+                            systems = systems.map { sys ->
+                                sys.copy(planets = sys.planets.map { p ->
+                                    if (p.owner == target.id) p.copy(morale = (p.morale - 25).coerceAtLeast(15)) else p
+                                })
+                            }.toMutableList()
+                        }
+                        logs.add("Turn $turnNum [ESPIONAGE]: ${spy.name} ran ${mission.title} against ${target.name} undetected.")
+                        summary.add("ESPIONAGE: ${spy.name} struck ${target.name} with ${mission.title}!")
+                    }
+                }
+            }
         }
 
         return AIOutcome(empires, systems, fleets, logs, summary, attack, proposal)

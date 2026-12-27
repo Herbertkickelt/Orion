@@ -414,6 +414,17 @@ fun FleetScreen(
     ) {
         item {
             Text("${str.activeArmadas} (${playerFleets.size})", style = MaterialTheme.typography.labelMedium, color = accent)
+            // Command limit (roadmap #18): warships beyond capacity burn +3 BC each.
+            val cpUsed = com.stellarorion.strategy.domain.engine.GameEngine.commandPointsUsed(gameState.fleets, gameState.playerEmpireId)
+            val cpCap = com.stellarorion.strategy.domain.engine.GameEngine.commandCapacity(
+                gameState.systems.sumOf { s -> s.planets.count { it.owner == gameState.playerEmpireId } }
+            )
+            val overCommand = cpUsed > cpCap
+            Text(
+                "${str.commandPoints}: $cpUsed/$cpCap${if (overCommand) " — OVER LIMIT (+3 BC/ship)" else ""}",
+                style = MonoNumericStyle.copy(fontSize = 11.sp),
+                color = if (overCommand) OrionColors.CrimsonDanger else OrionColors.TextSecondary
+            )
         }
         if (mergeableSystems.isNotEmpty()) {
             item {
@@ -505,6 +516,7 @@ fun DiplomacyScreen(
     onBreakTreaty: (String) -> Unit,
     onBuyTech: (String, String) -> Unit,
     onSellTech: (String, String) -> Unit,
+    onTrainAgent: () -> Unit,
     onExecuteEspionage: (String, EspionageMission) -> Unit,
     onVoteSenate: (Boolean) -> Unit,
     onTradeMarket: (String, Boolean) -> Unit,
@@ -813,8 +825,24 @@ fun DiplomacyScreen(
                         }
                     }
 
-                    // Covert Espionage Row
+                    // Covert Espionage Row (agents scale success + counter-espionage)
+                    Text(
+                        "Spy Network: ${player.spyAgents}/5 agents • Success ${((0.55 + player.spyAgents * 0.10) * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OrionColors.IndigoAccent
+                    )
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = onTrainAgent,
+                            enabled = player.spyAgents < 5 && player.bc >= 300,
+                            modifier = Modifier.heightIn(min = 38.dp),
+                            border = BorderStroke(1.dp, OrionColors.IndigoAccent),
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.IndigoAccent)
+                            Spacer(Modifier.width(4.dp))
+                            Text(str.trainAgent, fontSize = 10.sp, color = OrionColors.IndigoAccent)
+                        }
                         EspionageMission.entries.forEach { mission ->
                             OutlinedButton(
                                 onClick = { onExecuteEspionage(rival.id, mission) },

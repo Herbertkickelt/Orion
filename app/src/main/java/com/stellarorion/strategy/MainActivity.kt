@@ -504,6 +504,7 @@ private fun ActiveTabViewport(
             onBreakTreaty = { vm.breakTreaty(it) },
             onBuyTech = { rid, tid -> vm.buyTechFrom(rid, tid) },
             onSellTech = { rid, tid -> vm.sellTechTo(rid, tid) },
+            onTrainAgent = { vm.trainSpyAgent() },
             onExecuteEspionage = { id, m -> vm.executeEspionageMission(id, m) },
             onVoteSenate = { vm.voteSenate(it) },
             onTradeMarket = { res, buy -> vm.tradeMarketResource(res, buy) },
