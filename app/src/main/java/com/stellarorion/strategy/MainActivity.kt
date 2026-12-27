@@ -405,6 +405,7 @@ private fun ActiveTabViewport(
             onDeclareWar = { vm.declareWar(it) },
             onProposePeace = { vm.proposePeace(it) },
             onFormAlliance = { vm.formAlliance(it) },
+            onSignNonAggressionPact = { vm.signNonAggressionPact(it) },
             onSignTradeTreaty = { vm.signTradeTreaty(it) },
             onExecuteEspionage = { id, m -> vm.executeEspionageMission(id, m) },
             onVoteSenate = { vm.voteSenate(it) },

@@ -570,6 +570,8 @@ data class InvasionState(
     val shieldRemaining: Int = 0,
     val tactic: InvasionTactic = InvasionTactic.STANDARD,
     val bombardmentAvailable: Boolean = false,
+    // Transport hulls that carried the troops; they are consumed when the invasion concludes.
+    val transportsCommitted: Int = 0,
     val log: List<String>,
     val isFinished: Boolean = false,
     val success: Boolean = false

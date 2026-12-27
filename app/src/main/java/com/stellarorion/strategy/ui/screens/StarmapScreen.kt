@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stellarorion.strategy.R
+import com.stellarorion.strategy.data.GameData
+import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
@@ -353,7 +355,7 @@ fun StarmapScreen(
                         center = pos
                     )
 
-                    if (sys.anomaly != null && !sys.anomalyScannedBy.contains(gameState.playerEmpireId)) {
+                    if (sys.anomaly != null && isExplored && !sys.anomalyScannedBy.contains(gameState.playerEmpireId)) {
                         drawCircle(
                             color = OrionColors.EmeraldSuccess,
                             radius = 4f,
@@ -554,7 +556,13 @@ private fun SystemInspectorContent(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(gameState.systems, key = { it.id }) { s ->
                     val ownerId = s.planets.firstOrNull { it.owner != null }?.owner
-                    val ownerName = gameState.empires.firstOrNull { it.id == ownerId }?.name ?: "Uncharted"
+                    // Rival colonies are only known once the system has been surveyed.
+                    val surveyed = !gameState.settings.enableFogOfWar || s.exploredBy.contains(gameState.playerEmpireId) || ownerId == gameState.playerEmpireId
+                    val ownerName = when {
+                        ownerId == null -> "Uncharted"
+                        !surveyed -> "Unsurveyed"
+                        else -> gameState.empires.firstOrNull { it.id == ownerId }?.name ?: "Uncharted"
+                    }
                     Surface(
                         modifier = Modifier.fillMaxWidth().clickable { onSelectSystem(s.id) },
                         color = OrionColors.SurfaceElevated,
@@ -580,7 +588,11 @@ private fun SystemInspectorContent(
     val playerFleets = gameState.fleets.filter { it.empireId == gameState.playerEmpireId }
     val playerEmpire = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
     val isPlayerOwned = system.planets.any { it.owner == gameState.playerEmpireId }
-    val fleetInOrbit = playerFleets.any { it.originSystemId == system.id && it.targetSystemId == null }
+    val isExplored = !gameState.settings.enableFogOfWar || system.exploredBy.contains(gameState.playerEmpireId) || isPlayerOwned
+    val orbiting = playerFleets.filter { it.originSystemId == system.id && it.targetSystemId == null }
+    val fleetInOrbit = orbiting.isNotEmpty()
+    val escortsInOrbit = orbiting.any { GameEngine.warshipStrength(it) > 0 }
+    val transportsInOrbit = orbiting.sumOf { GameEngine.transportCount(it, playerEmpire?.customDesigns ?: emptyList()) }
 
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(14.dp),
@@ -598,7 +610,7 @@ private fun SystemInspectorContent(
                     if (system.isOrion) add("ORION")
                     if (system.nebula) add("NEBULA")
                     if (system.wormholeTargetId != null) add("WORMHOLE")
-                    if (system.hasAsteroidBelt) add("ASTEROID BELT")
+                    if (system.hasAsteroidBelt && isExplored) add("ASTEROID BELT")
                 }.joinToString(" • ")
                 Text(tags, style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.AmberGold)
             }
@@ -611,7 +623,7 @@ private fun SystemInspectorContent(
 
         // Starbase Artwork Banner if built
         val activeStarbase = system.starbase
-        if (activeStarbase != null) {
+        if (activeStarbase != null && isExplored) {
             Surface(shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, OrionColors.AmberGold.copy(alpha = 0.6f))) {
                 Box(modifier = Modifier.fillMaxWidth().height(84.dp)) {
                     Image(
@@ -628,9 +640,27 @@ private fun SystemInspectorContent(
             }
         }
 
+        // Unsurveyed systems show their star only; planets and anomalies need a fleet's sensors.
+        if (!isExplored) {
+            Surface(
+                color = OrionColors.SurfaceElevated,
+                border = BorderStroke(1.dp, OrionColors.BorderSubtle),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("UNSURVEYED SYSTEM", style = MaterialTheme.typography.labelMedium, color = accent)
+                    Text(
+                        "Send a fleet or science vessel to ${system.name}. Planets, anomalies and rival colonies stay unknown until it arrives.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OrionColors.TextSecondary
+                    )
+                }
+            }
+        }
+
         // Anomaly Scan Action
         val sysAnomaly = system.anomaly
-        if (sysAnomaly != null && !system.anomalyScannedBy.contains(gameState.playerEmpireId)) {
+        if (sysAnomaly != null && isExplored && !system.anomalyScannedBy.contains(gameState.playerEmpireId)) {
             Button(
                 onClick = { onScanAnomaly(system.id) },
                 enabled = fleetInOrbit || isPlayerOwned,
@@ -648,7 +678,7 @@ private fun SystemInspectorContent(
         }
 
         // Asteroid Mining Rig
-        if (system.hasAsteroidBelt && system.miningStationOwner == null) {
+        if (isExplored && system.hasAsteroidBelt && system.miningStationOwner == null) {
             OutlinedButton(
                 onClick = { onBuildMiningStation(system.id) },
                 enabled = (fleetInOrbit || isPlayerOwned) && (playerEmpire?.bc ?: 0) >= 100,
@@ -660,7 +690,7 @@ private fun SystemInspectorContent(
         }
 
         // Planets
-        system.planets.forEach { planet ->
+        if (isExplored) system.planets.forEach { planet ->
             val ownerEmp = gameState.empires.firstOrNull { it.id == planet.owner }
             Surface(
                 color = OrionColors.SurfaceElevated,
@@ -720,21 +750,37 @@ private fun SystemInspectorContent(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
                                     onClick = { onTriggerCombat(system.id, pOwner) },
+                                    enabled = escortsInOrbit,
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = OrionColors.AmberGold, contentColor = Color(0xFF1A1000))
                                 ) {
                                     Icon(Icons.Default.FlashOn, contentDescription = null)
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Orbit Battle", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    val atWar = playerEmpire?.status?.get(pOwner) == DiplomaticStatus.WAR
+                                    Text(
+                                        when {
+                                            !escortsInOrbit -> "Warships In Orbit"
+                                            atWar -> "Orbit Battle"
+                                            else -> "Orbit Battle (Declares War)"
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
                                 }
                                 Button(
                                     onClick = { onTriggerInvasion(system.id, planet.id, pOwner) },
+                                    enabled = transportsInOrbit > 0,
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = OrionColors.CrimsonDanger, contentColor = Color.White)
                                 ) {
                                     Icon(Icons.Default.Shield, contentDescription = null)
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Invade", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        if (transportsInOrbit > 0) "Invade (${transportsInOrbit * GameData.TROOPS_PER_TRANSPORT} troops)" else "Transports In Orbit",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }
@@ -768,7 +814,7 @@ private fun SystemInspectorContent(
         if (playerFleets.isNotEmpty()) {
             Text("DISPATCH FLEET TO ${system.name.uppercase()}", style = MaterialTheme.typography.labelMedium, color = accent)
             playerFleets.forEach { fleet ->
-                val shipsSummary = fleet.ships.joinToString(", ") { "${it.count}x ${it.designId}" }
+                val shipsSummary = fleet.ships.joinToString(", ") { "${it.count}x ${GameData.shipDisplayName(it.designId, playerEmpire?.customDesigns ?: emptyList())}" }
                 val alreadyHere = fleet.originSystemId == system.id && fleet.targetSystemId == null
                 Surface(
                     color = OrionColors.SurfaceElevated,

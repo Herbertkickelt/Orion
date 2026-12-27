@@ -10,6 +10,27 @@ data class AchievementDef(
 
 object GameData {
 
+    // Ground troops carried by one Troop Invasion Transport hull.
+    const val TROOPS_PER_TRANSPORT = 4
+
+    // Fog of War: a colony reveals every system within this normalised map distance.
+    // A Deep Space Scanner Array on the colony extends it to the scanner value.
+    const val SENSOR_RANGE_COLONY = 0.17f
+    const val SENSOR_RANGE_SCANNER = 0.30f
+
+    private val STANDARD_HULL_NAMES: Map<String, String> by lazy {
+        SHIP_HULLS.mapKeys { it.key.name.lowercase() }.mapValues { it.value.name }
+    }
+
+    /** Human-readable name of a fleet ship slot: a standard hull id (`colony_ship`) or a custom design id. */
+    fun shipDisplayName(designId: String, customDesigns: List<ShipDesign> = emptyList()): String =
+        customDesigns.firstOrNull { it.id == designId }?.name
+            ?: STANDARD_HULL_NAMES[designId.lowercase()]
+            ?: designId.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+    /** Hull definition behind a fleet ship slot, or null for custom designs. */
+    fun hullForShip(designId: String): ShipHull? = SHIP_HULLS.entries.firstOrNull { it.key.name.equals(designId, ignoreCase = true) }?.value
+
     val ACHIEVEMENTS_CATALOG: List<AchievementDef> = listOf(
         AchievementDef("first_colony", "Frontier Pioneer", "Establish your first new interstellar colony."),
         AchievementDef("first_starbase", "Orbital Bastion", "Construct or upgrade a system Starbase."),

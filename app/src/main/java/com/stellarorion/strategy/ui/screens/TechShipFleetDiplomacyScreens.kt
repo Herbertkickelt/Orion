@@ -465,7 +465,7 @@ fun FleetScreen(
                         fleet.ships.forEach { s ->
                             Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(6.dp)) {
                                 Text(
-                                    text = "${s.count}x ${s.designId.uppercase()}${if (s.vetLevel > 0) " ★${s.vetLevel}" else ""}",
+                                    text = "${s.count}x ${GameData.shipDisplayName(s.designId, gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }?.customDesigns ?: emptyList()).uppercase()}${if (s.vetLevel > 0) " ★${s.vetLevel}" else ""}",
                                     style = MonoNumericStyle.copy(fontSize = 11.sp),
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     color = OrionColors.AmberGold
@@ -491,6 +491,7 @@ fun DiplomacyScreen(
     onDeclareWar: (String) -> Unit,
     onProposePeace: (String) -> Unit,
     onFormAlliance: (String) -> Unit,
+    onSignNonAggressionPact: (String) -> Unit,
     onSignTradeTreaty: (String) -> Unit,
     onExecuteEspionage: (String, EspionageMission) -> Unit,
     onVoteSenate: (Boolean) -> Unit,
@@ -727,6 +728,17 @@ fun DiplomacyScreen(
                         if (status != DiplomaticStatus.ALLIANCE && status != DiplomaticStatus.WAR) {
                             OutlinedButton(onClick = { onFormAlliance(rival.id) }, modifier = Modifier.weight(1f).heightIn(min = 46.dp)) {
                                 Text("Alliance", fontSize = 12.sp, maxLines = 1)
+                            }
+                        }
+
+                        if (status != DiplomaticStatus.ALLIANCE && status != DiplomaticStatus.WAR && status != DiplomaticStatus.NON_AGGRESSION) {
+                            // A pact keeps the rival from declaring war while it holds.
+                            OutlinedButton(
+                                onClick = { onSignNonAggressionPact(rival.id) },
+                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                border = BorderStroke(1.dp, OrionColors.IndigoAccent)
+                            ) {
+                                Text("Pact", fontSize = 12.sp, color = OrionColors.IndigoAccent, maxLines = 1)
                             }
                         }
 

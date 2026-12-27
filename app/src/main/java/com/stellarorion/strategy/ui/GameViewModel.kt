@@ -245,6 +245,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         msg.contains("[EVENT]") -> "EVENT"
                         msg.contains("[SENATE]") -> "SENATE"
                         msg.contains("[CRISIS]") -> "CRISIS"
+                        msg.contains("[WAR]") || msg.contains("[PEACE]") || msg.contains("[INVASION]") -> "WAR"
                         else -> "TURN"
                     },
                     message = msg
@@ -409,20 +410,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         sound.playClick()
         val state = _gameState.value
         val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val sys = state.systems.firstOrNull { it.id == systemId }
+        // Starbases guard own colonies only.
+        if (sys == null || sys.planets.none { it.owner == player.id }) {
+            _statusBanner.value = "Starbases can only be built over your own colonies."
+            return
+        }
         if (player.bc < 150) {
             _statusBanner.value = "Requires 150 BC to build or upgrade a Starbase."
             return
         }
-        val updatedSystems = state.systems.map { sys ->
-            if (sys.id != systemId) sys
+        val updatedSystems = state.systems.map { s ->
+            if (s.id != systemId) s
             else {
-                val sb = sys.starbase
+                val sb = s.starbase
                 val nextSb = if (sb == null) {
-                    Starbase("sb_${UUID.randomUUID().toString().take(6)}", systemId, "${sys.name} Starbase", 1, 100, 40)
+                    Starbase("sb_${UUID.randomUUID().toString().take(6)}", systemId, "${s.name} Starbase", 1, 100, 40)
                 } else {
                     sb.copy(level = min(3, sb.level + 1), shieldStrength = sb.shieldStrength + 100, weaponPower = sb.weaponPower + 50)
                 }
-                sys.copy(starbase = nextSb)
+                s.copy(starbase = nextSb)
             }
         }
         val updatedEmpires = state.empires.map { if (it.id == player.id) it.copy(bc = it.bc - 150) else it }
@@ -440,8 +447,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val isWormholeJump = originSys?.wormholeTargetId == targetSystemId
         val updatedFleets = state.fleets.map { f ->
             if (f.id == fleetId) {
-                val dist = if (targetSys != null) hypot(targetSys.x - f.x, targetSys.y - f.y) else 0.3f
-                val travelTurns = if (isWormholeJump) 1 else max(1, ceil(dist * 7.5f).toInt())
+                val dist = if (targetSys != null) hypot(targetSys.x - f.x, targetSys.y - f.y).toFloat() else 0.3f
+                val owner = state.empires.firstOrNull { it.id == f.empireId }
+                val travelTurns = if (isWormholeJump) 1
+                else if (owner != null) GameEngine.travelTurns(dist, owner)
+                else max(1, ceil(dist * 7.5f).toInt())
                 f.copy(targetSystemId = targetSystemId, progress = 0, currentTurn = 0, totalTurns = travelTurns, autoExplore = false)
             } else f
         }
@@ -606,14 +616,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         sound.playClick()
         val state = _gameState.value
         val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val tech = GameData.TECHNOLOGIES.firstOrNull { it.id == techId } ?: return
         if (player.lockedTechIds.contains(techId)) {
             _statusBanner.value = "Tech locked by MoO2 Exclusive Branch Choice."
             return
         }
-        val updatedEmpires = state.empires.map { emp ->
-            if (emp.id == state.playerEmpireId) emp.copy(currentTechId = techId) else emp
+        val missing = tech.prereqs.filter { !player.researchedTechs.contains(it) }
+        if (missing.isNotEmpty()) {
+            _statusBanner.value = "Requires: ${missing.joinToString { id -> GameData.TECHNOLOGIES.firstOrNull { it.id == id }?.name ?: id }}"
+            return
         }
-        _gameState.value = state.copy(empires = updatedEmpires)
+        val bank = player.researchPoints
+        _gameState.value = GameEngine.selectResearch(state, techId)
+        _statusBanner.value = if (bank > 0) "Researching ${tech.name} (+$bank banked RP applied)." else "Now researching ${tech.name}."
     }
 
     fun saveShipDesign(name: String, hull: HullSize, components: List<String>, attack: Int, defense: Int, hp: Int, cost: Int) {
@@ -673,28 +688,66 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun proposePeace(targetEmpireId: String) {
         sound.playClick()
-        updateDiplomacy(targetEmpireId, DiplomaticStatus.PEACE, 25)
+        val state = _gameState.value
+        val target = state.empires.firstOrNull { it.id == targetEmpireId } ?: return
+        // An empire whose fleets hold the upper hand keeps fighting; otherwise it signs.
+        val aiStrength = GameEngine.empireWarshipStrength(state.fleets, target.id)
+        val ownStrength = GameEngine.empireWarshipStrength(state.fleets, state.playerEmpireId)
+        if (!target.isPlayer && aiStrength >= ownStrength * 1.25 && Random.nextFloat() >= 0.3f) {
+            _statusBanner.value = "${empireName(targetEmpireId)} rejects peace: their fleets hold the upper hand."
+            logMessage("Peace offer rejected by ${empireName(targetEmpireId)}.")
+            return
+        }
+        updateDiplomacy(targetEmpireId, DiplomaticStatus.PEACE, 35)
         logMessage("Peace treaty signed with ${empireName(targetEmpireId)}.")
     }
 
     fun formAlliance(targetEmpireId: String) {
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val target = state.empires.firstOrNull { it.id == targetEmpireId } ?: return
+        val relation = player.relations[target.id] ?: 50
+        if (!target.isPlayer && (player.status[target.id] == DiplomaticStatus.WAR || relation < 55)) {
+            sound.playClick()
+            _statusBanner.value = "${empireName(targetEmpireId)} declines an alliance (relation $relation, needs 55 and peace)."
+            return
+        }
         sound.playVictory()
-        updateDiplomacy(targetEmpireId, DiplomaticStatus.ALLIANCE, 85)
+        updateDiplomacy(targetEmpireId, DiplomaticStatus.ALLIANCE, max(relation, 85))
         logMessage("Grand Alliance formed with ${empireName(targetEmpireId)}.")
+    }
+
+    fun signNonAggressionPact(targetEmpireId: String) {
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val target = state.empires.firstOrNull { it.id == targetEmpireId } ?: return
+        val relation = player.relations[target.id] ?: 50
+        sound.playClick()
+        if (!target.isPlayer && (player.status[target.id] == DiplomaticStatus.WAR || relation < 30)) {
+            _statusBanner.value = "${empireName(targetEmpireId)} declines a pact (relation $relation, needs 30 and peace)."
+            return
+        }
+        updateDiplomacy(targetEmpireId, DiplomaticStatus.NON_AGGRESSION, max(relation, 45))
+        logMessage("Non-Aggression Pact signed with ${empireName(targetEmpireId)}: no war while it holds.")
     }
 
     fun signTradeTreaty(targetEmpireId: String) {
         sound.playClick()
         val state = _gameState.value
-        val updatedEmpires = state.empires.map { emp ->
-            if (emp.id == state.playerEmpireId && emp.tradeRoutes.none { it.partnerEmpireId == targetEmpireId }) {
-                emp.copy(
-                    bc = emp.bc + 150,
-                    tradeRoutes = emp.tradeRoutes + TradeRoute("tr_${UUID.randomUUID().toString().take(6)}", emp.id, targetEmpireId, 35)
-                )
-            } else emp
-        }
-        _gameState.value = state.copy(empires = updatedEmpires)
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        if (player.tradeRoutes.any { it.partnerEmpireId == targetEmpireId }) return
+        _gameState.value = state.copy(
+            empires = state.empires.map { emp ->
+                if (emp.id == player.id) {
+                    emp.copy(
+                        bc = emp.bc + 150,
+                        tradeRoutes = emp.tradeRoutes + TradeRoute("tr_${UUID.randomUUID().toString().take(6)}", emp.id, targetEmpireId, 35)
+                    )
+                } else emp
+            }
+        )
+        // Trade also warms relations now and each turn in the AI's diplomacy; the status itself is unchanged.
+        updateDiplomacy(targetEmpireId, player.status[targetEmpireId] ?: DiplomaticStatus.PEACE, (player.relations[targetEmpireId] ?: 50) + 10)
         logMessage("Trade Treaty established with ${empireName(targetEmpireId)} (+35 BC/turn).")
     }
 
@@ -799,11 +852,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     // ==================== COMBAT & INVASION ====================
     fun triggerCombat(systemId: String, enemyEmpireId: String) {
-        sound.playClick()
         val state = _gameState.value
-        val combat = GameEngine.createCombatState(systemId, state.playerEmpireId, enemyEmpireId, state)
-        _selectedCombatUnitId.value = combat.units.firstOrNull { it.empireId == state.playerEmpireId }?.id
-        _gameState.value = state.copy(activeCombat = combat)
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val enemy = state.empires.firstOrNull { it.id == enemyEmpireId } ?: return
+        val hasEscort = state.fleets.any {
+            it.empireId == player.id && it.originSystemId == systemId && it.targetSystemId == null && GameEngine.warshipStrength(it) > 0
+        }
+        if (!hasEscort) {
+            sound.playClick()
+            _statusBanner.value = "Orbit Battle needs one of your fleets with warships in orbit of ${systemName(systemId)}."
+            return
+        }
+        sound.playLaser()
+        // Firing on an empire is a declaration of war.
+        if (!GameEngine.isAtWar(player, enemy)) updateDiplomacy(enemyEmpireId, DiplomaticStatus.WAR, -100)
+        val combat = GameEngine.createCombatState(systemId, player.id, enemyEmpireId, _gameState.value) ?: return
+        _selectedCombatUnitId.value = combat.units.firstOrNull { it.empireId == player.id }?.id
+        _gameState.value = _gameState.value.copy(activeCombat = combat)
         unlockAchievement("first_battle")
     }
 
@@ -846,7 +911,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun endTacticalTurn() {
         val combat = _gameState.value.activeCombat ?: return
         sound.playClick()
-        val updated = GameEngine.endTacticalTurn(combat)
+        val updated = GameEngine.endTacticalTurn(combat, _gameState.value.playerEmpireId)
         _gameState.value = _gameState.value.copy(activeCombat = updated)
         _selectedCombatUnitId.value = updated.units.firstOrNull { it.empireId == _gameState.value.playerEmpireId }?.id
     }
@@ -872,22 +937,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun triggerInvasion(systemId: String, planetId: String, enemyEmpireId: String) {
-        sound.playClick()
         val state = _gameState.value
-        val planet = state.systems.firstOrNull { it.id == systemId }?.planets?.firstOrNull { it.id == planetId }
-        val shieldStrength = planet?.buildings?.sumOf { GameData.BUILDINGS[it]?.outputBonus?.shield ?: 0 } ?: 0
-        val playerFleetInOrbit = state.fleets.any {
-            it.empireId == state.playerEmpireId && it.originSystemId == systemId && it.targetSystemId == null
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val planet = state.systems.firstOrNull { it.id == systemId }?.planets?.firstOrNull { it.id == planetId } ?: return
+        val orbiting = state.fleets.filter { it.empireId == player.id && it.originSystemId == systemId && it.targetSystemId == null }
+        // Troops arrive in Troop Invasion Transports; without them there is nothing to land.
+        val transports = orbiting.sumOf { GameEngine.transportCount(it, player.customDesigns) }
+        if (transports == 0) {
+            sound.playClick()
+            _statusBanner.value = "Invasion needs Troop Invasion Transports in orbit (${GameData.TROOPS_PER_TRANSPORT} troops per hull)."
+            return
         }
+        sound.playClick()
+        val shieldStrength = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.shield ?: 0 }
         val invasion = InvasionState(
             systemId = systemId,
             planetId = planetId,
-            attackerEmpireId = state.playerEmpireId,
+            attackerEmpireId = player.id,
             defenderEmpireId = enemyEmpireId,
-            attackerTroops = 16,
-            defenderTroops = 10 + (planet?.pops?.size ?: 2),
+            attackerTroops = transports * GameData.TROOPS_PER_TRANSPORT,
+            defenderTroops = GameEngine.garrisonTroops(planet),
             shieldRemaining = shieldStrength,
-            bombardmentAvailable = playerFleetInOrbit,
+            bombardmentAvailable = orbiting.any { GameEngine.warshipStrength(it) > 0 },
+            transportsCommitted = transports,
             log = listOf("Planetary ground invasion commenced!${if (shieldStrength > 0) " Planetary shields active ($shieldStrength)." else ""}")
         )
         _gameState.value = state.copy(activeInvasion = invasion)
@@ -915,29 +987,46 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun concludeInvasion() {
+        val inv = _gameState.value.activeInvasion ?: return
         sound.playClick()
-        val inv = _gameState.value.activeInvasion
-        if (inv != null && inv.success) {
-            val state = _gameState.value
-            val playerRace = state.empires.firstOrNull { it.id == state.playerEmpireId }?.race ?: RaceId.TERRAN
-            val updatedSystems = state.systems.map { sys ->
-                if (sys.id != inv.systemId) sys
-                else sys.copy(
-                    planets = sys.planets.map { p ->
-                        if (p.id == inv.planetId) {
-                            val newPops = p.pops.ifEmpty {
-                                listOf(PopUnit("pop_${UUID.randomUUID().toString().take(6)}", playerRace, PopJob.WORKER, 75))
-                            }
-                            p.copy(owner = state.playerEmpireId, pops = newPops, currentBuild = null, buildQueue = emptyList())
-                        } else p
-                    }
-                )
+        val state = _gameState.value
+        val attacker = state.empires.firstOrNull { it.id == inv.attackerEmpireId }
+        // The transports that carried the troops are spent, win or lose.
+        var remaining = inv.transportsCommitted
+        val updatedFleets = state.fleets.mapNotNull { f ->
+            if (remaining == 0 || f.empireId != inv.attackerEmpireId || f.originSystemId != inv.systemId || f.targetSystemId != null) return@mapNotNull f
+            val spentHere = min(remaining, GameEngine.transportCount(f, attacker?.customDesigns ?: emptyList()))
+            if (spentHere == 0) return@mapNotNull f
+            remaining -= spentHere
+            var toRemove = spentHere
+            val ships = f.ships.mapNotNull { s ->
+                val isTransport = GameEngine.hullOf(s.designId, attacker?.customDesigns ?: emptyList()) == HullSize.TRANSPORT_SHIP
+                if (!isTransport || toRemove == 0) s
+                else {
+                    val used = min(toRemove, s.count)
+                    toRemove -= used
+                    if (s.count > used) s.copy(count = s.count - used) else null
+                }
             }
-            _gameState.value = state.copy(systems = updatedSystems, activeInvasion = null)
+            if (ships.isEmpty()) null else f.copy(ships = ships)
+        }
+        val updatedSystems = if (!inv.success) state.systems else state.systems.map { sys ->
+            if (sys.id != inv.systemId) sys
+            else sys.copy(
+                planets = sys.planets.map { p ->
+                    if (p.id == inv.planetId) {
+                        val newPops = p.pops.ifEmpty {
+                            listOf(PopUnit("pop_${UUID.randomUUID().toString().take(6)}", attacker?.race ?: RaceId.TERRAN, PopJob.WORKER, 75))
+                        }
+                        p.copy(owner = inv.attackerEmpireId, pops = newPops, morale = 50, currentBuild = null, buildQueue = emptyList(), blockadedBy = null)
+                    } else p
+                }
+            )
+        }
+        _gameState.value = state.copy(systems = updatedSystems, fleets = updatedFleets, activeInvasion = null)
+        if (inv.success) {
             unlockAchievement("first_invasion")
             logMessage("Conquered colony in ${systemName(inv.systemId)} via ground invasion!")
-        } else {
-            _gameState.value = _gameState.value.copy(activeInvasion = null)
         }
     }
 
