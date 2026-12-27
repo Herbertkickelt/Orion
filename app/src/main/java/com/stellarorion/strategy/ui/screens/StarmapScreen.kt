@@ -32,6 +32,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -216,6 +218,21 @@ fun StarmapScreen(
                         color = if (sys.isOrion) OrionColors.AmberGold else empColor,
                         radius = if (sys.isOrion) 10f else 8f,
                         center = pos
+                    )
+
+                    val labelPaint = android.graphics.Paint().apply {
+                        color = if (sys.id == selectedSystemId) OrionColors.LaserCyan.toArgb()
+                        else OrionColors.TextPrimary.toArgb()
+                        textSize = 24f
+                        textAlign = android.graphics.Paint.Align.CENTER
+                        isAntiAlias = true
+                        setShadowLayer(4f, 0f, 1f, android.graphics.Color.BLACK)
+                    }
+                    drawContext.canvas.nativeCanvas.drawText(
+                        sys.name,
+                        pos.x,
+                        pos.y + 30f,
+                        labelPaint
                     )
                 }
 

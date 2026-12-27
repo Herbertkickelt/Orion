@@ -311,13 +311,13 @@ object GameEngine {
             }
         }
 
-        // 6. Victory Check
+        // 6. Victory / Defeat Check
         val playerPlanets = systems.sumOf { sys -> sys.planets.count { it.owner == state.playerEmpireId } }
         val totalPlanets = systems.sumOf { it.planets.size }
-        val newStatus = if (totalPlanets > 0 && playerPlanets >= ceil(totalPlanets * 0.7)) {
-            GameStateStatus.VICTORY
-        } else {
-            state.status
+        val newStatus = when {
+            playerPlanets == 0 -> GameStateStatus.DEFEAT
+            totalPlanets > 0 && playerPlanets >= ceil(totalPlanets * 0.7) -> GameStateStatus.VICTORY
+            else -> state.status
         }
 
         val activeCombat = if (combatTriggeredSystem != null && combatEnemyId != null) {
