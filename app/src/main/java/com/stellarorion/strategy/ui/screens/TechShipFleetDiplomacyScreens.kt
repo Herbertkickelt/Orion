@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -53,6 +54,7 @@ fun TechTreeScreen(
     onSetResearchDirective: (ResearchDirective) -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId } ?: return
     var selectedCategory by remember { mutableStateOf<TechCategory?>(null) }
 
@@ -228,6 +230,7 @@ fun ShipDesignerScreen(
     onSaveDesign: (String, HullSize, List<String>, Int, Int, Int, Int) -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId } ?: return
     var selectedHullSize by remember { mutableStateOf(HullSize.DESTROYER) }
     var designName by remember { mutableStateOf("Valkyrie Mk-II") }
@@ -262,7 +265,7 @@ fun ShipDesignerScreen(
                     )
                     Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
                         Column {
-                            Text("IMPERIAL SHIPYARD DESIGNER", style = MaterialTheme.typography.labelMedium, color = accent)
+                            Text(str.shipyardDesigner, style = MaterialTheme.typography.labelMedium, color = accent)
                             Text(hull.name, style = MaterialTheme.typography.headlineMedium)
                         }
                         Text(
@@ -309,7 +312,7 @@ fun ShipDesignerScreen(
         item {
             Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(10.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("EQUIPPED MODULES (${equippedComponents.size} / ${hull.defaultSlots} SLOTS)", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
+                    Text("${str.equippedModules} (${equippedComponents.size} / ${hull.defaultSlots})", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
                     if (equippedComponents.isEmpty()) {
                         Text("No components installed.", color = OrionColors.TextSecondary)
                     } else {
@@ -330,7 +333,7 @@ fun ShipDesignerScreen(
         }
 
         item {
-            Text("AVAILABLE SHIP SYSTEMS & SPECIAL MODULES", style = MaterialTheme.typography.labelMedium, color = accent)
+            Text(str.shipSystems, style = MaterialTheme.typography.labelMedium, color = accent)
         }
         items(GameData.SHIP_COMPONENTS, key = { it.id }) { comp ->
             val fitsSpace = usedSpace + comp.space <= hull.space
@@ -362,7 +365,7 @@ fun ShipDesignerScreen(
 
         if (player.customDesigns.isNotEmpty()) {
             item {
-                Text("SAVED IMPERIAL BLUEPRINTS (${player.customDesigns.size})", style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
+                Text("${str.savedBlueprints} (${player.customDesigns.size})", style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
             }
             items(player.customDesigns, key = { it.id }) { bp ->
                 Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, OrionColors.EmeraldSuccess.copy(alpha = 0.4f)), shape = RoundedCornerShape(8.dp)) {
@@ -388,6 +391,7 @@ fun FleetScreen(
     onMergeSystemFleets: (String) -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
     val playerFleets = remember(gameState.fleets, gameState.playerEmpireId) {
         gameState.fleets.filter { it.empireId == gameState.playerEmpireId }
@@ -405,7 +409,7 @@ fun FleetScreen(
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
         item {
-            Text("ACTIVE IMPERIAL ARMADAS (${playerFleets.size})", style = MaterialTheme.typography.labelMedium, color = accent)
+            Text("${str.activeArmadas} (${playerFleets.size})", style = MaterialTheme.typography.labelMedium, color = accent)
         }
         if (mergeableSystems.isNotEmpty()) {
             item {
@@ -502,6 +506,7 @@ fun DiplomacyScreen(
     onHireLeader: (String) -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId } ?: return
     val rivals = gameState.empires.filter { it.id != player.id }
     val config = LocalConfiguration.current
@@ -522,7 +527,7 @@ fun DiplomacyScreen(
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Default.Gavel, contentDescription = null, tint = OrionColors.IndigoAccent)
-                        Text("GALACTIC SENATE COUNCIL", style = MaterialTheme.typography.labelMedium, color = OrionColors.IndigoAccent)
+                        Text(str.galacticSenate, style = MaterialTheme.typography.labelMedium, color = OrionColors.IndigoAccent)
                     }
                     val res = gameState.senate.activeResolution
                     if (res != null) {
@@ -563,7 +568,7 @@ fun DiplomacyScreen(
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("TREASURY, TAXATION & GALACTIC MARKET", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
+                    Text(str.treasuryMarket, style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
                     Text(
                         "Alloys: ${player.alloys}  •  Neutronium: ${player.neutronium}  •  Xenon: ${player.xenon}  •  Antimatter: ${player.antimatter}",
                         style = MonoNumericStyle.copy(fontSize = 11.sp),

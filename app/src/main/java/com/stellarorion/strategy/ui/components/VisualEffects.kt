@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import com.stellarorion.strategy.domain.model.PlanetType
+import com.stellarorion.strategy.ui.LocalAnimationsEnabled
 import kotlin.math.sin
 
 private const val NEBULA_AGSL = """
@@ -67,11 +68,12 @@ fun NebulaShaderBackdrop(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val animationsEnabled = LocalAnimationsEnabled.current
     val inf = rememberInfiniteTransition(label = "nebula_shader")
     val timeSec by inf.animateFloat(
         initialValue = 0f,
         targetValue = 60f,
-        animationSpec = infiniteRepeatable(tween(60000, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(if (animationsEnabled) 60000 else Int.MAX_VALUE, easing = LinearEasing), RepeatMode.Restart),
         label = "time"
     )
 
@@ -103,11 +105,12 @@ fun AnimatedPlanetOrb(
     hasRings: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val animationsEnabled = LocalAnimationsEnabled.current
     val inf = rememberInfiniteTransition(label = "planet_spin")
     val phase by inf.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(if (animationsEnabled) 14000 else Int.MAX_VALUE, easing = LinearEasing), RepeatMode.Restart),
         label = "phase"
     )
 

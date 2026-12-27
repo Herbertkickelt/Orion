@@ -35,6 +35,7 @@ import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.components.AnimatedPlanetOrb
+import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -54,6 +55,7 @@ fun ColonyScreen(
     onQueueMegastructure: (String, MegastructureType) -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     val playerEmpire = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
     val ownedPlanets = remember(gameState.systems, gameState.playerEmpireId) {
         gameState.systems.flatMap { sys ->
@@ -73,7 +75,7 @@ fun ColonyScreen(
 
     if (activePlanet == null || playerEmpire == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No controlled colonies remaining.", style = MaterialTheme.typography.titleMedium, color = OrionColors.TextSecondary)
+            Text(str.noColonies, style = MaterialTheme.typography.titleMedium, color = OrionColors.TextSecondary)
         }
         return
     }
@@ -91,7 +93,7 @@ fun ColonyScreen(
             ) {
                 LazyColumn(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
-                        Text("IMPERIAL COLONIES (${ownedPlanets.size})", style = MaterialTheme.typography.labelMedium, color = accent)
+                        Text("${str.imperialColonies} (${ownedPlanets.size})", style = MaterialTheme.typography.labelMedium, color = accent)
                     }
                     items(ownedPlanets, key = { it.id }) { planet ->
                         ColonySelectorItem(
@@ -277,7 +279,7 @@ private fun ColonyDetailHub(
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("WORKFORCE & PLANETARY ECOLOGY", style = MaterialTheme.typography.labelMedium, color = accent)
+                        Text(str.workforceEcology, style = MaterialTheme.typography.labelMedium, color = accent)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Auto-Governor", fontSize = 12.sp, color = OrionColors.TextSecondary)
                             Switch(checked = planet.autoGovernor, onCheckedChange = { onToggleAutoGovernor(planet.id) })
@@ -317,7 +319,7 @@ private fun ColonyDetailHub(
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("CONSTRUCTION QUEUE (${planet.buildQueue.size}/5 QUEUED)", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
+                        Text("${str.constructionQueue} (${planet.buildQueue.size}/5)", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
                         val cur = planet.currentBuild
                         if (cur != null) {
                             val rushCost = ((cur.cost - cur.progress).coerceAtLeast(1)) * 2
@@ -401,7 +403,7 @@ private fun ColonyDetailHub(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.CheckCircle, contentDescription = "Built", tint = OrionColors.EmeraldSuccess)
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Built", style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
+                                    Text(str.built, style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
                                 }
                             } else {
                                 Button(

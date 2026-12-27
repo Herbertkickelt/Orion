@@ -58,11 +58,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _soundEnabled = MutableStateFlow(true)
     val soundEnabled: StateFlow<Boolean> = _soundEnabled.asStateFlow()
 
-    private val _hudThemeMode = MutableStateFlow(HudThemeMode.OBSIDIAN_CYAN)
+    private val prefsStore = AppPreferencesStore(application)
+    private val _appPreferences = MutableStateFlow(prefsStore.load())
+    val appPreferences: StateFlow<AppPreferences> = _appPreferences.asStateFlow()
+
+    private val _hudThemeMode = MutableStateFlow(_appPreferences.value.hudThemeMode)
     val hudThemeMode: StateFlow<HudThemeMode> = _hudThemeMode.asStateFlow()
 
-    private val _mapOverlayMode = MutableStateFlow(MapOverlayMode.STANDARD)
+    private val _mapOverlayMode = MutableStateFlow(_appPreferences.value.mapOverlayMode)
     val mapOverlayMode: StateFlow<MapOverlayMode> = _mapOverlayMode.asStateFlow()
+
+    init {
+        sound.soundEnabled = _appPreferences.value.soundEnabled
+    }
 
     private val _showTurnSummary = MutableStateFlow(false)
     val showTurnSummary: StateFlow<Boolean> = _showTurnSummary.asStateFlow()
@@ -103,19 +111,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setHudTheme(mode: HudThemeMode) {
         sound.playClick()
-        _hudThemeMode.value = mode
-        _statusBanner.value = "HUD Theme set to ${mode.label}"
+        updateAppPreferences { it.copy(hudThemeMode = mode) }
     }
 
     fun setMapOverlay(mode: MapOverlayMode) {
-        sound.playClick()
-        _mapOverlayMode.value = mode
+        updateAppPreferences { it.copy(mapOverlayMode = mode) }
     }
 
     fun toggleSound() {
-        val next = !_soundEnabled.value
-        _soundEnabled.value = next
-        sound.soundEnabled = next
+        updateAppPreferences { it.copy(soundEnabled = !it.soundEnabled) }
+        sound.soundEnabled = _appPreferences.value.soundEnabled
+    }
+
+    /** Central preference mutation: persists to SharedPreferences and syncs legacy flows. */
+    fun updateAppPreferences(transform: (AppPreferences) -> AppPreferences) {
+        val next = transform(_appPreferences.value)
+        _appPreferences.value = next
+        prefsStore.save(next)
+        _soundEnabled.value = next.soundEnabled
+        _hudThemeMode.value = next.hudThemeMode
+        _mapOverlayMode.value = next.mapOverlayMode
     }
 
     fun clearBanner() {
@@ -231,6 +246,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         if (mpManager.uiState.value.isConnected) {
             mpManager.broadcastCampaignState(result.nextState)
+        }
+
+        val prefs = _appPreferences.value
+        if (prefs.autosaveEnabled &&
+            result.nextState.turn % prefs.autosaveInterval.turns == 0
+        ) {
+            saveToSlot(AUTOSAVE_SLOT)
+            _statusBanner.value = if (prefs.language == AppLanguage.GERMAN) {
+                "Autospeichern: Runde ${result.nextState.turn}"
+            } else {
+                "Autosaved at turn ${result.nextState.turn}"
+            }
         }
 
         val nextCombat = result.nextState.activeCombat
@@ -1123,5 +1150,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             dao.insertLogs(listOf(EventLogEntity(turn = _gameState.value.turn, category = "ACTION", message = msg)))
         }
+    }
+
+    companion object {
+        /** Dedicated slot for automatic campaign snapshots (not shown as a manual save slot). */
+        const val AUTOSAVE_SLOT = 0
     }
 }

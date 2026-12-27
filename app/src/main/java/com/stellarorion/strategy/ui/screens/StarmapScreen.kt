@@ -52,6 +52,7 @@ import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -546,6 +547,7 @@ private fun SystemInspectorContent(
     onClose: (() -> Unit)?
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     if (system == null) {
         Column(
             modifier = Modifier.fillMaxSize().padding(14.dp),
@@ -648,7 +650,7 @@ private fun SystemInspectorContent(
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("UNSURVEYED SYSTEM", style = MaterialTheme.typography.labelMedium, color = accent)
+                    Text(str.unsurveyedSystem, style = MaterialTheme.typography.labelMedium, color = accent)
                     Text(
                         "Send a fleet or science vessel to ${system.name}. Planets, anomalies and rival colonies stay unknown until it arrives.",
                         style = MaterialTheme.typography.bodySmall,
@@ -812,7 +814,7 @@ private fun SystemInspectorContent(
         }
 
         if (playerFleets.isNotEmpty()) {
-            Text("DISPATCH FLEET TO ${system.name.uppercase()}", style = MaterialTheme.typography.labelMedium, color = accent)
+            Text("${str.dispatchFleetTo} ${system.name.uppercase()}", style = MaterialTheme.typography.labelMedium, color = accent)
             playerFleets.forEach { fleet ->
                 val shipsSummary = fleet.ships.joinToString(", ") { "${it.count}x ${GameData.shipDisplayName(it.designId, playerEmpire?.customDesigns ?: emptyList())}" }
                 val alreadyHere = fleet.originSystemId == system.id && fleet.targetSystemId == null

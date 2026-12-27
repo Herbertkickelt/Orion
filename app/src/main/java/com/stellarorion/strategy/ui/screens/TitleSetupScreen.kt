@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.components.NebulaShaderBackdrop
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
@@ -52,9 +54,11 @@ fun TitleSetupScreen(
     onDeleteCustomRace: (String) -> Unit,
     onLaunchCampaign: (RaceId, GameSettings) -> Unit,
     onOpenSaveLoad: () -> Unit,
-    onOpenMultiplayer: () -> Unit
+    onOpenMultiplayer: () -> Unit,
+    onOpenSettings: () -> Unit = {}
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     var selectedRace by remember { mutableStateOf(RaceId.TERRAN) }
     var selectedSubspeciesId by remember { mutableStateOf<String?>("terran_core") }
     var categoryFilter by remember { mutableStateOf<RaceCategory?>(null) }
@@ -179,7 +183,17 @@ fun TitleSetupScreen(
                     ) {
                         Icon(Icons.Default.Save, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Load", fontSize = 12.sp, color = OrionColors.TextPrimary)
+                        Text(str.load, fontSize = 12.sp, color = OrionColors.TextPrimary)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenSettings,
+                        border = BorderStroke(1.dp, OrionColors.BorderSubtle),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp)
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = str.settings, tint = OrionColors.TextPrimary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(str.settings, fontSize = 12.sp, color = OrionColors.TextPrimary)
                     }
                 }
             }
@@ -510,6 +524,7 @@ private fun CustomRaceBuilderPanel(
     onDeleteSaved: (String) -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     val usedPicks = GameData.CUSTOM_TRAITS
         .filter { config.selectedTraitIds.contains(it.id) }
         .sumOf { it.pickCost }
@@ -522,7 +537,7 @@ private fun CustomRaceBuilderPanel(
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("CUSTOM RACE POINT-BUY ARCHITECT", style = MaterialTheme.typography.labelMedium, color = accent)
+                Text(str.customRaceArchitect, style = MaterialTheme.typography.labelMedium, color = accent)
                 Text(
                     "PICKS: $usedPicks / $maxPicks",
                     style = MonoNumericStyle,
@@ -534,14 +549,14 @@ private fun CustomRaceBuilderPanel(
                 OutlinedTextField(
                     value = config.name,
                     onValueChange = { onChange(config.copy(name = it)) },
-                    label = { Text("Empire Name") },
+                    label = { Text(str.empireName) },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
                     value = config.leader,
                     onValueChange = { onChange(config.copy(leader = it)) },
-                    label = { Text("Leader") },
+                    label = { Text(str.leader) },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -606,12 +621,12 @@ private fun CustomRaceBuilderPanel(
                 ) {
                     Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Save Custom Template")
+                    Text(str.saveCustomTemplate)
                 }
             }
 
             if (savedConfigs.isNotEmpty()) {
-                Text("SAVED TEMPLATES", style = MaterialTheme.typography.labelMedium, color = OrionColors.TextSecondary)
+                Text(str.savedTemplates, style = MaterialTheme.typography.labelMedium, color = OrionColors.TextSecondary)
                 savedConfigs.forEach { saved ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -655,6 +670,7 @@ private fun CampaignConfigPanel(
     onLaunch: () -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     Surface(
         color = OrionColors.PanelSlate,
         border = BorderStroke(1.dp, OrionColors.BorderSubtle),
@@ -664,12 +680,12 @@ private fun CampaignConfigPanel(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("CAMPAIGN PARAMETERS", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
+            Text(str.campaignParameters, style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
             Text(selectedRace.description, style = MaterialTheme.typography.bodyMedium, color = OrionColors.TextSecondary)
 
             // Galaxy Size
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Galaxy Scale", style = MaterialTheme.typography.labelMedium)
+                Text(str.galaxyScale, style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         GalaxySize.SMALL to "Small (14)",
@@ -694,7 +710,7 @@ private fun CampaignConfigPanel(
 
             // Galaxy Shape
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Galaxy Topology", style = MaterialTheme.typography.labelMedium)
+                Text(str.galaxyTopology, style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GalaxyShape.entries.forEach { shape ->
                         val active = galaxyShape == shape
@@ -715,7 +731,7 @@ private fun CampaignConfigPanel(
 
             // Difficulty
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Difficulty", style = MaterialTheme.typography.labelMedium)
+                Text(str.difficulty, style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Difficulty.entries.forEach { diff ->
                         val active = difficulty == diff
@@ -739,7 +755,7 @@ private fun CampaignConfigPanel(
 
             // Research Mode (MoO2 Exclusive vs Full Tree)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Research Rules", style = MaterialTheme.typography.labelMedium)
+                Text(str.researchRules, style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ResearchMode.entries.forEach { rm ->
                         val active = researchMode == rm
@@ -770,7 +786,7 @@ private fun CampaignConfigPanel(
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("LAUNCH GALACTIC CAMPAIGN", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(str.launchCampaign, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
     }
