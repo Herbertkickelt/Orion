@@ -393,6 +393,31 @@ class OrionDesktopFrame : JFrame("Stellar Orion 4X — Cross-Platform Desktop Ed
                 val sx = (sys.x * width).toInt()
                 val sy = (sys.y * height).toInt()
                 val owner = sys.planets.firstOrNull { it.owner != null }?.owner
+
+                // Wormhole link: violet dashed connection between paired systems.
+                sys.wormholeTargetId?.let { targetId ->
+                    val other = systems.firstOrNull { it.id == targetId }
+                    if (other != null) {
+                        val prevStroke = g2.stroke
+                        g2.color = Color(139, 92, 246, 130)
+                        g2.stroke = java.awt.BasicStroke(
+                            1.4f, java.awt.BasicStroke.CAP_BUTT, java.awt.BasicStroke.JOIN_MITER,
+                            10f, floatArrayOf(6f, 6f), 0f
+                        )
+                        g2.drawLine(sx, sy, (other.x * width).toInt(), (other.y * height).toInt())
+                        g2.stroke = prevStroke
+                    }
+                }
+
+                // Guardian marker: crimson diamond above guarded systems.
+                val liveGuardian = sys.guardian?.takeIf { !it.defeated }
+                if (liveGuardian != null) {
+                    val gy2 = sy - 16
+                    g2.color = Color(239, 68, 68)
+                    g2.fillPolygon(intArrayOf(sx, sx + 5, sx, sx - 5), intArrayOf(gy2 - 6, gy2, gy2 + 6, gy2), 4)
+                    g2.color = Color.WHITE
+                    g2.drawString("G", sx - 3, gy2 + 3)
+                }
                 val empHex = gameState.empires.firstOrNull { it.id == owner }?.colorHex
                 g2.color = if (empHex != null) Color(empHex.toInt(), true) else Color(148, 163, 184)
                 if (sys.id == selectedSystemId) {

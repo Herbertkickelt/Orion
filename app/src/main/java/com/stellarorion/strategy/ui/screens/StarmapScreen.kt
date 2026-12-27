@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
@@ -364,6 +365,18 @@ fun StarmapScreen(
                         )
                     }
 
+                    // Guardian marker: crimson diamond above the star while it lives.
+                    val liveGuardian = sys.guardian?.takeIf { !it.defeated }
+                    if (isExplored && liveGuardian != null) {
+                        val g = pos + Offset(0f, -22f)
+                        val diamond = Path().apply {
+                            moveTo(g.x, g.y - 7f); lineTo(g.x + 6f, g.y)
+                            lineTo(g.x, g.y + 7f); lineTo(g.x - 6f, g.y); close()
+                        }
+                        drawPath(diamond, color = OrionColors.CrimsonDanger)
+                        drawPath(diamond, color = Color.White, style = Stroke(width = 1.5f))
+                    }
+
                     labelPaint.color = when {
                         sys.id == selectedSystemId -> accent.toArgb()
                         !isExplored -> Color(0xFF94A3B8).toArgb()
@@ -613,8 +626,9 @@ private fun SystemInspectorContent(
                     if (system.nebula) add("NEBULA")
                     if (system.wormholeTargetId != null) add("WORMHOLE")
                     if (system.hasAsteroidBelt && isExplored) add("ASTEROID BELT")
+                    system.guardian?.takeIf { !it.defeated }?.let { add("⚠ GUARDIAN: ${it.name} (PWR ${it.power})") }
                 }.joinToString(" • ")
-                Text(tags, style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.AmberGold)
+                Text(tags, style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = if (system.guardian?.defeated == false) OrionColors.CrimsonDanger else OrionColors.AmberGold)
             }
             if (onClose != null) {
                 IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {

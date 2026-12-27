@@ -64,6 +64,13 @@ object GameEngine {
         return max(1, ceil(distance * 7.5f * driveMult).toInt())
     }
 
+    /** Wormhole-linked systems are always a 1-turn hop, regardless of distance. */
+    fun travelTurnsBetween(from: StarSystem?, to: StarSystem?, empire: Empire): Int {
+        if (from != null && to != null && (from.wormholeTargetId == to.id || to.wormholeTargetId == from.id)) return 1
+        if (from == null || to == null) return 1
+        return travelTurns(hypot(to.x - from.x, to.y - from.y), empire)
+    }
+
     fun isWarship(designId: String): Boolean = designId.lowercase() !in civilianHulls
 
     /** Combat value of the warships in a fleet; civilians count as zero. */
@@ -450,7 +457,15 @@ object GameEngine {
                 exploredBy = if (isHomeworld) listOf(ownerEmpire!!.id) else emptyList(),
                 wormholeTargetId = wormholeTarget,
                 hasAsteroidBelt = !isHomeworld && i % 4 == 2,
-                culturalInfluence = if (isHomeworld) mapOf(ownerEmpire!!.id to 100) else emptyMap()
+                culturalInfluence = if (isHomeworld) mapOf(ownerEmpire!!.id to 100) else emptyMap(),
+                guardian = when {
+                    sysName == "Orion" -> PlanetGuardian("Guardian of Orion", power = 180, rewardBc = 2500)
+                    wormholeTarget == null && !isHomeworld && i >= systemCount / 2 && i % 7 == 3 ->
+                        PlanetGuardian("Ancient War Drone", power = 90, rewardBc = 900)
+                    wormholeTarget == null && !isHomeworld && i >= systemCount / 2 && i % 7 == 5 ->
+                        PlanetGuardian("Derelict Battlestation", power = 120, rewardBc = 1400)
+                    else -> null
+                }
             )
         }
 
@@ -919,9 +934,11 @@ object GameEngine {
             val b = empireById[otherId] ?: return false
             return isAtWar(a, b)
         }
+        val guardianRewards = mutableMapOf<String, Int>()
         fleets = fleets.map { fleet ->
             if (!humanIds.contains(fleet.empireId)) return@map fleet
             val fleetEmpire = empireById[fleet.empireId] ?: return@map fleet
+            // Accumulates guardian salvage claims during this map loop (credited below).
 
             // Auto-Explore assignment if idle & toggled
             var activeFleet = fleet
@@ -930,12 +947,12 @@ object GameEngine {
                     .filter { !it.exploredBy.contains(activeFleet.empireId) && it.id != activeFleet.originSystemId }
                     .minByOrNull { hypot(it.x - activeFleet.x, it.y - activeFleet.y) }
                 if (nearestUnexplored != null) {
-                    val dist = hypot(nearestUnexplored.x - activeFleet.x, nearestUnexplored.y - activeFleet.y)
+                    val origin = systems.firstOrNull { it.id == activeFleet.originSystemId }
                     activeFleet = activeFleet.copy(
                         targetSystemId = nearestUnexplored.id,
                         progress = 0,
                         currentTurn = 0,
-                        totalTurns = travelTurns(dist.toFloat(), fleetEmpire)
+                        totalTurns = travelTurnsBetween(origin, nearestUnexplored, fleetEmpire)
                     )
                 }
             }
@@ -951,6 +968,26 @@ object GameEngine {
                         s.copy(exploredBy = s.exploredBy + activeFleet.empireId)
                     } else s
                 }.toMutableList()
+
+                // Ancient guardians: weak fleets are destroyed, strong ones claim the reward.
+                val activeGuardian = targetSys.guardian?.takeIf { !it.defeated }
+                if (activeGuardian != null) {
+                    val strength = warshipStrength(activeFleet)
+                    if (strength >= activeGuardian.power) {
+                        systems = systems.map { s ->
+                            if (s.id == targetSys.id) {
+                                s.copy(guardian = activeGuardian.copy(defeated = true, defeatedBy = activeFleet.empireId))
+                            } else s
+                        }.toMutableList()
+                        guardianRewards[activeFleet.empireId] = (guardianRewards[activeFleet.empireId] ?: 0) + activeGuardian.rewardBc
+                        logs.add("Turn $nextTurn [GUARDIAN]: ${activeFleet.empireId} destroyed the ${activeGuardian.name} at ${targetSys.name}! Salvage: ${activeGuardian.rewardBc} BC.")
+                        summary.add("GUARDIAN SLAIN at ${targetSys.name}: +${activeGuardian.rewardBc} BC salvage!")
+                    } else {
+                        logs.add("Turn $nextTurn [GUARDIAN]: The ${activeGuardian.name} at ${targetSys.name} obliterated a ${activeFleet.empireId} fleet (strength $strength < ${activeGuardian.power}).")
+                        summary.add("Fleet lost to the ${activeGuardian.name} at ${targetSys.name}!")
+                        return@map null
+                    }
+                }
 
                 // Only war lets a fleet open fire on sight; at peace rival fleets share a system.
                 val hostileFleet = fleets.firstOrNull {
@@ -996,6 +1033,13 @@ object GameEngine {
                 )
             } else activeFleet
         }.filterNotNull().toMutableList()
+
+        // Credit guardian salvage to the victors.
+        if (guardianRewards.isNotEmpty()) {
+            empires.replaceAll { emp ->
+                guardianRewards[emp.id]?.let { bonus -> emp.copy(bc = emp.bc + bonus) } ?: emp
+            }
+        }
 
         // 3. AI Empires Turn
         val aiOutcome = runAITurn(empires, systems, fleets, nextTurn, state.settings.difficulty, state.senate.enactedLaws)
@@ -1463,16 +1507,18 @@ object GameEngine {
                     // land next turn), else claim the nearest free system none of this empire's fleets heads for.
                     val targeted = fleets.filter { it.empireId == emp.id && it.targetSystemId != null }.mapNotNull { it.targetSystemId }.toSet()
                     val enemies = humans.filter { status[it.id] == DiplomaticStatus.WAR }.map { it.id }.toSet()
+                    val aiFleetPower = warshipStrength(fleet)
+                    val guardianBlocks = { s: StarSystem -> s.guardian != null && !s.guardian.defeated && aiFleetPower < s.guardian.power }
                     val enemyColony = if (enemies.isEmpty()) null else systems
-                        .filter { s -> s.planets.any { p -> p.owner != null && enemies.contains(p.owner) } }
+                        .filter { s -> s.planets.any { p -> p.owner != null && enemies.contains(p.owner) } && !guardianBlocks(s) }
                         .minByOrNull { hypot(it.x - fleet.x, it.y - fleet.y) }
                     val unclaimedSys = systems
-                        .filter { s -> s.id != fleet.originSystemId && s.planets.any { it.owner == null } && !targeted.contains(s.id) }
+                        .filter { s -> s.id != fleet.originSystemId && s.planets.any { it.owner == null } && !targeted.contains(s.id) && !guardianBlocks(s) }
                         .minByOrNull { hypot(it.x - fleet.x, it.y - fleet.y) }
                     val nextDest = enemyColony ?: unclaimedSys
                     if (nextDest != null) {
-                        val d = hypot(nextDest.x - fleet.x, nextDest.y - fleet.y)
-                        val turns = travelTurns(d.toFloat(), emp)
+                        val origin = systems.firstOrNull { it.id == fleet.originSystemId }
+                        val turns = travelTurnsBetween(origin, nextDest, emp)
                         fleet.copy(targetSystemId = nextDest.id, progress = 0, totalTurns = turns, currentTurn = 0)
                     } else fleet
                 } else {

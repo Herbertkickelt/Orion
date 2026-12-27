@@ -362,6 +362,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val state = _gameState.value
         val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
         // Colonization requires a colony ship in orbit of the target system; it is consumed on use.
+        val targetSystem = state.systems.firstOrNull { it.id == systemId }
+        val activeGuardian = targetSystem?.guardian?.takeIf { !it.defeated }
+        if (activeGuardian != null) {
+            _statusBanner.value = "The ${activeGuardian.name} (power ${activeGuardian.power}) blocks colonization of ${targetSystem.name}. Destroy it first!"
+            sound.playClick()
+            return
+        }
         val carrier = state.fleets.firstOrNull { f ->
             f.empireId == player.id && f.originSystemId == systemId && f.targetSystemId == null &&
                 f.ships.any { it.designId == "colony_ship" && it.count > 0 }

@@ -24,9 +24,9 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 7 | **Handel & zivile Wirtschaft**: Handelsrouten zwischen Imperien, Frachter, Zoll, Schwarzer Markt | DW2, Stellaris | 🔶 Galaktischer Markt ja, bilaterale Routen fehlen |
 | 8 | **Tech-Trading & Schrott-Salvage**: Forschung handeln, Wracks bergen für Einmal-Techs | MoO2, ISG | ❌ fehlend |
 | 9 | **Rassen-Übergreifende Population**: Fremde Pops in Kolonien, Migration, Assimilation, Cloning | MoO2, Stellaris | 🔶 Custom-Rassen ja, Pop-Migration nein |
-| 10 | **FTL-Vielfalt**: Wurmloch-Löcher im Hyperlanen-Netz, Sprungbruch-Ausnahmen, Gate-Bau | Stellaris, ES2 | 🔶 Hyperlanes + Distanz-Reisen, keine Wurmloch-Objekte |
+| 10 | **FTL-Vielfalt**: Wurmloch-Löcher im Hyperlanen-Netz, Sprungbruch-Ausnahmen, Gate-Bau | Stellaris, ES2 | 🔶 Wurmlöcher existieren (1-Runden-Transit, KI/Auto-Explore nutzen sie jetzt); fehlt: Wurmloch-Gates als Bauwerk |
 | 11 | **Planeten-Invasion-Tiefe**: Bodentruppen rekrutieren, Ausrüstung (Panzer/Artillerie), Terrormitteln vs. Befreiung | MoO2 | 🔶 Invasion ja, Truppen-Management nein |
-| 12 | **Raummonster & Wächter**: Guardian of Orion, Amöben, Kristall-Schwärme als Risiken/Chancen | MoO2, Stellaris | 🔶 Anomalien ja, Wächter-Monster nein |
+| 12 | **Raummonster & Wächter**: Guardian of Orion, Amöben, Kristall-Schwärme als Risiken/Chancen | MoO2, Stellaris | ✅ Kern implementiert: Guardian of Orion (PWR 180/2500 BC) + 2 Zufalls-Wächter, Flottenvernichtung bei Unterlegenheit, Kolonisierungs-Sperre, KI meidet schwache Ziele, Map-Marker (Android + Desktop); fehlt: taktische Wächter-Kämpfe, wandernde Monster |
 | 13 | **Story-Arcs & Questketten**: Fraktions-Kampagnen mit Entscheidungen über 50+ Runden | ES2 (Faction Quests) | 🔶 Einzel-Events ja, kein Ketten-Aufbau |
 | 14 | **Antares-Attacken**: periodische Invasionen aus dem Antares-Portal, Belohnungs-Tech | MoO2 | 🔶 Crisis-Raum ja, Portal-Narrativ fehlt |
 | 15 | **Artefakt-Planeten & Vorläufer-Ruinen**: einmalige Mega-Boni beim Survey | MoO2 (Artifacts), ISG | 🔶 Landmarks ja, kein Artefakt-System |

@@ -329,7 +329,19 @@ data class StarSystem(
     val wormholeTargetId: String? = null,
     val hasAsteroidBelt: Boolean = false,
     val miningStationOwner: String? = null,
-    val culturalInfluence: Map<String, Int> = emptyMap()
+    val culturalInfluence: Map<String, Int> = emptyMap(),
+    /** Ancient guardian monster blocking the system until destroyed. */
+    val guardian: PlanetGuardian? = null
+)
+
+/** Ancient war machine guarding a rich system (MoO2 Guardian style). */
+@Serializable
+data class PlanetGuardian(
+    val name: String,
+    val power: Int,
+    val rewardBc: Int,
+    val defeated: Boolean = false,
+    val defeatedBy: String? = null
 )
 
 @Serializable
