@@ -12,16 +12,26 @@ android {
 
     defaultConfig {
         applicationId = "com.stellarorion.strategy"
-        minSdk = 26
-        targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0-native"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 3
+        versionName = "2.1.0-native"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

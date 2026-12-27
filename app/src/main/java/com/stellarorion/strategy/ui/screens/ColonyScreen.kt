@@ -50,7 +50,7 @@ fun ColonyScreen(
         }
     }
 
-    var selectedPlanetId by remember(ownedPlanets, selectedSystemId) {
+    var selectedPlanetId by remember(selectedSystemId) {
         val fromSys = ownedPlanets.firstOrNull { it.systemId == selectedSystemId }?.id
         mutableStateOf(fromSys ?: ownedPlanets.firstOrNull()?.id)
     }

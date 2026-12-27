@@ -10,11 +10,16 @@ import com.stellarorion.strategy.data.local.OrionDatabase
 import com.stellarorion.strategy.data.local.SaveSlotEntity
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
+import kotlin.math.ceil
+import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 
 enum class AppTab(val label: String) {
@@ -180,22 +185,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun dispatchFleet(fleetId: String, targetSystemId: String) {
         sound.playClick()
         val state = _gameState.value
+        val targetSys = state.systems.firstOrNull { it.id == targetSystemId }
         val updatedFleets = state.fleets.map { f ->
             if (f.id == fleetId) {
-                f.copy(targetSystemId = targetSystemId, progress = 0, currentTurn = 0, totalTurns = 3)
+                val dist = if (targetSys != null) hypot(targetSys.x - f.x, targetSys.y - f.y) else 0.3f
+                val travelTurns = max(1, ceil(dist * 8f).toInt())
+                f.copy(targetSystemId = targetSystemId, progress = 0, currentTurn = 0, totalTurns = travelTurns)
             } else f
         }
         _gameState.value = state.copy(fleets = updatedFleets)
-        val targetName = state.systems.firstOrNull { it.id == targetSystemId }?.name ?: targetSystemId
+        val targetName = targetSys?.name ?: targetSystemId
         _statusBanner.value = "Fleet dispatched toward $targetName."
     }
 
     fun updateColonySliders(planetId: String, food: Int, prod: Int, research: Int) {
+        val total = (food + prod + research).coerceAtLeast(1)
+        val normFood = ((food * 100f) / total).toInt().coerceIn(0, 100)
+        val normProd = ((prod * 100f) / total).toInt().coerceIn(0, 100)
+        val normRes = (100 - normFood - normProd).coerceIn(0, 100)
         val state = _gameState.value
         val updatedSystems = state.systems.map { sys ->
             sys.copy(
                 planets = sys.planets.map { p ->
-                    if (p.id == planetId) p.copy(foodAlloc = food, prodAlloc = prod, researchAlloc = research) else p
+                    if (p.id == planetId) p.copy(foodAlloc = normFood, prodAlloc = normProd, researchAlloc = normRes) else p
                 }
             )
         }
@@ -343,11 +355,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun concludeCombat() {
         sound.playClick()
-        val combat = _gameState.value.activeCombat
+        val state = _gameState.value
+        val combat = state.activeCombat
         if (combat?.winner != null) {
+            val loserId = if (combat.winner == combat.attackerEmpireId) combat.defenderEmpireId else combat.attackerEmpireId
+            val updatedFleets = state.fleets.filterNot { f ->
+                f.empireId == loserId && f.originSystemId == combat.systemId && f.targetSystemId == null
+            }
+            _gameState.value = state.copy(fleets = updatedFleets, activeCombat = null)
             logMessage("Orbital battle at ${systemName(combat.systemId)} concluded.")
+        } else {
+            _gameState.value = state.copy(activeCombat = null)
         }
-        _gameState.value = _gameState.value.copy(activeCombat = null)
     }
 
     fun triggerInvasion(systemId: String, planetId: String, enemyEmpireId: String) {
@@ -378,11 +397,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val inv = _gameState.value.activeInvasion
         if (inv != null && inv.success) {
             val state = _gameState.value
+            val playerRace = state.empires.firstOrNull { it.id == state.playerEmpireId }?.race ?: RaceId.TERRAN
             val updatedSystems = state.systems.map { sys ->
                 if (sys.id != inv.systemId) sys
                 else sys.copy(
                     planets = sys.planets.map { p ->
-                        if (p.id == inv.planetId) p.copy(owner = state.playerEmpireId) else p
+                        if (p.id == inv.planetId) {
+                            val newPops = p.pops.ifEmpty {
+                                listOf(PopUnit("pop_${UUID.randomUUID().toString().take(6)}", playerRace, PopJob.WORKER, 75))
+                            }
+                            p.copy(owner = state.playerEmpireId, pops = newPops, currentBuild = null)
+                        } else p
                     }
                 )
             }
@@ -403,19 +428,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val state = _gameState.value
         val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
         viewModelScope.launch {
-            val payload = json.encodeToString(state)
-            dao.upsertSaveSlot(
-                SaveSlotEntity(
-                    slotId = slotId,
-                    empireName = player.name,
-                    raceName = GameData.RACES[player.race]?.adjective ?: player.race.name,
-                    turn = state.turn,
-                    treasuryBc = player.bc,
-                    updatedAt = System.currentTimeMillis(),
-                    serializedState = payload
+            try {
+                val payload = withContext(Dispatchers.Default) { json.encodeToString(state) }
+                dao.upsertSaveSlot(
+                    SaveSlotEntity(
+                        slotId = slotId,
+                        empireName = player.name,
+                        raceName = GameData.RACES[player.race]?.adjective ?: player.race.name,
+                        turn = state.turn,
+                        treasuryBc = player.bc,
+                        updatedAt = System.currentTimeMillis(),
+                        serializedState = payload
+                    )
                 )
-            )
-            _statusBanner.value = "Saved campaign to Room SQLite Slot $slotId."
+                _statusBanner.value = "Saved campaign to Room SQLite Slot $slotId."
+            } catch (_: Exception) {
+                _statusBanner.value = "Failed to save campaign to Slot $slotId."
+            }
         }
     }
 
@@ -427,10 +456,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 _statusBanner.value = "Save Slot $slotId is empty."
                 return@launch
             }
-            val loaded = json.decodeFromString<GameState>(entity.serializedState)
-            _gameState.value = loaded
-            _selectedSystemId.value = loaded.systems.firstOrNull()?.id
-            _statusBanner.value = "Loaded Turn ${loaded.turn} from Slot $slotId."
+            try {
+                val loaded = withContext(Dispatchers.Default) {
+                    json.decodeFromString<GameState>(entity.serializedState)
+                }
+                _gameState.value = loaded
+                _selectedSystemId.value = loaded.systems.firstOrNull()?.id
+                _statusBanner.value = "Loaded Turn ${loaded.turn} from Slot $slotId."
+            } catch (_: Exception) {
+                _statusBanner.value = "Save Slot $slotId data is corrupted."
+            }
         }
     }
 

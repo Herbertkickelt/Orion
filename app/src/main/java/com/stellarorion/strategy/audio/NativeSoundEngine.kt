@@ -11,6 +11,7 @@ import android.os.VibratorManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
@@ -79,7 +80,12 @@ class NativeSoundEngine(private val context: Context) {
                 @Suppress("DEPRECATION")
                 context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             }
-            vibrator?.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator?.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(ms)
+            }
         } catch (_: Exception) {
         }
     }
@@ -90,7 +96,7 @@ class NativeSoundEngine(private val context: Context) {
         }
     }
 
-    private fun playToneSync(startFreq: Double, endFreq: Double, durationMs: Int, volume: Double) {
+    private suspend fun playToneSync(startFreq: Double, endFreq: Double, durationMs: Int, volume: Double) {
         val sampleRate = 22050
         val numSamples = (sampleRate * (durationMs / 1000.0)).toInt().coerceAtLeast(1)
         val pcm = ShortArray(numSamples)
@@ -105,7 +111,7 @@ class NativeSoundEngine(private val context: Context) {
         writeAudioTrack(pcm, sampleRate)
     }
 
-    private fun writeAudioTrack(pcm: ShortArray, sampleRate: Int) {
+    private suspend fun writeAudioTrack(pcm: ShortArray, sampleRate: Int) {
         try {
             val track = AudioTrack.Builder()
                 .setAudioAttributes(
@@ -127,7 +133,7 @@ class NativeSoundEngine(private val context: Context) {
 
             track.write(pcm, 0, pcm.size)
             track.play()
-            Thread.sleep((pcm.size * 1000L / sampleRate) + 30L)
+            delay((pcm.size * 1000L / sampleRate) + 30L)
             track.release()
         } catch (_: Exception) {
         }

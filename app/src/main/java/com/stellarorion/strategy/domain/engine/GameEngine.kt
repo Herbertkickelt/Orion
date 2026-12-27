@@ -4,6 +4,7 @@ import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
 import java.util.UUID
 import kotlin.math.ceil
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
@@ -24,23 +25,6 @@ object GameEngine {
 
     fun createNewGame(raceId: RaceId, settings: GameSettings): GameState {
         val playerRace = GameData.RACES.getValue(raceId)
-        val playerEmpire = Empire(
-            id = "emp_player",
-            name = playerRace.name,
-            race = raceId,
-            leader = playerRace.leader,
-            colorHex = playerRace.colorHex,
-            isPlayer = true,
-            bc = when (settings.difficulty) {
-                Difficulty.EASY -> 1400
-                Difficulty.HARD -> 700
-                Difficulty.NORMAL -> 1000
-            },
-            currentTechId = "comp_1",
-            relations = mapOf("emp_ai1" to 50, "emp_ai2" to 30),
-            status = mapOf("emp_ai1" to DiplomaticStatus.PEACE, "emp_ai2" to DiplomaticStatus.PEACE)
-        )
-
         val aiRaces = GameData.RACES.keys.filter { it != raceId }
         val aiEmpires = (0 until min(settings.aiCount, aiRaces.size)).map { idx ->
             val rId = aiRaces[idx]
@@ -58,10 +42,47 @@ object GameEngine {
             )
         }
 
+        val playerEmpire = Empire(
+            id = "emp_player",
+            name = playerRace.name,
+            race = raceId,
+            leader = playerRace.leader,
+            colorHex = playerRace.colorHex,
+            isPlayer = true,
+            bc = when (settings.difficulty) {
+                Difficulty.EASY -> 1400
+                Difficulty.HARD -> 700
+                Difficulty.NORMAL -> 1000
+            },
+            currentTechId = "comp_1",
+            relations = aiEmpires.mapIndexed { idx, ai -> ai.id to (50 - idx * 15) }.toMap(),
+            status = aiEmpires.associate { it.id to DiplomaticStatus.PEACE }
+        )
+
         val systemCount = when (settings.galaxySize) {
             GalaxySize.SMALL -> 12
             GalaxySize.MEDIUM -> 22
             GalaxySize.MASSIVE -> 32
+        }
+
+        val placedCoords = mutableListOf<Pair<Float, Float>>()
+        for (i in 0 until systemCount) {
+            var bestX = 0.5f
+            var bestY = 0.5f
+            for (attempt in 0 until 60) {
+                val cx = 0.08f + Random.nextFloat() * 0.84f
+                val cy = 0.08f + Random.nextFloat() * 0.84f
+                if (placedCoords.all { (px, py) -> hypot(cx - px, cy - py) >= 0.11f }) {
+                    bestX = cx
+                    bestY = cy
+                    break
+                }
+                if (attempt == 59) {
+                    bestX = cx
+                    bestY = cy
+                }
+            }
+            placedCoords.add(bestX to bestY)
         }
 
         val systems = (0 until systemCount).map { i ->
@@ -89,8 +110,8 @@ object GameEngine {
             StarSystem(
                 id = "sys_$i",
                 name = sysName,
-                x = 0.08f + Random.nextFloat() * 0.84f,
-                y = 0.08f + Random.nextFloat() * 0.84f,
+                x = placedCoords[i].first,
+                y = placedCoords[i].second,
                 isOrion = sysName == "Orion",
                 nebula = i % 4 == 0,
                 culturalInfluence = if (i == 0) mapOf(playerEmpire.id to 100) else emptyMap(),
@@ -267,13 +288,11 @@ object GameEngine {
                         currentTurn = 0
                     )
                 } else if (targetSys != null) {
-                    val originSys = systems.firstOrNull { it.id == fleet.originSystemId }
-                    val ox = originSys?.x ?: fleet.x
-                    val oy = originSys?.y ?: fleet.y
-                    val t = nextCur.toFloat() / max(1, fleet.totalTurns).toFloat()
+                    val remaining = max(1, fleet.totalTurns - fleet.currentTurn)
+                    val stepFraction = 1f / remaining.toFloat()
                     fleet.copy(
-                        x = ox + (targetSys.x - ox) * t,
-                        y = oy + (targetSys.y - oy) * t,
+                        x = fleet.x + (targetSys.x - fleet.x) * stepFraction,
+                        y = fleet.y + (targetSys.y - fleet.y) * stepFraction,
                         currentTurn = nextCur,
                         progress = prog
                     )
@@ -471,8 +490,15 @@ object GameEngine {
                 if (fleet.empireId != emp.id) return@map fleet
                 if (fleet.targetSystemId == null) {
                     val unclaimedSys = systems.firstOrNull { s -> s.id != fleet.originSystemId && s.planets.any { it.owner == null } }
-                    if (unclaimedSys != null) {
-                        fleet.copy(targetSystemId = unclaimedSys.id, progress = 0, totalTurns = 3, currentTurn = 0)
+                    val atWar = emp.status[playerId] == DiplomaticStatus.WAR
+                    val warTarget = if (atWar) {
+                        systems.firstOrNull { s -> s.id != fleet.originSystemId && s.planets.any { it.owner == playerId } }
+                    } else null
+                    val nextDest = unclaimedSys ?: warTarget
+                    if (nextDest != null) {
+                        val d = hypot(nextDest.x - fleet.x, nextDest.y - fleet.y)
+                        val turns = max(1, ceil(d * 8f).toInt())
+                        fleet.copy(targetSystemId = nextDest.id, progress = 0, totalTurns = turns, currentTurn = 0)
                     } else fleet
                 } else {
                     val nextTurnCnt = fleet.currentTurn + 1

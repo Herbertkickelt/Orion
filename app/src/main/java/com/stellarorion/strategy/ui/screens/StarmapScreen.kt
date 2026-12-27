@@ -80,6 +80,15 @@ fun StarmapScreen(
         }
     }
 
+    val labelPaint = remember {
+        android.graphics.Paint().apply {
+            textSize = 24f
+            textAlign = android.graphics.Paint.Align.CENTER
+            isAntiAlias = true
+            setShadowLayer(4f, 0f, 1f, android.graphics.Color.BLACK)
+        }
+    }
+
     val mapBox: @Composable (Modifier) -> Unit = { mod ->
         Box(
             modifier = mod
@@ -99,10 +108,17 @@ fun StarmapScreen(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(Unit) {
+                    .pointerInput(canvasSize) {
                         detectTransformGestures { _, panChange, zoomChange, _ ->
-                            zoom = (zoom * zoomChange).coerceIn(0.85f, 3.2f)
-                            pan += panChange
+                            val nextZoom = (zoom * zoomChange).coerceIn(0.85f, 3.2f)
+                            zoom = nextZoom
+                            val maxPanX = (canvasSize.width * nextZoom * 0.45f).coerceAtLeast(120f)
+                            val maxPanY = (canvasSize.height * nextZoom * 0.45f).coerceAtLeast(120f)
+                            val nextPan = pan + panChange
+                            pan = Offset(
+                                x = nextPan.x.coerceIn(-maxPanX, maxPanX),
+                                y = nextPan.y.coerceIn(-maxPanY, maxPanY)
+                            )
                         }
                     }
                     .pointerInput(gameState.systems, zoom, pan, canvasSize) {
@@ -220,14 +236,8 @@ fun StarmapScreen(
                         center = pos
                     )
 
-                    val labelPaint = android.graphics.Paint().apply {
-                        color = if (sys.id == selectedSystemId) OrionColors.LaserCyan.toArgb()
-                        else OrionColors.TextPrimary.toArgb()
-                        textSize = 24f
-                        textAlign = android.graphics.Paint.Align.CENTER
-                        isAntiAlias = true
-                        setShadowLayer(4f, 0f, 1f, android.graphics.Color.BLACK)
-                    }
+                    labelPaint.color = if (sys.id == selectedSystemId) OrionColors.LaserCyan.toArgb()
+                    else OrionColors.TextPrimary.toArgb()
                     drawContext.canvas.nativeCanvas.drawText(
                         sys.name,
                         pos.x,
