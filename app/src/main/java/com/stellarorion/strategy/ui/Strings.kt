@@ -372,6 +372,18 @@ fun AiPersonality.localizedTitle(l: AppLanguage): String = if (l == AppLanguage.
 fun AiPersonality.localizedDesc(l: AppLanguage): String = if (l == AppLanguage.GERMAN) descDe else descEn
 fun PlanetSpecialization.localized(l: AppLanguage): String = if (l == AppLanguage.GERMAN) de else en
 
+fun com.stellarorion.strategy.domain.model.RaceTrait.localizedName(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
+
+fun com.stellarorion.strategy.domain.model.RaceTrait.localizedDescription(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description
+
+fun com.stellarorion.strategy.domain.model.SubspeciesTrait.localizedPros(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (prosDe ?: pros) else pros
+
+fun com.stellarorion.strategy.domain.model.SubspeciesTrait.localizedCons(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (consDe ?: cons) else cons
+
 /** Whether decorative animations should run (settings toggle). */
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }
 

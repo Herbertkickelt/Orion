@@ -14,6 +14,13 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
+/**
+ * Roadmap #44: pluggable randomness source. Defaults to the global Random;
+ * tests and multiplayer hosts seed it to guarantee identical state evolution.
+ */
+var engineRandom: Random = Random
+
+
 data class TurnResult(
     val nextState: GameState,
     val generatedLogs: List<String>
@@ -227,7 +234,7 @@ object GameEngine {
             "res_mutual_defense" -> 0.50
             else -> 0.50
         }
-        return Random.nextFloat() < supportChance
+        return engineRandom.nextFloat() < supportChance
     }
 
     /** Weighted vote weight: colonies, council president counts double. */
@@ -402,13 +409,13 @@ object GameEngine {
                 xenon = 15,
                 antimatter = 5,
                 government = defaultGov,
-                availableLeaders = GameData.LEADERS_CATALOG.shuffled().take(4),
+                availableLeaders = GameData.LEADERS_CATALOG.shuffled(engineRandom).take(4),
                 currentTechId = "comp_1",
                 bonuses = effectiveBonuses
             )
         }
 
-        val aiCandidateRaces = availableBuiltIn.filter { !usedRaces.contains(it) }.shuffled()
+        val aiCandidateRaces = availableBuiltIn.filter { !usedRaces.contains(it) }.shuffled(engineRandom)
         val aiEmpires = (0 until min(settings.aiCount, aiCandidateRaces.size)).map { idx ->
             val rId = aiCandidateRaces[idx]
             val trait = GameData.RACES.getValue(rId)
@@ -433,7 +440,7 @@ object GameEngine {
         val allEmpires = allEmpiresRaw.mapIndexed { idx, emp ->
             val others = allEmpiresRaw.filter { it.id != emp.id }
             emp.copy(
-                relations = others.associate { it.id to (50 - (idx * 8) + Random.nextInt(-10, 11)) },
+                relations = others.associate { it.id to (50 - (idx * 8) + engineRandom.nextInt(-10, 11)) },
                 status = others.associate { it.id to DiplomaticStatus.PEACE }
             )
         }
@@ -483,7 +490,7 @@ object GameEngine {
                     systemId = "sys_$i",
                     name = if (planetsInSystem == 1) "$sysName Prime" else "$sysName ${roman(pIdx + 1)}",
                     type = pType,
-                    maxPopulation = if (isHomeworld) 16 else Random.nextInt(10, 18),
+                    maxPopulation = if (isHomeworld) 16 else engineRandom.nextInt(10, 18),
                     mineralRichness = when {
                         isHomeworld || sysName == "Orion" -> MineralRichness.RICH
                         (i + pIdx) % 5 == 0 -> MineralRichness.ULTRA_RICH
@@ -579,16 +586,16 @@ object GameEngine {
                 val (cx, cy) = when (shape) {
                     GalaxyShape.SPIRAL -> {
                         val arm = i % 3
-                        val t = (i.toFloat() / count.coerceAtLeast(1)) * 2.5f + Random.nextFloat() * 0.4f
+                        val t = (i.toFloat() / count.coerceAtLeast(1)) * 2.5f + engineRandom.nextFloat() * 0.4f
                         val angle = arm * (2f * PI.toFloat() / 3f) + t * 1.4f
                         val radius = 0.08f + (t / 3.1f) * 0.36f
-                        val x = (0.5f + cos(angle) * radius + (Random.nextFloat() - 0.5f) * 0.06f).coerceIn(0.08f, 0.92f)
-                        val y = (0.5f + sin(angle) * radius + (Random.nextFloat() - 0.5f) * 0.06f).coerceIn(0.08f, 0.92f)
+                        val x = (0.5f + cos(angle) * radius + (engineRandom.nextFloat() - 0.5f) * 0.06f).coerceIn(0.08f, 0.92f)
+                        val y = (0.5f + sin(angle) * radius + (engineRandom.nextFloat() - 0.5f) * 0.06f).coerceIn(0.08f, 0.92f)
                         x to y
                     }
                     GalaxyShape.RING -> {
-                        val angle = (i.toFloat() / count.coerceAtLeast(1)) * 2f * PI.toFloat() + Random.nextFloat() * 0.25f
-                        val radius = 0.27f + Random.nextFloat() * 0.14f
+                        val angle = (i.toFloat() / count.coerceAtLeast(1)) * 2f * PI.toFloat() + engineRandom.nextFloat() * 0.25f
+                        val radius = 0.27f + engineRandom.nextFloat() * 0.14f
                         val x = (0.5f + cos(angle) * radius).coerceIn(0.08f, 0.92f)
                         val y = (0.5f + sin(angle) * radius).coerceIn(0.08f, 0.92f)
                         x to y
@@ -596,14 +603,14 @@ object GameEngine {
                     GalaxyShape.CLUSTER -> {
                         val clusters = listOf(0.24f to 0.28f, 0.76f to 0.26f, 0.25f to 0.74f, 0.75f to 0.74f, 0.5f to 0.5f)
                         val center = clusters[i % clusters.size]
-                        val x = (center.first + (Random.nextFloat() - 0.5f) * 0.24f).coerceIn(0.08f, 0.92f)
-                        val y = (center.second + (Random.nextFloat() - 0.5f) * 0.24f).coerceIn(0.08f, 0.92f)
+                        val x = (center.first + (engineRandom.nextFloat() - 0.5f) * 0.24f).coerceIn(0.08f, 0.92f)
+                        val y = (center.second + (engineRandom.nextFloat() - 0.5f) * 0.24f).coerceIn(0.08f, 0.92f)
                         x to y
                     }
                     GalaxyShape.ELLIPTICAL -> {
-                        val angle = Random.nextFloat() * 2f * PI.toFloat()
-                        val rx = 0.08f + Random.nextFloat() * 0.34f
-                        val ry = 0.06f + Random.nextFloat() * 0.26f
+                        val angle = engineRandom.nextFloat() * 2f * PI.toFloat()
+                        val rx = 0.08f + engineRandom.nextFloat() * 0.34f
+                        val ry = 0.06f + engineRandom.nextFloat() * 0.26f
                         val x = (0.5f + cos(angle) * rx).coerceIn(0.08f, 0.92f)
                         val y = (0.5f + sin(angle) * ry).coerceIn(0.08f, 0.92f)
                         x to y
@@ -792,7 +799,7 @@ object GameEngine {
                         RaceCategory.SEMI_MECHANICAL -> (0.15f + (planet.foodAlloc + planet.prodAlloc) / 420f + emp.bonuses.growth.toFloat() - nextPollution / 400f)
                     }.coerceIn(0.05f, 0.78f)
 
-                    var newPops = if (popCount < planet.maxPopulation && Random.nextFloat() < growthChance) {
+                    var newPops = if (popCount < planet.maxPopulation && engineRandom.nextFloat() < growthChance) {
                         planet.pops + PopUnit(
                             id = "pop_${UUID.randomUUID().toString().take(6)}",
                             species = emp.race,
@@ -803,7 +810,7 @@ object GameEngine {
 
                     // Internal migration (roadmap #9): overcrowded, unhappy colonists
                     // relocate to roomier, stable colonies of the same empire.
-                    if (popCount >= planet.maxPopulation && planet.morale < 60 && Random.nextFloat() < 0.30f) {
+                    if (popCount >= planet.maxPopulation && planet.morale < 60 && engineRandom.nextFloat() < 0.30f) {
                         val destination = systems.firstOrNull { cand ->
                             cand.id != sys.id && cand.planets.any { dp ->
                                 dp.owner == emp.id && dp.morale >= 60 && dp.pops.size < dp.maxPopulation
@@ -1237,8 +1244,8 @@ object GameEngine {
 
         // 6. Random & Choice Events
         var triggeredEvent: RandomEvent? = null
-        if (state.settings.randomEventsEnabled && Random.nextFloat() < 0.18f) {
-            val ev = GameData.RANDOM_EVENTS.random()
+        if (state.settings.randomEventsEnabled && engineRandom.nextFloat() < 0.18f) {
+            val ev = GameData.RANDOM_EVENTS.random(engineRandom)
             triggeredEvent = ev
             logs.add("Turn $nextTurn [EVENT]: ${ev.title}")
             if (ev.effectType != RandomEventEffect.CHOICE_DILEMMA) {
@@ -1588,8 +1595,8 @@ object GameEngine {
                         var techOffer: DiplomaticProposal? = null
                         if (rel >= 50) {
                             val sellables = techsSellableFromAi(emp, human)
-                            val candidate = sellables.randomOrNull()
-                            if (candidate != null && Random.nextFloat() < 0.12f * pMult) {
+                            val candidate = sellables.randomOrNull(engineRandom)
+                            if (candidate != null && engineRandom.nextFloat() < 0.12f * pMult) {
                                 techOffer = DiplomaticProposal(
                                     fromEmpireId = emp.id,
                                     kind = TreatyKind.TECH_TRADE,
@@ -1600,10 +1607,10 @@ object GameEngine {
                             }
                         }
                         val offerKind = when {
-                            stance != DiplomaticStatus.ALLIANCE && rel >= 75 && Random.nextFloat() < 0.10f * pMult -> TreatyKind.ALLIANCE
-                            stance != DiplomaticStatus.NON_AGGRESSION && rel >= 55 && Random.nextFloat() < 0.15f * pMult -> TreatyKind.NON_AGGRESSION
-                            !theirTrade && rel >= 45 && Random.nextFloat() < 0.15f * pMult -> TreatyKind.TRADE
-                            !myResearch && rel >= 40 && Random.nextFloat() < 0.15f * pMult -> TreatyKind.RESEARCH
+                            stance != DiplomaticStatus.ALLIANCE && rel >= 75 && engineRandom.nextFloat() < 0.10f * pMult -> TreatyKind.ALLIANCE
+                            stance != DiplomaticStatus.NON_AGGRESSION && rel >= 55 && engineRandom.nextFloat() < 0.15f * pMult -> TreatyKind.NON_AGGRESSION
+                            !theirTrade && rel >= 45 && engineRandom.nextFloat() < 0.15f * pMult -> TreatyKind.TRADE
+                            !myResearch && rel >= 40 && engineRandom.nextFloat() < 0.15f * pMult -> TreatyKind.RESEARCH
                             else -> null
                         }
                         if (techOffer != null) {
@@ -1625,11 +1632,11 @@ object GameEngine {
                 val available = GameData.TECHNOLOGIES.filter { t ->
                     !researched.contains(t.id) && !emp.lockedTechIds.contains(t.id) && t.prereqs.all { researched.contains(it) }
                 }
-                if (available.isNotEmpty()) currentTechId = available.random().id
+                if (available.isNotEmpty()) currentTechId = available.random(engineRandom).id
             } else {
                 val tech = GameData.TECHNOLOGIES.firstOrNull { it.id == currentTechId }
                 if (tech != null) {
-                    val gain = ((24 + Random.nextInt(14)) * (1.0 + emp.bonuses.research + emp.researchPactPartners.size * 0.08)).roundToInt()
+                    val gain = ((24 + engineRandom.nextInt(14)) * (1.0 + emp.bonuses.research + emp.researchPactPartners.size * 0.08)).roundToInt()
                     val cur = (progress[tech.id] ?: 0) + gain
                     progress[tech.id] = cur
                     if (cur >= tech.cost) {
@@ -1653,7 +1660,7 @@ object GameEngine {
                 val newPlanets = sys.planets.map { planet ->
                     if (planet.owner != emp.id) return@map planet
 
-                    val newPops = if (planet.pops.size < planet.maxPopulation && Random.nextFloat() < 0.30f) {
+                    val newPops = if (planet.pops.size < planet.maxPopulation && engineRandom.nextFloat() < 0.30f) {
                         planet.pops + PopUnit("pop_${UUID.randomUUID().toString().take(5)}", emp.race, PopJob.WORKER, 85)
                     } else planet.pops
                     bcDelta += newPops.size * 4
@@ -1847,17 +1854,17 @@ object GameEngine {
         }
 
         // Espionage ops against humans (roadmap #4): cheap doctrines spy often.
-        if (Random.nextFloat() < 0.35f) {
+        if (engineRandom.nextFloat() < 0.35f) {
             val spy = empires.filter { ai ->
                 !ai.isPlayer && ai.id != "emp_crisis" && ai.espionagePoints >= 40 &&
                     humans.any { h -> (ai.relations[h.id] ?: 50) < 45 && ai.status[h.id] != DiplomaticStatus.ALLIANCE }
-            }.randomOrNull()
+            }.randomOrNull(engineRandom)
             if (spy != null) {
-                val target = humans.filter { h -> (spy.relations[h.id] ?: 50) < 45 && spy.status[h.id] != DiplomaticStatus.ALLIANCE }.randomOrNull()
+                val target = humans.filter { h -> (spy.relations[h.id] ?: 50) < 45 && spy.status[h.id] != DiplomaticStatus.ALLIANCE }.randomOrNull(engineRandom)
                 if (target != null) {
-                    val mission = EspionageMission.entries.random()
+                    val mission = EspionageMission.entries.random(engineRandom)
                     val counterChance = (0.10 + target.spyAgents * 0.12).coerceAtMost(0.70)
-                    if (Random.nextFloat() < counterChance) {
+                    if (engineRandom.nextFloat() < counterChance) {
                         // Counter-espionage: the network is exposed.
                         empires.replaceAll { e ->
                             when (e.id) {
@@ -2128,7 +2135,7 @@ object GameEngine {
             return combat.copy(log = combat.log + "${attacker.name}: Target out of range (Dist $dist > Rng ${attacker.range}). Move closer!")
         }
 
-        if (defender.special == SpecialModule.CLOAKING && Random.nextFloat() < 0.25f) {
+        if (defender.special == SpecialModule.CLOAKING && engineRandom.nextFloat() < 0.25f) {
             val unitsAfterMiss = combat.units.map { if (it.id == attackerUnitId) it.copy(hasActed = true) else it }
             return combat.copy(
                 units = unitsAfterMiss,
@@ -2259,8 +2266,8 @@ object GameEngine {
 
     fun applyOrbitalBombardment(invasion: InvasionState): InvasionState {
         if (invasion.isFinished || !invasion.bombardmentAvailable) return invasion
-        val shieldBreak = min(invasion.shieldRemaining, Random.nextInt(30, 50))
-        val garrisonKills = Random.nextInt(2, 5)
+        val shieldBreak = min(invasion.shieldRemaining, engineRandom.nextInt(30, 50))
+        val garrisonKills = engineRandom.nextInt(2, 5)
         val nextDef = max(1, invasion.defenderTroops - garrisonKills)
         return invasion.copy(
             shieldRemaining = invasion.shieldRemaining - shieldBreak,
@@ -2274,12 +2281,12 @@ object GameEngine {
         if (invasion.isFinished) return invasion
         if (invasion.shieldRemaining > 0) {
             val shieldDmg = when (invasion.tactic) {
-                InvasionTactic.BLITZ -> Random.nextInt(25, 42)
-                InvasionTactic.SIEGE -> Random.nextInt(18, 28)
-                InvasionTactic.STANDARD -> Random.nextInt(20, 35)
+                InvasionTactic.BLITZ -> engineRandom.nextInt(25, 42)
+                InvasionTactic.SIEGE -> engineRandom.nextInt(18, 28)
+                InvasionTactic.STANDARD -> engineRandom.nextInt(20, 35)
             }
             val nextShield = max(0, invasion.shieldRemaining - shieldDmg)
-            val loss = if (invasion.tactic == InvasionTactic.SIEGE) 1 else Random.nextInt(1, 3)
+            val loss = if (invasion.tactic == InvasionTactic.SIEGE) 1 else engineRandom.nextInt(1, 3)
             val nextAttacker = max(0, invasion.attackerTroops - loss)
             return invasion.copy(
                 shieldRemaining = nextShield,
@@ -2291,14 +2298,14 @@ object GameEngine {
         }
 
         val attackLoss = when (invasion.tactic) {
-            InvasionTactic.BLITZ -> Random.nextInt(2, 5)
-            InvasionTactic.SIEGE -> Random.nextInt(1, 2)
-            InvasionTactic.STANDARD -> Random.nextInt(1, 4)
+            InvasionTactic.BLITZ -> engineRandom.nextInt(2, 5)
+            InvasionTactic.SIEGE -> engineRandom.nextInt(1, 2)
+            InvasionTactic.STANDARD -> engineRandom.nextInt(1, 4)
         }
         val defendLoss = when (invasion.tactic) {
-            InvasionTactic.BLITZ -> Random.nextInt(3, 7)
-            InvasionTactic.SIEGE -> Random.nextInt(2, 4)
-            InvasionTactic.STANDARD -> Random.nextInt(2, 6)
+            InvasionTactic.BLITZ -> engineRandom.nextInt(3, 7)
+            InvasionTactic.SIEGE -> engineRandom.nextInt(2, 4)
+            InvasionTactic.STANDARD -> engineRandom.nextInt(2, 6)
         }
 
         val newAttacker = max(0, invasion.attackerTroops - attackLoss)

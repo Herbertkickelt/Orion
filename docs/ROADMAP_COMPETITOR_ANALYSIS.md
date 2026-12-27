@@ -78,7 +78,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 46 | **Save-Kompatibilitäts-Migration** (alte Saves auto-upgraden bei Feature-Release) | Paradox | ✅ abgesichert: destructive Migration nur noch bei Downgrade — Upgrades ohne Migration crashen in Dev statt Saves zu löschen |
 | 47 | **Cloud-Sync-Account** (optional, geräteübergreifend ohne manuelles JSON) | moderne Erwartung | 🔶 JSON-Sync manuell vorhanden |
 | 48 | **Mod-Ordner & Workshop-Anbindung** | Stellaris | ❌ fehlend |
-| 49 | **Übersetzung der Spieldaten** (Tech-/Rassen-/Event-Texte DE) — UI ist DE-fähig, Inhalte noch EN | zivilisierte Localisierung | 🔶 UI-Layer DE, Daten-Layer EN |
+| 49 | **Übersetzung der Spieldaten** (Tech-/Rassen-/Event-Texte DE) — UI ist DE-fähig, Inhalte noch EN | zivilisierte Localisierung | 🔶 Rassen-Layer DE: alle 29 Rassen (Namen + Beschreibungen) und Unterarten-Vor-/Nachteile auf Deutsch; fehlt: Tech-Beschreibungen, Event-Texte, Gebäude |
 | 50 | **Szenario-Editor & Custom-Maps** (Galaxien teilen, Start-Szenarien) | GC4, alte MoO2-Community-Tools | ❌ fehlend |
 
 ---

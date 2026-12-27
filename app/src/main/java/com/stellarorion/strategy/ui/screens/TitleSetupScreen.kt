@@ -37,7 +37,12 @@ import androidx.compose.ui.unit.sp
 import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
+import com.stellarorion.strategy.ui.localizedDescription
+import com.stellarorion.strategy.ui.localizedCons
+import com.stellarorion.strategy.ui.localizedName
+import com.stellarorion.strategy.ui.localizedPros
 import com.stellarorion.strategy.ui.components.NebulaShaderBackdrop
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
@@ -413,6 +418,7 @@ private fun RaceCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
     val accent = Color(race.colorHex)
     Surface(
         modifier = modifier
@@ -455,7 +461,7 @@ private fun RaceCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = race.name,
+                    text = race.localizedName(lang),
                     style = MaterialTheme.typography.titleMedium,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -520,9 +526,10 @@ private fun SubspeciesSelectorPanel(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val lang = LocalAppLanguage.current
                             Text(sub.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (active) OrionColors.AmberGold else OrionColors.TextPrimary)
-                            Text("PRO: ${sub.pros}", fontSize = 11.sp, color = OrionColors.EmeraldSuccess)
-                            Text("CON: ${sub.cons}", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
+                            Text("PRO: ${sub.localizedPros(lang)}", fontSize = 11.sp, color = OrionColors.EmeraldSuccess)
+                            Text("CON: ${sub.localizedCons(lang)}", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
                             Text("Home: ${sub.preferredBiome.name}", style = MonoNumericStyle.copy(fontSize = 10.sp), color = OrionColors.TextSecondary)
                         }
                     }
@@ -705,7 +712,7 @@ private fun CampaignConfigPanel(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(str.campaignParameters, style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
-            Text(selectedRace.description, style = MaterialTheme.typography.bodyMedium, color = OrionColors.TextSecondary)
+            Text(selectedRace.localizedDescription(LocalAppLanguage.current), style = MaterialTheme.typography.bodyMedium, color = OrionColors.TextSecondary)
 
             // Galaxy Size
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -52,7 +52,11 @@ data class SubspeciesTrait(
     val pros: String,
     val cons: String,
     val preferredBiome: PlanetType = PlanetType.TERRAN,
-    val bonuses: RaceBonuses = RaceBonuses()
+    val bonuses: RaceBonuses = RaceBonuses(),
+    /** German localization (roadmap #49). */
+    val nameDe: String? = null,
+    val prosDe: String? = null,
+    val consDe: String? = null
 )
 
 @Serializable
@@ -64,6 +68,9 @@ data class RaceTrait(
     val category: RaceCategory,
     val colorHex: Long,
     val description: String,
+    /** German localization (roadmap #49); null falls back to [name]/[description]. */
+    val nameDe: String? = null,
+    val descriptionDe: String? = null,
     val bonuses: RaceBonuses,
     val subspecies: List<SubspeciesTrait> = emptyList()
 )

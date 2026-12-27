@@ -54,7 +54,11 @@ import com.stellarorion.strategy.data.local.SaveSlotEntity
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.network.DiscoveredHost
 import com.stellarorion.strategy.network.MultiplayerUiState
+import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
+import com.stellarorion.strategy.ui.localizedCons
+import com.stellarorion.strategy.ui.localizedDescription
+import com.stellarorion.strategy.ui.localizedPros
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -1020,11 +1024,12 @@ fun CodexDialog(
                                         modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp))
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("${r.name} [${r.category.displayName}]", fontWeight = FontWeight.Bold, color = Color(r.colorHex))
+                                        val lang = LocalAppLanguage.current
+                                        Text("${r.localizedName(lang)} [${r.category.displayName}]", fontWeight = FontWeight.Bold, color = Color(r.colorHex))
                                         Text("Leader: ${r.leader}", style = MaterialTheme.typography.labelMedium)
-                                        Text(r.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                        Text(r.localizedDescription(lang), style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                                         r.subspecies.forEach { sub ->
-                                            Text("• ${sub.name}: ${sub.pros} / ${sub.cons}", fontSize = 11.sp, color = OrionColors.AmberGold)
+                                            Text("• ${sub.name}: ${sub.localizedPros(lang)} / ${sub.localizedCons(lang)}", fontSize = 11.sp, color = OrionColors.AmberGold)
                                         }
                                     }
                                 }

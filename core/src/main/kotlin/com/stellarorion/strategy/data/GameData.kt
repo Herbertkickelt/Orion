@@ -99,10 +99,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF3B82F6,
             description = "Balanced diplomats and explorers with strong adaptability across all colonial environments.",
+            nameDe = "Terranen-Direktorium",
+            descriptionDe = "Ausgewogene Diplomaten und Entdecker mit hoher Anpassungsfähigkeit in allen Kolonialumgebungen.",
             bonuses = RaceBonuses(research = 0.10, production = 0.10, culture = 0.20, diplomacy = 15),
             subspecies = listOf(
-                SubspeciesTrait("terran_core", "Sol Core Citizens", "+10% Trade & +10 Diplomacy", "-5% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.10, diplomacy = 10, combat = -0.05)),
-                SubspeciesTrait("terran_frontier", "Frontier Pioneers", "+15% Growth & +10% Prod", "-10% Culture", PlanetType.ARID, RaceBonuses(growth = 0.15, production = 0.10, culture = -0.10))
+                SubspeciesTrait("terran_core", "Sol Core Citizens", "+10% Trade & +10 Diplomacy", "-5% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.10, diplomacy = 10, combat = -0.05, nameDe = null, prosDe = "+10% Handel & +10 Diplomatie", consDe = "-5% Kampf")),
+                SubspeciesTrait("terran_frontier", "Frontier Pioneers", "+15% Growth & +10% Prod", "-10% Culture", PlanetType.ARID, RaceBonuses(growth = 0.15, production = 0.10, culture = -0.10, nameDe = null, prosDe = "+15% Wachstum & +10% Prod.", consDe = "-10% Kultur"))
             )
         ),
         RaceId.MECHANOID to RaceTrait(
@@ -113,10 +115,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF06B6D4,
             description = "Synthetic hive mind with extreme industrial production and advanced computing power.",
+            nameDe = "Kybertronische Mechanoiden",
+            descriptionDe = "Synthetischer Schwarmgeist mit extremer Industrieproduktion und hochentwickelter Rechenleistung.",
             bonuses = RaceBonuses(production = 0.25, research = 0.15, empVulnerability = 0.25),
             subspecies = listOf(
-                SubspeciesTrait("mech_prime", "Core Logic Nodes", "+15% Research", "+15% EMP Vulnerability", PlanetType.BARREN, RaceBonuses(research = 0.15, empVulnerability = 0.15)),
-                SubspeciesTrait("mech_forge", "Heavy Forge Chassis", "+15% Production & +10% Combat", "-15% Trade", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, trade = -0.15))
+                SubspeciesTrait("mech_prime", "Core Logic Nodes", "+15% Research", "+15% EMP Vulnerability", PlanetType.BARREN, RaceBonuses(research = 0.15, empVulnerability = 0.15, nameDe = null, prosDe = "+15% Forschung", consDe = "+15% EMP-Anfälligkeit")),
+                SubspeciesTrait("mech_forge", "Heavy Forge Chassis", "+15% Production & +10% Combat", "-15% Trade", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, trade = -0.15, nameDe = null, prosDe = "+15% Prod.uktion & +10% Kampf", consDe = "-15% Handel"))
             )
         ),
         RaceId.PSILON to RaceTrait(
@@ -127,10 +131,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF8B5CF6,
             description = "Creative master scientists whose research versatility outpaces all other civilizations.",
+            nameDe = "Psilon-Technokratie",
+            descriptionDe = "Kreative Meisterschaftswissenschaftler, deren Forschungsvielfalt alle anderen Zivilisationen übertrifft.",
             bonuses = RaceBonuses(research = 0.35, combat = -0.05, creativeResearch = true),
             subspecies = listOf(
-                SubspeciesTrait("psilon_quasar", "Quasar Savants", "+15% Research", "-15% Combat", PlanetType.TERRAN, RaceBonuses(research = 0.15, combat = -0.15)),
-                SubspeciesTrait("psilon_shield", "Aegis Thinkers", "+20% Shield Bonus", "-10% Production", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, production = -0.10))
+                SubspeciesTrait("psilon_quasar", "Quasar Savants", "+15% Research", "-15% Combat", PlanetType.TERRAN, RaceBonuses(research = 0.15, combat = -0.15, nameDe = null, prosDe = "+15% Forschung", consDe = "-15% Kampf")),
+                SubspeciesTrait("psilon_shield", "Aegis Thinkers", "+20% Shield Bonus", "-10% Production", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, production = -0.10, nameDe = null, prosDe = "+20% Schild Bonus", consDe = "-10% Prod.uktion"))
             )
         ),
         RaceId.KLACKON to RaceTrait(
@@ -141,10 +147,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF10B981,
             description = "Industrious insectoid collective that converts minerals into planetary output with zero waste.",
+            nameDe = "Klackon-Schwarm",
+            descriptionDe = "Fleißiges Insektenkollektiv, das Mineralien ohne Verschwendung in Planetarproduktion umwandelt.",
             bonuses = RaceBonuses(production = 0.30, growth = 0.20, diplomacy = -10),
             subspecies = listOf(
-                SubspeciesTrait("klackon_chitin", "Armored Brood", "+15% Combat & +10% Prod", "-15% Research", PlanetType.ARID, RaceBonuses(combat = 0.15, production = 0.10, research = -0.15)),
-                SubspeciesTrait("klackon_nectar", "Royal Hive", "+20% Growth", "+10% Upkeep", PlanetType.TERRAN, RaceBonuses(growth = 0.20, upkeepMod = 0.10))
+                SubspeciesTrait("klackon_chitin", "Armored Brood", "+15% Combat & +10% Prod", "-15% Research", PlanetType.ARID, RaceBonuses(combat = 0.15, production = 0.10, research = -0.15, nameDe = null, prosDe = "+15% Kampf & +10% Prod.", consDe = "-15% Forschung")),
+                SubspeciesTrait("klackon_nectar", "Royal Hive", "+20% Growth", "+10% Upkeep", PlanetType.TERRAN, RaceBonuses(growth = 0.20, upkeepMod = 0.10, nameDe = null, prosDe = "+20% Wachstum", consDe = "+10% Unterhalt"))
             )
         ),
         RaceId.SILICOID to RaceTrait(
@@ -155,10 +163,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFF59E0B,
             description = "Rock-based lifeforms immune to hostile planet conditions and industrial pollution.",
+            nameDe = "Silicoid-Lithovoren",
+            descriptionDe = "Gesteinsbasierte Lebensformen, immun gegen feindliche Planetenbedingungen und Industriemüll.",
             bonuses = RaceBonuses(combat = 0.20, culture = 0.10, growth = -0.10),
             subspecies = listOf(
-                SubspeciesTrait("sil_magma", "Magma Born", "+15% Production & +10% Combat", "-15 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, diplomacy = -15)),
-                SubspeciesTrait("sil_quartz", "Quartz Resonators", "+20% Shields & +10% Research", "-10% Growth", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, research = 0.10, growth = -0.10))
+                SubspeciesTrait("sil_magma", "Magma Born", "+15% Production & +10% Combat", "-15 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, diplomacy = -15, nameDe = null, prosDe = "+15% Prod.uktion & +10% Kampf", consDe = "-15 Diplomatie")),
+                SubspeciesTrait("sil_quartz", "Quartz Resonators", "+20% Shields & +10% Research", "-10% Growth", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, research = 0.10, growth = -0.10, nameDe = null, prosDe = "+20% Schilds & +10% Forschung", consDe = "-10% Wachstum"))
             )
         ),
         RaceId.DRACONIS to RaceTrait(
@@ -169,10 +179,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFEF4444,
             description = "Fierce reptilian warlords with formidable warship attack bonuses and aggressive expansionism.",
+            nameDe = "Draconis-Sternenreich",
+            descriptionDe = "Heftige reptilische Kriegsfürsten mit gewaltigen Kriegsschiffs-Boni und aggressivem Expansionismus.",
             bonuses = RaceBonuses(combat = 0.30, production = 0.10, diplomacy = -15),
             subspecies = listOf(
-                SubspeciesTrait("drac_imperial", "Crimson Wyrms", "+15% Combat", "+15% Ship Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.15, upkeepMod = 0.15)),
-                SubspeciesTrait("drac_noble", "Sun Scale Caste", "+15% Culture & +15 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(culture = 0.15, diplomacy = 15, combat = -0.10))
+                SubspeciesTrait("drac_imperial", "Crimson Wyrms", "+15% Combat", "+15% Ship Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.15, upkeepMod = 0.15, nameDe = null, prosDe = "+15% Kampf", consDe = "+15% Ship Unterhalt")),
+                SubspeciesTrait("drac_noble", "Sun Scale Caste", "+15% Culture & +15 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(culture = 0.15, diplomacy = 15, combat = -0.10, nameDe = null, prosDe = "+15% Kultur & +15 Diplomatie", consDe = "-10% Kampf"))
             )
         ),
         RaceId.ZEEDIAN to RaceTrait(
@@ -183,10 +195,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF14B8A6,
             description = "Psionic telepathic masters who excel in diplomacy, espionage, and cultural influence.",
+            nameDe = "Zeedisches Kollektiv",
+            descriptionDe = "Psionische Telepathie-Meister, die in Diplomatie, Spionage und kulturellem Einfluss glänzen.",
             bonuses = RaceBonuses(culture = 0.30, research = 0.10, espionageBonus = 0.25),
             subspecies = listOf(
-                SubspeciesTrait("zeed_telepath", "Mind Weavers", "+25% Espionage & +15 Diplomacy", "-10% Production", PlanetType.OCEAN, RaceBonuses(espionageBonus = 0.25, diplomacy = 15, production = -0.10)),
-                SubspeciesTrait("zeed_astral", "Astral Prophets", "+15% Research & +15% Shields", "-10% Growth", PlanetType.GAIA, RaceBonuses(research = 0.15, shieldBonus = 0.15, growth = -0.10))
+                SubspeciesTrait("zeed_telepath", "Mind Weavers", "+25% Espionage & +15 Diplomacy", "-10% Production", PlanetType.OCEAN, RaceBonuses(espionageBonus = 0.25, diplomacy = 15, production = -0.10, nameDe = null, prosDe = "+25% Spionage & +15 Diplomatie", consDe = "-10% Prod.uktion")),
+                SubspeciesTrait("zeed_astral", "Astral Prophets", "+15% Research & +15% Shields", "-10% Growth", PlanetType.GAIA, RaceBonuses(research = 0.15, shieldBonus = 0.15, growth = -0.10, nameDe = null, prosDe = "+15% Forschung & +15% Schilds", consDe = "-10% Wachstum"))
             )
         ),
         RaceId.ORION_SYNDICATE to RaceTrait(
@@ -197,10 +211,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFFEAB308,
             description = "Augmented merchants and smugglers generating massive MegaCredit revenues from trade.",
+            nameDe = "Orion-Handelssyndikat",
+            descriptionDe = "Augmentierte Händler und Schmuggler, die gewaltige Megacredit-Einnahmen aus dem Handel ziehen.",
             bonuses = RaceBonuses(trade = 0.35, production = 0.10, espionageBonus = 0.15),
             subspecies = listOf(
-                SubspeciesTrait("orion_bank", "Vault Magnates", "+25% Trade", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.25, combat = -0.10)),
-                SubspeciesTrait("orion_corsair", "Black-Market Raiders", "+15% Combat & +20% Espionage", "-15 Diplomacy", PlanetType.BARREN, RaceBonuses(combat = 0.15, espionageBonus = 0.20, diplomacy = -15))
+                SubspeciesTrait("orion_bank", "Vault Magnates", "+25% Trade", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.25, combat = -0.10, nameDe = null, prosDe = "+25% Handel", consDe = "-10% Kampf")),
+                SubspeciesTrait("orion_corsair", "Black-Market Raiders", "+15% Combat & +20% Espionage", "-15 Diplomacy", PlanetType.BARREN, RaceBonuses(combat = 0.15, espionageBonus = 0.20, diplomacy = -15, nameDe = null, prosDe = "+15% Kampf & +20% Spionage", consDe = "-15 Diplomatie"))
             )
         ),
 
@@ -213,10 +229,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF22C55E,
             description = "Bioluminescent floral sentients who nurture lush worlds and accelerate population growth.",
+            nameDe = "Sylvari-Grünverwandte",
+            descriptionDe = "Biolumineszente pflanzliche Sentients, die üppige Welten pflegen und das Bevölkerungswachstum beschleunigen.",
             bonuses = RaceBonuses(growth = 0.30, culture = 0.20, production = -0.05),
             subspecies = listOf(
-                SubspeciesTrait("syl_canopy", "Canopy Dreamers", "+20% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.20, research = 0.15, combat = -0.15)),
-                SubspeciesTrait("syl_thorn", "Thornbloom Wardens", "+15% Combat & +15% Growth", "-10% Trade", PlanetType.TERRAN, RaceBonuses(combat = 0.15, growth = 0.15, trade = -0.10))
+                SubspeciesTrait("syl_canopy", "Canopy Dreamers", "+20% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.20, research = 0.15, combat = -0.15, nameDe = null, prosDe = "+20% Kultur & +15% Forschung", consDe = "-15% Kampf")),
+                SubspeciesTrait("syl_thorn", "Thornbloom Wardens", "+15% Combat & +15% Growth", "-10% Trade", PlanetType.TERRAN, RaceBonuses(combat = 0.15, growth = 0.15, trade = -0.10, nameDe = null, prosDe = "+15% Kampf & +15% Wachstum", consDe = "-10% Handel"))
             )
         ),
         RaceId.AETHERION to RaceTrait(
@@ -227,10 +245,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF0EA5E9,
             description = "Abyssal aquatic cephalopods wielding harmonic energy shields and deep-ocean science.",
+            nameDe = "Aetherion-Leviathane",
+            descriptionDe = "Abgründige aquatische Kopffüßler mit harmonischen Energieschilden und Tiefsee-Wissenschaft.",
             bonuses = RaceBonuses(shieldBonus = 0.25, research = 0.20, production = -0.05),
             subspecies = listOf(
-                SubspeciesTrait("aeth_abyss", "Abyssal Krill-Lords", "+20% Shields & +10% Combat", "-15% Growth", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, combat = 0.10, growth = -0.15)),
-                SubspeciesTrait("aeth_reef", "Tidal Scholars", "+15% Research & +15% Trade", "-10% Production", PlanetType.OCEAN, RaceBonuses(research = 0.15, trade = 0.15, production = -0.10))
+                SubspeciesTrait("aeth_abyss", "Abyssal Krill-Lords", "+20% Shields & +10% Combat", "-15% Growth", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, combat = 0.10, growth = -0.15, nameDe = null, prosDe = "+20% Schilds & +10% Kampf", consDe = "-15% Wachstum")),
+                SubspeciesTrait("aeth_reef", "Tidal Scholars", "+15% Research & +15% Trade", "-10% Production", PlanetType.OCEAN, RaceBonuses(research = 0.15, trade = 0.15, production = -0.10, nameDe = null, prosDe = "+15% Forschung & +15% Handel", consDe = "-10% Prod.uktion"))
             )
         ),
         RaceId.VESPERA to RaceTrait(
@@ -241,10 +261,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFA855F7,
             description = "Nocturnal wing-borne spies masters of stealth ops, sensor evasion, and precision strikes.",
+            nameDe = "Vespera-Schattenverwandte",
+            descriptionDe = "Nachtaktive geflügelte Spione – Meister der Tarnoperationen, Sensorvermeidung und Präzisionsschläge.",
             bonuses = RaceBonuses(espionageBonus = 0.35, sensorBonus = 2, combat = 0.10, diplomacy = -10),
             subspecies = listOf(
-                SubspeciesTrait("vesp_eclipse", "Eclipse Stalkers", "+25% Espionage & +1 Sensor", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(espionageBonus = 0.25, sensorBonus = 1, trade = -0.15)),
-                SubspeciesTrait("vesp_velvet", "Velvet Envoys", "+20% Trade & +20 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.20, diplomacy = 20, combat = -0.10))
+                SubspeciesTrait("vesp_eclipse", "Eclipse Stalkers", "+25% Espionage & +1 Sensor", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(espionageBonus = 0.25, sensorBonus = 1, trade = -0.15, nameDe = null, prosDe = "+25% Spionage & +1 Sensor", consDe = "-15% Handel")),
+                SubspeciesTrait("vesp_velvet", "Velvet Envoys", "+20% Trade & +20 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.20, diplomacy = 20, combat = -0.10, nameDe = null, prosDe = "+20% Handel & +20 Diplomatie", consDe = "-10% Kampf"))
             )
         ),
         RaceId.SOLARIX to RaceTrait(
@@ -255,10 +277,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFFACC15,
             description = "Avian solar-powered aristocrats radiating pure cultural majesty and rapid warship agility.",
+            nameDe = "Solarix-Photovoren",
+            descriptionDe = "Vogelartige, solarbetriebene Aristokraten, die kulturelle Majestät und schnelle Kriegsschiff-Agilität ausstrahlen.",
             bonuses = RaceBonuses(culture = 0.25, trade = 0.20, research = 0.10),
             subspecies = listOf(
-                SubspeciesTrait("sol_zenith", "Zenith Sun-Priests", "+25% Culture & +15 Diplomacy", "-10% Production", PlanetType.ARID, RaceBonuses(culture = 0.25, diplomacy = 15, production = -0.10)),
-                SubspeciesTrait("sol_corona", "Corona Lancers", "+20% Combat", "+15% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.20, upkeepMod = 0.15))
+                SubspeciesTrait("sol_zenith", "Zenith Sun-Priests", "+25% Culture & +15 Diplomacy", "-10% Production", PlanetType.ARID, RaceBonuses(culture = 0.25, diplomacy = 15, production = -0.10, nameDe = null, prosDe = "+25% Kultur & +15 Diplomatie", consDe = "-10% Prod.uktion")),
+                SubspeciesTrait("sol_corona", "Corona Lancers", "+20% Combat", "+15% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.20, upkeepMod = 0.15, nameDe = null, prosDe = "+20% Kampf", consDe = "+15% Unterhalt"))
             )
         ),
         RaceId.MYKORRHIZA to RaceTrait(
@@ -269,10 +293,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF84CC16,
             description = "Symbiotic fungal network thriving across toxic and frozen biospheres with minimal upkeep.",
+            nameDe = "Mykorrhiza-Sporengeist",
+            descriptionDe = "Symbiotisches Pilznetzwerk, das in toxischen und gefrorenen Biosphären mit minimalem Unterhalt gedeiht.",
             bonuses = RaceBonuses(growth = 0.25, upkeepMod = -0.20, research = 0.05),
             subspecies = listOf(
-                SubspeciesTrait("myk_frost", "Permafrost Spores", "+20% Production", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(production = 0.20, trade = -0.15)),
-                SubspeciesTrait("myk_bloom", "Nectar Symbionts", "+20% Growth & +15 Diplomacy", "-15% Combat", PlanetType.GAIA, RaceBonuses(growth = 0.20, diplomacy = 15, combat = -0.15))
+                SubspeciesTrait("myk_frost", "Permafrost Spores", "+20% Production", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(production = 0.20, trade = -0.15, nameDe = null, prosDe = "+20% Prod.uktion", consDe = "-15% Handel")),
+                SubspeciesTrait("myk_bloom", "Nectar Symbionts", "+20% Growth & +15 Diplomacy", "-15% Combat", PlanetType.GAIA, RaceBonuses(growth = 0.20, diplomacy = 15, combat = -0.15, nameDe = null, prosDe = "+20% Wachstum & +15 Diplomatie", consDe = "-15% Kampf"))
             )
         ),
         RaceId.KAELOR to RaceTrait(
@@ -283,10 +309,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFF97316,
             description = "Lupine frost-hunters prized for boarding parties, ground invasions, and relentless pack tactics.",
+            nameDe = "Kaelor-Rudelclans",
+            descriptionDe = "Wolfsartige Frostjäger, gefeiert für Enterkommandos, Bodeninvasionen und erbarmungslose Rudeltaktiken.",
             bonuses = RaceBonuses(combat = 0.25, sensorBonus = 1, growth = 0.10, research = -0.05),
             subspecies = listOf(
-                SubspeciesTrait("kael_ice", "Glacier Stalkers", "+15% Combat & +15% Prod", "-10% Diplomacy", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, production = 0.15, diplomacy = -10)),
-                SubspeciesTrait("kael_steppe", "Steppe Outriders", "+20% Trade & +1 Sensor", "-10% Shields", PlanetType.ARID, RaceBonuses(trade = 0.20, sensorBonus = 1, shieldBonus = -0.10))
+                SubspeciesTrait("kael_ice", "Glacier Stalkers", "+15% Combat & +15% Prod", "-10% Diplomacy", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, production = 0.15, diplomacy = -10, nameDe = null, prosDe = "+15% Kampf & +15% Prod.", consDe = "-10% Diplomatie")),
+                SubspeciesTrait("kael_steppe", "Steppe Outriders", "+20% Trade & +1 Sensor", "-10% Shields", PlanetType.ARID, RaceBonuses(trade = 0.20, sensorBonus = 1, shieldBonus = -0.10, nameDe = null, prosDe = "+20% Handel & +1 Sensor", consDe = "-10% Schilds"))
             )
         ),
         RaceId.IGNIS to RaceTrait(
@@ -297,10 +325,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFDC2626,
             description = "Plasma-veined volcanic extremophiles fueling heavy foundries and blistering thermal weapons.",
+            nameDe = "Ignis-Feuergeborene",
+            descriptionDe = "Plasmaadervulkanische Extremophile, die schwere Gießereien und glühende Thermowaffen speisen.",
             bonuses = RaceBonuses(production = 0.25, combat = 0.20, growth = -0.10),
             subspecies = listOf(
-                SubspeciesTrait("ign_cinder", "Cinder Smiths", "+20% Production", "-15% Culture", PlanetType.VOLCANIC, RaceBonuses(production = 0.20, culture = -0.15)),
-                SubspeciesTrait("ign_flare", "Solar Flare Zealots", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15))
+                SubspeciesTrait("ign_cinder", "Cinder Smiths", "+20% Production", "-15% Culture", PlanetType.VOLCANIC, RaceBonuses(production = 0.20, culture = -0.15, nameDe = null, prosDe = "+20% Prod.uktion", consDe = "-15% Kultur")),
+                SubspeciesTrait("ign_flare", "Solar Flare Zealots", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15, nameDe = null, prosDe = "+20% Kampf", consDe = "+15% Unterhalt"))
             )
         ),
 
@@ -313,10 +343,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF38BDF8,
             description = "Temporal prediction machines calculating optimal scientific breakthroughs ahead of rivals.",
+            nameDe = "Chronos-Prime-Automaten",
+            descriptionDe = "Temporale Vorhersagemaschinen, die optimale wissenschaftliche Durchbrüche vor den Rivalen berechnen.",
             bonuses = RaceBonuses(research = 0.30, sensorBonus = 2, empVulnerability = 0.25),
             subspecies = listOf(
-                SubspeciesTrait("chr_prophecy", "Quantum Oracles", "+20% Research", "-15% Production", PlanetType.BARREN, RaceBonuses(research = 0.20, production = -0.15)),
-                SubspeciesTrait("chr_paradox", "Paradox Frames", "+15% Shields & +10% Combat", "+15% EMP Vulnerability", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, combat = 0.10, empVulnerability = 0.15))
+                SubspeciesTrait("chr_prophecy", "Quantum Oracles", "+20% Research", "-15% Production", PlanetType.BARREN, RaceBonuses(research = 0.20, production = -0.15, nameDe = null, prosDe = "+20% Forschung", consDe = "-15% Prod.uktion")),
+                SubspeciesTrait("chr_paradox", "Paradox Frames", "+15% Shields & +10% Combat", "+15% EMP Vulnerability", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, combat = 0.10, empVulnerability = 0.15, nameDe = null, prosDe = "+15% Schilds & +10% Kampf", consDe = "+15% EMP-Anfälligkeit"))
             )
         ),
         RaceId.AEGIS_BASTION to RaceTrait(
@@ -327,10 +359,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF6366F1,
             description = "Autonomous orbital defense network built to fortify starlanes with impenetrable shields.",
+            nameDe = "Aegis-Bastion-Protokoll",
+            descriptionDe = "Autonomes Orbitalverteidigungsnetzwerk, gebaut, um Sternenstraßen mit undurchdringlichen Schilden zu festigen.",
             bonuses = RaceBonuses(shieldBonus = 0.35, production = 0.15, empVulnerability = 0.15),
             subspecies = listOf(
-                SubspeciesTrait("aeg_citadel", "Citadel Cores", "+20% Shields & -15% Upkeep", "-15% Trade", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, upkeepMod = -0.15, trade = -0.15)),
-                SubspeciesTrait("aeg_warden", "Interceptor Drones", "+15% Combat & +1 Sensor", "+15% Upkeep", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, sensorBonus = 1, upkeepMod = 0.15))
+                SubspeciesTrait("aeg_citadel", "Citadel Cores", "+20% Shields & -15% Upkeep", "-15% Trade", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, upkeepMod = -0.15, trade = -0.15, nameDe = null, prosDe = "+20% Schilds & -15% Unterhalt", consDe = "-15% Handel")),
+                SubspeciesTrait("aeg_warden", "Interceptor Drones", "+15% Combat & +1 Sensor", "+15% Upkeep", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, sensorBonus = 1, upkeepMod = 0.15, nameDe = null, prosDe = "+15% Kampf & +1 Sensor", consDe = "+15% Unterhalt"))
             )
         ),
         RaceId.FERRUM_SWARM to RaceTrait(
@@ -341,10 +375,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF64748B,
             description = "Self-replicating grey-goo constructors consuming asteroid belts for cheap mass fleets.",
+            nameDe = "Ferrum-Naniten-Schwarm",
+            descriptionDe = "Selbstreplizierende Graue-Goo-Konstruktoren, die Asteroidengürtel für billige Massenflotten verwerten.",
             bonuses = RaceBonuses(production = 0.30, upkeepMod = -0.20, diplomacy = -20, empVulnerability = 0.30),
             subspecies = listOf(
-                SubspeciesTrait("fer_replicator", "Hyper-Replicators", "+20% Growth & +10% Prod", "-15% Research", PlanetType.BARREN, RaceBonuses(growth = 0.20, production = 0.10, research = -0.15)),
-                SubspeciesTrait("fer_breaker", "Hull Shredders", "+20% Combat", "+20% EMP Vulnerability", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, empVulnerability = 0.20))
+                SubspeciesTrait("fer_replicator", "Hyper-Replicators", "+20% Growth & +10% Prod", "-15% Research", PlanetType.BARREN, RaceBonuses(growth = 0.20, production = 0.10, research = -0.15, nameDe = null, prosDe = "+20% Wachstum & +10% Prod.", consDe = "-15% Forschung")),
+                SubspeciesTrait("fer_breaker", "Hull Shredders", "+20% Combat", "+20% EMP Vulnerability", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, empVulnerability = 0.20, nameDe = null, prosDe = "+20% Kampf", consDe = "+20% EMP-Anfälligkeit"))
             )
         ),
         RaceId.VALHALLA_ENGINES to RaceTrait(
@@ -355,10 +391,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFFE11D48,
             description = "Ancient robotic crusaders forged purely for overwhelming battleship firepower.",
+            nameDe = "Walhalla-Kriegsmaschinen",
+            descriptionDe = "Uralte robotische Kreuzritter, geschmiedet einzig für überwältigende Schlachtschiff-Feuerkraft.",
             bonuses = RaceBonuses(combat = 0.35, production = 0.15, empVulnerability = 0.20),
             subspecies = listOf(
-                SubspeciesTrait("val_berserk", "Siege Colossus", "+20% Combat", "-20 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, diplomacy = -20)),
-                SubspeciesTrait("val_aegis", "Honor Guard Chassis", "+15% Shields & +10% Culture", "-10% Production", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, culture = 0.10, production = -0.10))
+                SubspeciesTrait("val_berserk", "Siege Colossus", "+20% Combat", "-20 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, diplomacy = -20, nameDe = null, prosDe = "+20% Kampf", consDe = "-20 Diplomatie")),
+                SubspeciesTrait("val_aegis", "Honor Guard Chassis", "+15% Shields & +10% Culture", "-10% Production", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, culture = 0.10, production = -0.10, nameDe = null, prosDe = "+15% Schilds & +10% Kultur", consDe = "-10% Prod.uktion"))
             )
         ),
         RaceId.ARCHIVIST_ZERO to RaceTrait(
@@ -369,10 +407,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF0D9488,
             description = "Creative android librarians cataloging precursor relics and galactic culture.",
+            nameDe = "Archivist-Zero-Tresore",
+            descriptionDe = "Kreative Androiden-Bibliothekare, die Vorläuferrelikte und galaktische Kultur katalogisieren.",
             bonuses = RaceBonuses(research = 0.20, culture = 0.25, diplomacy = 15, empVulnerability = 0.20, creativeResearch = true),
             subspecies = listOf(
-                SubspeciesTrait("arc_relic", "Relic Decoders", "+20% Research & +1 Sensor", "-15% Combat", PlanetType.BARREN, RaceBonuses(research = 0.20, sensorBonus = 1, combat = -0.15)),
-                SubspeciesTrait("arc_envoy", "Diplomatic Couriers", "+25% Trade & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(trade = 0.25, diplomacy = 15, production = -0.10))
+                SubspeciesTrait("arc_relic", "Relic Decoders", "+20% Research & +1 Sensor", "-15% Combat", PlanetType.BARREN, RaceBonuses(research = 0.20, sensorBonus = 1, combat = -0.15, nameDe = null, prosDe = "+20% Forschung & +1 Sensor", consDe = "-15% Kampf")),
+                SubspeciesTrait("arc_envoy", "Diplomatic Couriers", "+25% Trade & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(trade = 0.25, diplomacy = 15, production = -0.10, nameDe = null, prosDe = "+25% Handel & +15 Diplomatie", consDe = "-10% Prod.uktion"))
             )
         ),
         RaceId.HELIOS_AUTOMATA to RaceTrait(
@@ -383,10 +423,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFFF59E0B,
             description = "Photovoltaic construct collectives powering gigantic orbital economies and trade lanes.",
+            nameDe = "Helios-Dyson-Kollektiv",
+            descriptionDe = "Photovoltaische Konstrukt-Kollektive, die gewaltige Orbitalekonomien und Handelsrouten speisen.",
             bonuses = RaceBonuses(trade = 0.30, production = 0.20, empVulnerability = 0.25),
             subspecies = listOf(
-                SubspeciesTrait("hel_array", "Dyson Collectors", "+20% Trade & -15% Upkeep", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.20, upkeepMod = -0.15, combat = -0.10)),
-                SubspeciesTrait("hel_beam", "Solar Lance Units", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15))
+                SubspeciesTrait("hel_array", "Dyson Collectors", "+20% Trade & -15% Upkeep", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.20, upkeepMod = -0.15, combat = -0.10, nameDe = null, prosDe = "+20% Handel & -15% Unterhalt", consDe = "-10% Kampf")),
+                SubspeciesTrait("hel_beam", "Solar Lance Units", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15, nameDe = null, prosDe = "+20% Kampf", consDe = "+15% Unterhalt"))
             )
         ),
 
@@ -399,10 +441,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFF06B6D4,
             description = "Transhuman cybernetic engineers fusing neural lattices with modular warship factories.",
+            nameDe = "Nexis-Neurale Union",
+            descriptionDe = "Transhumane kybernetische Ingenieure, die neuronale Gitter mit modularen Kriegsschiffsfabriken verschmelzen.",
             bonuses = RaceBonuses(research = 0.20, production = 0.20, upkeepMod = 0.10),
             subspecies = listOf(
-                SubspeciesTrait("nex_cortex", "Neural Overclock", "+15% Research & +15% Espionage", "-10% Growth", PlanetType.TERRAN, RaceBonuses(research = 0.15, espionageBonus = 0.15, growth = -0.10)),
-                SubspeciesTrait("nex_chrome", "Chrome Laborers", "+20% Production", "+15% Upkeep", PlanetType.BARREN, RaceBonuses(production = 0.20, upkeepMod = 0.15))
+                SubspeciesTrait("nex_cortex", "Neural Overclock", "+15% Research & +15% Espionage", "-10% Growth", PlanetType.TERRAN, RaceBonuses(research = 0.15, espionageBonus = 0.15, growth = -0.10, nameDe = null, prosDe = "+15% Forschung & +15% Spionage", consDe = "-10% Wachstum")),
+                SubspeciesTrait("nex_chrome", "Chrome Laborers", "+20% Production", "+15% Upkeep", PlanetType.BARREN, RaceBonuses(production = 0.20, upkeepMod = 0.15, nameDe = null, prosDe = "+20% Prod.uktion", consDe = "+15% Unterhalt"))
             )
         ),
         RaceId.VALKYRIA_ORDER to RaceTrait(
@@ -413,10 +457,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFFEC4899,
             description = "Cyber-armored knightly orders fielding elite shielded cruisers with honorable discipline.",
+            nameDe = "Valkyria-Stahlorden",
+            descriptionDe = "Cyber-gepanzerte Ritterorden mit elitären geschützten Kreuzern und ehrenvoller Disziplin.",
             bonuses = RaceBonuses(combat = 0.25, shieldBonus = 0.20, diplomacy = 10),
             subspecies = listOf(
-                SubspeciesTrait("vlk_paladin", "Seraphim Exo-Suits", "+15% Combat & +15% Shields", "-15% Growth", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, shieldBonus = 0.15, growth = -0.15)),
-                SubspeciesTrait("vlk_herald", "Star Heralds", "+20% Culture & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(culture = 0.20, diplomacy = 15, production = -0.10))
+                SubspeciesTrait("vlk_paladin", "Seraphim Exo-Suits", "+15% Combat & +15% Shields", "-15% Growth", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, shieldBonus = 0.15, growth = -0.15, nameDe = null, prosDe = "+15% Kampf & +15% Schilds", consDe = "-15% Wachstum")),
+                SubspeciesTrait("vlk_herald", "Star Heralds", "+20% Culture & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(culture = 0.20, diplomacy = 15, production = -0.10, nameDe = null, prosDe = "+20% Kultur & +15 Diplomatie", consDe = "-10% Prod.uktion"))
             )
         ),
         RaceId.SYNAPSE_HIVE to RaceTrait(
@@ -427,10 +473,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFF10B981,
             description = "Organic brains wired into cybernetic drones, uniting rapid growth with precision targeting.",
+            nameDe = "Synapse-Biomech-Schwarm",
+            descriptionDe = "Organische Gehirne, vernetzt mit kybernetischen Drohnen – vereinen schnelles Wachstum mit Präzisionszielung.",
             bonuses = RaceBonuses(growth = 0.20, research = 0.15, production = 0.10, diplomacy = -15),
             subspecies = listOf(
-                SubspeciesTrait("syn_drone", "Worker Drones", "+20% Production & +10% Growth", "-15% Culture", PlanetType.ARID, RaceBonuses(production = 0.20, growth = 0.10, culture = -0.15)),
-                SubspeciesTrait("syn_psilink", "Psi-Link Savants", "+20% Research & +15% Espionage", "+15% EMP Vulnerability", PlanetType.OCEAN, RaceBonuses(research = 0.20, espionageBonus = 0.15, empVulnerability = 0.15))
+                SubspeciesTrait("syn_drone", "Worker Drones", "+20% Production & +10% Growth", "-15% Culture", PlanetType.ARID, RaceBonuses(production = 0.20, growth = 0.10, culture = -0.15, nameDe = null, prosDe = "+20% Prod.uktion & +10% Wachstum", consDe = "-15% Kultur")),
+                SubspeciesTrait("syn_psilink", "Psi-Link Savants", "+20% Research & +15% Espionage", "+15% EMP Vulnerability", PlanetType.OCEAN, RaceBonuses(research = 0.20, espionageBonus = 0.15, empVulnerability = 0.15, nameDe = null, prosDe = "+20% Forschung & +15% Spionage", consDe = "+15% EMP-Anfälligkeit"))
             )
         ),
         RaceId.TACHYON_CORSAIRS to RaceTrait(
@@ -441,10 +489,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFFF43F5E,
             description = "Void-augmented raiders striking supply lines with cloaked scouts and black-market trade.",
+            nameDe = "Tachyon-Cyber-Korsaren",
+            descriptionDe = "Void-augmentierte Räuber, die Nachschublinien mit getarnten Aufklärern und Schwarzmarkthandel treffen.",
             bonuses = RaceBonuses(trade = 0.20, combat = 0.15, espionageBonus = 0.25, sensorBonus = 1),
             subspecies = listOf(
-                SubspeciesTrait("tac_ghost", "Phase Raiders", "+25% Espionage & +15% Combat", "-20 Diplomacy", PlanetType.BARREN, RaceBonuses(espionageBonus = 0.25, combat = 0.15, diplomacy = -20)),
-                SubspeciesTrait("tac_broker", "Freebooter Brokers", "+25% Trade", "-10% Shields", PlanetType.OCEAN, RaceBonuses(trade = 0.25, shieldBonus = -0.10))
+                SubspeciesTrait("tac_ghost", "Phase Raiders", "+25% Espionage & +15% Combat", "-20 Diplomacy", PlanetType.BARREN, RaceBonuses(espionageBonus = 0.25, combat = 0.15, diplomacy = -20, nameDe = null, prosDe = "+25% Spionage & +15% Kampf", consDe = "-20 Diplomatie")),
+                SubspeciesTrait("tac_broker", "Freebooter Brokers", "+25% Trade", "-10% Shields", PlanetType.OCEAN, RaceBonuses(trade = 0.25, shieldBonus = -0.10, nameDe = null, prosDe = "+25% Handel", consDe = "-10% Schilds"))
             )
         ),
         RaceId.XENO_GRAFT to RaceTrait(
@@ -455,10 +505,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFF8B5CF6,
             description = "Flesh-and-chrome geneticists adapting seamlessly to toxic worlds through synthetic organs.",
+            nameDe = "Xeno-Graft-Direktorium",
+            descriptionDe = "Fleisch-und-Chrom-Genetiker, die sich durch synthetische Organe nahtlos an Giftwelten anpassen.",
             bonuses = RaceBonuses(growth = 0.20, research = 0.15, shieldBonus = 0.10),
             subspecies = listOf(
-                SubspeciesTrait("xeno_titan", "Titan Splicers", "+20% Combat & +10% Prod", "-15% Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, production = 0.10, diplomacy = -15)),
-                SubspeciesTrait("xeno_synth", "Bio-Circuit Guild", "+20% Research & -15% Upkeep", "-10% Combat", PlanetType.GAIA, RaceBonuses(research = 0.20, upkeepMod = -0.15, combat = -0.10))
+                SubspeciesTrait("xeno_titan", "Titan Splicers", "+20% Combat & +10% Prod", "-15% Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, production = 0.10, diplomacy = -15, nameDe = null, prosDe = "+20% Kampf & +10% Prod.", consDe = "-15% Diplomatie")),
+                SubspeciesTrait("xeno_synth", "Bio-Circuit Guild", "+20% Research & -15% Upkeep", "-10% Combat", PlanetType.GAIA, RaceBonuses(research = 0.20, upkeepMod = -0.15, combat = -0.10, nameDe = null, prosDe = "+20% Forschung & -15% Unterhalt", consDe = "-10% Kampf"))
             )
         ),
         RaceId.AURELIA_ARISTOCRACY to RaceTrait(
@@ -469,10 +521,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFFEAB308,
             description = "Immortal golden-plated nobles commanding boundless trade guilds and cultural dominance.",
+            nameDe = "Aurelia-Vergoldete Cyborgs",
+            descriptionDe = "Unsterbliche goldgepanzerte Adlige, die grenzenlose Handelsgilden und kulturelle Dominanz befehligen.",
             bonuses = RaceBonuses(trade = 0.30, culture = 0.25, diplomacy = 20, upkeepMod = 0.10),
             subspecies = listOf(
-                SubspeciesTrait("aur_patron", "Artisan Patrons", "+25% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.25, research = 0.15, combat = -0.15)),
-                SubspeciesTrait("aur_gilded", "Gilded Mercenaries", "+15% Combat & +20% Trade", "+20% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.15, trade = 0.20, upkeepMod = 0.20))
+                SubspeciesTrait("aur_patron", "Artisan Patrons", "+25% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.25, research = 0.15, combat = -0.15, nameDe = null, prosDe = "+25% Kultur & +15% Forschung", consDe = "-15% Kampf")),
+                SubspeciesTrait("aur_gilded", "Gilded Mercenaries", "+15% Combat & +20% Trade", "+20% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.15, trade = 0.20, upkeepMod = 0.20, nameDe = null, prosDe = "+15% Kampf & +20% Handel", consDe = "+20% Unterhalt"))
             )
         ),
         RaceId.OBSIDIAN_WALKERS to RaceTrait(
@@ -483,10 +537,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFF78716C,
             description = "Stoic cyber-monks who trade bodily frailty for obsidian exoskeletons and zero upkeep.",
+            nameDe = "Obsidian-Mech-Asketen",
+            descriptionDe = "Stoische Cyber-Mönche, die körperliche Gebrechen gegen Obsidian-Exoskelette und null Unterhalt tauschen.",
             bonuses = RaceBonuses(upkeepMod = -0.25, shieldBonus = 0.20, production = 0.15),
             subspecies = listOf(
-                SubspeciesTrait("obs_monk", "Silent Monolith", "+20% Research & -15% Upkeep", "-15% Growth", PlanetType.BARREN, RaceBonuses(research = 0.20, upkeepMod = -0.15, growth = -0.15)),
-                SubspeciesTrait("obs_templar", "Iron Templars", "+20% Combat & +10% Shields", "-15% Trade", PlanetType.ARID, RaceBonuses(combat = 0.20, shieldBonus = 0.10, trade = -0.15))
+                SubspeciesTrait("obs_monk", "Silent Monolith", "+20% Research & -15% Upkeep", "-15% Growth", PlanetType.BARREN, RaceBonuses(research = 0.20, upkeepMod = -0.15, growth = -0.15, nameDe = null, prosDe = "+20% Forschung & -15% Unterhalt", consDe = "-15% Wachstum")),
+                SubspeciesTrait("obs_templar", "Iron Templars", "+20% Combat & +10% Shields", "-15% Trade", PlanetType.ARID, RaceBonuses(combat = 0.20, shieldBonus = 0.10, trade = -0.15, nameDe = null, prosDe = "+20% Kampf & +10% Schilds", consDe = "-15% Handel"))
             )
         ),
 
@@ -499,6 +555,8 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF06B6D4,
             description = "Player-designed civilization assembled via the Custom Point-Buy Trait Matrix.",
+            nameDe = "Eigenes Imperium",
+            descriptionDe = "Spielerentworfene Zivilisation aus der Punktematrix für eigene Rasseneigenschaften.",
             bonuses = RaceBonuses(research = 0.10, production = 0.10)
         )
     )
