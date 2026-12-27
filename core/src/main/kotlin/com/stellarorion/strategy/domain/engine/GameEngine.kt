@@ -515,7 +515,10 @@ object GameEngine {
 
                     if (curBuild == null && planet.autoGovernor) {
                         val candidate = listOf(BuildingType.FACTORY, BuildingType.RESEARCH_LAB, BuildingType.ECOLOGY_PURIFIER, BuildingType.ALLOY_FOUNDRY)
-                            .firstOrNull { b -> !updatedBuildings.contains(b) && (GameData.BUILDINGS[b]?.requiredTechId == null || emp.researchedTechs.contains(GameData.BUILDINGS[b]?.requiredTechId)) }
+                            .firstOrNull { b ->
+                                val req = GameData.BUILDINGS[b]?.requiredTechId
+                                !updatedBuildings.contains(b) && (req == null || emp.researchedTechs.contains(req))
+                            }
                         if (candidate != null) {
                             val bDef = GameData.BUILDINGS.getValue(candidate)
                             curBuild = BuildQueueItem(BuildItemType.BUILDING, candidate.name, 0, bDef.cost)
@@ -793,7 +796,10 @@ object GameEngine {
         val playerPlanets = systems.sumOf { sys -> sys.planets.count { it.owner == firstPlayerId } }
         val totalPlanets = systems.sumOf { it.planets.size }
         val hasScienceVictory = firstPlayer.researchedTechs.contains("mega_2") &&
-            systems.any { s -> s.megastructure?.id == MegastructureType.SCIENCE_NEXUS && s.megastructure.isComplete }
+            systems.any { s ->
+                val ms = s.megastructure
+                ms != null && ms.id == MegastructureType.SCIENCE_NEXUS && ms.isComplete
+            }
         val hasEcoVictory = firstPlayer.bc >= 15000 && firstPlayer.tradeRoutes.size >= 2
         val nonCrisisRivals = empires.filter { !it.isPlayer && it.id != "emp_crisis" }
         val hasDiploVictory = nonCrisisRivals.isNotEmpty() && nonCrisisRivals.all { firstPlayer.status[it.id] == DiplomaticStatus.ALLIANCE }

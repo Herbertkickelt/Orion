@@ -10,60 +10,62 @@ echo " STELLAR ORION 4X - AUTO INSTALL & CONFLICT FIX"
 echo "================================================="
 
 # 1. Unzip GitHub Actions artifact if user downloaded ZIP
-ZIP_FILE=$(find "$DL_DIR" -maxdepth 2 -iname "*stellar-orion*.zip" | head -n 1 || true)
+ZIP_FILE=$(find "$DL_DIR" -maxdepth 2 -iname "*stellar-orion*.zip" | sort -r | head -n 1 || true)
 if [ -n "$ZIP_FILE" ]; then
   echo "[1] Entpacke heruntergeladenes ZIP: $ZIP_FILE"
   mkdir -p "$DL_DIR/stellar-orion-native-apk"
-  unzip -o "$ZIP_FILE" -d "$DL_DIR/stellar-orion-native-apk" >/dev/null
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -o "$ZIP_FILE" -d "$DL_DIR/stellar-orion-native-apk" >/dev/null
+  elif command -v busybox >/dev/null 2>&1; then
+    busybox unzip -o "$ZIP_FILE" -d "$DL_DIR/stellar-orion-native-apk" >/dev/null
+  else
+    echo "HINWEIS: Bitte 'pkg install unzip' in Termux ausfuehren, um ZIPs automatisch zu entpacken."
+  fi
 fi
 
-APK_PATH=$(find "$DL_DIR" -maxdepth 3 -iname "stellar-orion-4x-native*.apk" | sort -r | head -n 1 || true)
+APK_PATH=$(find "$DL_DIR" -maxdepth 3 -iname "*stellar-orion*native*.apk" | sort -r | head -n 1 || true)
 if [ -z "$APK_PATH" ]; then
   echo "FEHLER: Keine stellar-orion-4x-native.apk in $DL_DIR gefunden."
   exit 1
 fi
-echo "[2] Gefundene APK: $APK_PATH ($(stat -c%s "$APK_PATH" 2>/dev/null || wc -c < "$APK_PATH") Bytes)"
+APK_SIZE=$(wc -c < "$APK_PATH" | tr -d ' ')
+echo "[2] Gefundene APK: $APK_PATH ($APK_SIZE Bytes)"
 
 # 2. Choose privileged bridge: Local ADB or Shizuku rish
-RUNNER=""
+MODE=""
+RISH_BIN=""
 if command -v adb >/dev/null 2>&1 && adb devices 2>/dev/null | grep -q "device$"; then
-  RUNNER="adb shell"
+  MODE="adb"
   echo "[3] Nutze lokale ADB-Verbindung."
-elif [ -x "$HOME/shizuku_tmp/rish" ]; then
-  RUNNER="$HOME/shizuku_tmp/rish -c"
-  echo "[3] Nutze Shizuku rish-Bridge."
+else
+  for CAND in "$HOME/shizuku_tmp/rish" "$HOME/rish" "$(command -v rish 2>/dev/null || true)"; do
+    if [ -n "$CAND" ] && [ -x "$CAND" ]; then
+      RISH_BIN="$CAND"
+      MODE="rish"
+      echo "[3] Nutze Shizuku Bridge: $RISH_BIN"
+      break
+    fi
+  done
 fi
 
-run_priv() {
-  if [ "$RUNNER" = "adb shell" ]; then
-    adb shell "$@"
-  elif [ -n "$RUNNER" ]; then
-    $HOME/shizuku_tmp/rish -c "$*"
+if [ -n "$MODE" ]; then
+  echo "[4] Entferne Alt-Pakete / Signatur-Konflikte vollstaendig..."
+  if [ "$MODE" = "adb" ]; then
+    adb shell pm uninstall "$PKG" >/dev/null 2>&1 || true
+    adb shell pm uninstall --user 0 "$PKG" >/dev/null 2>&1 || true
+    adb shell cmd package uninstall "$PKG" >/dev/null 2>&1 || true
+    echo "[5] Installiere APK sauber via ADB..."
+    adb install -r -d -g "$APK_PATH"
   else
-    return 1
+    export RISH_APPLICATION_ID="com.termux"
+    "$RISH_BIN" -c "pm uninstall $PKG >/dev/null 2>&1 || true; pm uninstall --user 0 $PKG >/dev/null 2>&1 || true; cmd package uninstall $PKG >/dev/null 2>&1 || true"
+    echo "[5] Streame APK via Shizuku (umgeht Scoped-Storage/Fuse-Blockaden)..."
+    "$RISH_BIN" -c "pm install -r -d -g -S $APK_SIZE" < "$APK_PATH"
   fi
-}
-
-if [ -n "$RUNNER" ]; then
-  echo "[4] Entferne eventuell verwaiste / inkompatibel signierte Alt-Pakete..."
-  run_priv pm uninstall "$PKG" >/dev/null 2>&1 || true
-  run_priv pm uninstall --user 0 "$PKG" >/dev/null 2>&1 || true
-  run_priv cmd package uninstall -k "$PKG" >/dev/null 2>&1 || true
-
-  echo "[5] Kopiere APK in /data/local/tmp/ und installiere sauber..."
-  TMP_APK="/data/local/tmp/stellar_orion_fix.apk"
-  if [ "$RUNNER" = "adb shell" ]; then
-    adb push "$APK_PATH" "$TMP_APK" >/dev/null
-    adb shell pm install -r -d -g "$TMP_APK"
-    adb shell rm -f "$TMP_APK"
-  else
-    cp "$APK_PATH" "$HOME/shizuku_tmp/stellar_orion_fix.apk" 2>/dev/null || true
-    $HOME/shizuku_tmp/rish -c "cp '$APK_PATH' '$TMP_APK' && pm install -r -d -g '$TMP_APK' && rm -f '$TMP_APK'"
-  fi
-  echo "[6] ERFOLG! $PKG ist jetzt installiert und einsatzbereit."
+  echo "[6] ERFOLG! $PKG ist jetzt installiert und startklar."
 else
-  echo "INFO: Weder lokales ADB noch ~/shizuku_tmp/rish aktiv."
+  echo "INFO: Weder lokales ADB noch Shizuku (rish) gefunden."
   echo "Fallback: Deinstalliere zuerst manuell jede alte Version von 'Stellar Orion 4X' in Einstellungen -> Apps,"
-  echo "und oeffne dann direkt diese entpackte Datei im Dateimanager:"
+  echo "und tippe dann im Dateimanager direkt auf diese entpackte Datei:"
   echo " -> $APK_PATH"
 fi
