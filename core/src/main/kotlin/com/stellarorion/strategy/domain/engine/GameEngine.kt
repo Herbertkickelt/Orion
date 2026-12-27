@@ -959,7 +959,7 @@ object GameEngine {
         }.filterNotNull().toMutableList()
 
         // 3. AI Empires Turn
-        val aiOutcome = runAITurn(empires, systems, fleets, nextTurn, state.settings.difficulty)
+        val aiOutcome = runAITurn(empires, systems, fleets, nextTurn, state.settings.difficulty, state.senate.enactedLaws)
         empires.clear()
         empires.addAll(aiOutcome.empires)
         systems = aiOutcome.systems.toMutableList()

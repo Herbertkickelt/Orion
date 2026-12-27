@@ -19,7 +19,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 2 | **Taktischer Kampf mit Richtungsschilden & Schiffsorientation**: 5-Punkte-Schilde, Rückzug, Sonderbefehle pro Schiff | MoO2 (Benchmark) | 🔶 Hex-Kampf vorhanden, Richtungsschilde fehlen |
 | 3 | **Asymmetrische Rassen-Mechaniken**: jede Fraktion verändert REGELN (nicht nur Boni) — z. B. Silicoids brauchen keine Planeten, Unns siedeln direkt | MoO2, Stellaris (Civics), ES2 | 🔶 Traits ja, Regel-Änderungen nein |
 | 4 | **Spionage & Infiltration**: Agenten ausbilden, Tech-Diebstahl, Sabotage, Gegen-spionage, Aufdeckungsrisiko | MoO2, GC4, Stellaris | ❌ komplett fehlend |
-| 5 | **Galaktischer Rat mit Abstimmungen**: Resolutionen (Handelsembargo, Friedens-zwang), Ratspräsident, Vetorechte | MoO2 OGC | 🔶 Senat-Ansicht ja, echte Abstimmungsmechanik fehlt |
+| 5 | **Galaktischer Rat mit Abstimmungen**: Resolutionen (Handelsembargo, Friedens-zwang), Ratspräsident, Vetorechte | MoO2 OGC | ✅ Kern implementiert: 7 Resolutionen mit Effekt-Gesetzen, kolonialbasierte Stimmgewichte, Ratspräsident (2x Gewicht), KI-Abstimmungsverhalten, Auto-Auflösung; fehlt: harte Vetos, Sanktionen gegen Einzelne |
 | 6 | **Endgame-Krisen mit Drama**: Extragalaktischer Invasor, Maschinen-Aufstand, Bürgerkrieg — zwingt zu Koalitionen | Stellaris, GC4 | 🔶 Crisis-System vorhanden, aber keine Koalitions-Dynamik |
 | 7 | **Handel & zivile Wirtschaft**: Handelsrouten zwischen Imperien, Frachter, Zoll, Schwarzer Markt | DW2, Stellaris | 🔶 Galaktischer Markt ja, bilaterale Routen fehlen |
 | 8 | **Tech-Trading & Schrott-Salvage**: Forschung handeln, Wracks bergen für Einmal-Techs | MoO2, ISG | ❌ fehlend |
