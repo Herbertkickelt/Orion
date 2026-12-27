@@ -679,7 +679,7 @@ object GameData {
         TechItem("weap_3", "Death Ray Disruptor", TechCategory.WEAPONS, 3, 320, "Devastating focal disintegration beam & Orbital Bombs.", listOf("weap_2"), TechUnlocks(shipComponent = "weapon_deathray")),
 
         TechItem("mega_1", "Megastructure Engineering", TechCategory.MEGASTRUCTURES, 3, 500, "Enables Dyson Spheres, Ring Worlds, and Science Nexuses.", listOf("const_3", "field_3"), TechUnlocks(megastructure = MegastructureType.DYSON_SPHERE)),
-        TechItem("mega_2", "Galactic Ascension Synthesis", TechCategory.MEGASTRUCTURES, 4, 750, "Unlocks Supreme Hegemon Science Victory upon Nexus completion.", listOf("mega_1", "planet_4"), TechUnlocks(megastructure = MegastructureType.SCIENCE_NEXUS))
+        TechItem("mega_2", "Galactic Ascension Synthesis", TechCategory.MEGASTRUCTURES, 4, 750, "Unlocks Supreme Hegemon Science Victory upon Nexus completion.", listOf("mega_1", "planet_4"), TechUnlocks(megastructure = MegastructureType.SCIENCE_NEXUS)),
             TechItem("comp_4", "Neural Administration", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine.", listOf("comp_3"), nameDe = "Neurale Verwaltung", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
             TechItem("comp_5", "Quantum Analytics", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine. Effect: +10% research output.", listOf("comp_4"), nameDe = "Quantenanalyse", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +10% Forschungsertrag."),
             TechItem("comp_6", "Predictive Logistics", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine.", listOf("comp_5"), nameDe = "Praediktive Logistik", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
