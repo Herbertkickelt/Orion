@@ -1082,6 +1082,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun rotateCombatUnit(clockwise: Boolean) {
+        val combat = _gameState.value.activeCombat ?: return
+        val unitId = _selectedCombatUnitId.value ?: return
+        val updated = GameEngine.rotateTacticalUnit(combat, unitId, clockwise)
+        if (updated != combat) {
+            sound.playClick()
+            _gameState.value = _gameState.value.copy(activeCombat = updated)
+        }
+    }
+
     fun attackCombatTarget(targetUnitId: String) {
         val combat = _gameState.value.activeCombat ?: return
         val attackerId = _selectedCombatUnitId.value ?: return

@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.RotateLeft
+import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Shield
@@ -289,6 +291,7 @@ fun TacticalCombatDialog(
     onSelectUnit: (String) -> Unit,
     onMoveUnit: (Int, Int) -> Unit,
     onOverdriveUnit: () -> Unit,
+    onRotateUnit: (Boolean) -> Unit,
     onAttackTarget: (String) -> Unit,
     onEndTacticalTurn: () -> Unit,
     onConcludeCombat: () -> Unit
@@ -409,9 +412,34 @@ fun TacticalCombatDialog(
                                 if (isSelected) {
                                     drawCircle(color = accent.copy(alpha = 0.28f), radius = 22f, center = Offset(cx, cy))
                                 }
-                                if (u.shield > 0) {
-                                    drawCircle(color = Color(0xFF38BDF8).copy(alpha = 0.65f), radius = 16f, center = Offset(cx, cy), style = Stroke(width = 2f))
+
+                                // Directional shield arcs: four cell edges, brightness = remaining shield.
+                                val facings = u.shieldFacings.ifEmpty { List(4) { u.shield } }
+                                val caps = List(4) { d -> if (d == (u.facing + 2) % 4) (u.maxShield + 1) / 2 else u.maxShield }
+                                val edgeData = listOf(
+                                    Triple(Offset(cx - 9f, cy - 9f), Offset(cx + 9f, cy - 9f), 0),
+                                    Triple(Offset(cx + 9f, cy - 9f), Offset(cx + 9f, cy + 9f), 1),
+                                    Triple(Offset(cx + 9f, cy + 9f), Offset(cx - 9f, cy + 9f), 2),
+                                    Triple(Offset(cx - 9f, cy + 9f), Offset(cx - 9f, cy - 9f), 3)
+                                )
+                                edgeData.forEach { (a, b, d) ->
+                                    val ratio = if (caps[d] > 0) facings[d].toFloat() / caps[d] else 0f
+                                    if (ratio > 0.01f) {
+                                        drawLine(
+                                            color = Color(0xFF38BDF8).copy(alpha = (0.25f + 0.6f * ratio).coerceAtMost(0.9f)),
+                                            start = a, end = b,
+                                            strokeWidth = (1.5f + 3.5f * ratio)
+                                        )
+                                    }
                                 }
+
+                                // Nose marker: shows the ship's facing (rear = weak arc opposite).
+                                val nose = when (u.facing) {
+                                    0 -> Offset(cx, cy - 13f); 1 -> Offset(cx + 13f, cy)
+                                    2 -> Offset(cx, cy + 13f); else -> Offset(cx - 13f, cy)
+                                }
+                                drawLine(Color.White.copy(alpha = 0.85f), Offset(cx, cy), nose, strokeWidth = 2f)
+                                drawCircle(Color.White, radius = 2f, center = nose)
 
                                 val dir = if (isFriendly) 1f else -1f
                                 val hullPath = Path().apply {
@@ -485,7 +513,7 @@ fun TacticalCombatDialog(
                                         Text(enemy.name, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         if (canFire) Icon(Icons.Default.FlashOn, contentDescription = "Target", tint = OrionColors.AmberGold, modifier = Modifier.size(16.dp))
                                     }
-                                    Text("HP ${enemy.hp}/${enemy.maxHp} • SHD ${enemy.shield}", style = MonoNumericStyle.copy(fontSize = 10.sp), color = OrionColors.CrimsonDanger)
+                                    Text("HP ${enemy.hp}/${enemy.maxHp} • SHD ${enemy.shield} • Rear: ${(enemy.maxShield + 1) / 2}", style = MonoNumericStyle.copy(fontSize = 10.sp), color = OrionColors.CrimsonDanger)
                                 }
                             }
                         }
@@ -502,6 +530,22 @@ fun TacticalCombatDialog(
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (!combat.isFinished) {
+                        OutlinedButton(
+                            onClick = { onRotateUnit(false) },
+                            enabled = activeAttacker != null && !activeAttacker.hasRotated && !activeAttacker.empStunned,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            border = BorderStroke(1.dp, Color(0xFF38BDF8))
+                        ) {
+                            Icon(Icons.Default.RotateLeft, contentDescription = "Rotate counter-clockwise", tint = Color(0xFF38BDF8), modifier = Modifier.size(16.dp))
+                        }
+                        OutlinedButton(
+                            onClick = { onRotateUnit(true) },
+                            enabled = activeAttacker != null && !activeAttacker.hasRotated && !activeAttacker.empStunned,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            border = BorderStroke(1.dp, Color(0xFF38BDF8))
+                        ) {
+                            Icon(Icons.Default.RotateRight, contentDescription = "Rotate clockwise", tint = Color(0xFF38BDF8), modifier = Modifier.size(16.dp))
+                        }
                         OutlinedButton(
                             onClick = onOverdriveUnit,
                             enabled = activeAttacker != null && !activeAttacker.overdriveUsed,

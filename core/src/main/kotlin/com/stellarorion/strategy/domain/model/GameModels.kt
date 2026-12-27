@@ -550,8 +550,14 @@ data class TacticalUnit(
     val pointDefense: Int = 0,
     val vetLevel: Int = 0,
     val isStarbase: Boolean = false,
+    /** Ship orientation: 0=N, 1=E, 2=S, 3=W — defines the rear shield arc. */
+    val facing: Int = 0,
+    /** Remaining shield points per absolute facing [N, E, S, W]. Empty = legacy single-shield. */
+    val shieldFacings: List<Int> = emptyList(),
     val hasMoved: Boolean = false,
     val hasActed: Boolean = false,
+    /** Free rotation already used this combat round. */
+    val hasRotated: Boolean = false,
     val empStunned: Boolean = false,
     val overdriveUsed: Boolean = false
 )

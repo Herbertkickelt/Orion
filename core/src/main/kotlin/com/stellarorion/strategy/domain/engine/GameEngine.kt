@@ -92,6 +92,45 @@ object GameEngine {
     fun isAtWar(a: Empire, b: Empire): Boolean =
         a.status[b.id] == DiplomaticStatus.WAR || b.status[a.id] == DiplomaticStatus.WAR
 
+    // ==================== DIRECTIONAL SHIELDS ====================
+    // Facings: 0 = North, 1 = East, 2 = South, 3 = West. Rear facing carries
+    // only half the shield value, MoO2-style: positioning matters.
+
+    fun facingIndexToward(fromX: Int, fromY: Int, toX: Int, toY: Int): Int {
+        val dx = toX - fromX
+        val dy = toY - fromY
+        return if (abs(dx) >= abs(dy)) (if (dx >= 0) 1 else 3) else (if (dy >= 0) 2 else 0)
+    }
+
+    fun facingName(dir: Int): String = when (dir) {
+        0 -> "NORTH"; 1 -> "EAST"; 2 -> "SOUTH"; else -> "WEST"
+    }
+
+    fun shieldCapFor(unit: TacticalUnit, dir: Int): Int =
+        if (dir == (unit.facing + 2) % 4) (unit.maxShield + 1) / 2 else unit.maxShield
+
+    fun spawnShieldFacings(maxShield: Int, facing: Int): List<Int> =
+        List(4) { d -> if (d == (facing + 2) % 4) (maxShield + 1) / 2 else maxShield }
+
+    fun facingsOf(unit: TacticalUnit): List<Int> =
+        unit.shieldFacings.ifEmpty { List(4) { unit.shield } }
+
+    /** Applies raw damage to the shield facing that points toward the attacker. */
+    private fun absorbFacingDamage(unit: TacticalUnit, attackerX: Int, attackerY: Int, rawDmg: Int): TacticalUnit {
+        val dir = facingIndexToward(unit.x, unit.y, attackerX, attackerY)
+        val facings = facingsOf(unit).toMutableList()
+        val before = facings[dir]
+        facings[dir] = (before - rawDmg).coerceAtLeast(0)
+        return unit.copy(shieldFacings = facings, shield = facings.sum())
+    }
+
+    /** Shield regeneration refills every facing toward its cap (rear caps at half). */
+    private fun regenFacings(unit: TacticalUnit): TacticalUnit {
+        val facings = facingsOf(unit).toMutableList()
+        for (d in 0 until 4) facings[d] = min(shieldCapFor(unit, d), facings[d] + unit.shieldRegen)
+        return unit.copy(shieldFacings = facings, shield = facings.sum())
+    }
+
     // ==================== GALACTIC SENATE ====================
 
     /** Colonies owned by an empire (vote weight basis). */
@@ -1596,8 +1635,10 @@ object GameEngine {
                 y = (1 + (idx * 2)) % 7,
                 hp = baseHp,
                 maxHp = baseHp,
-                shield = maxShd,
+                shield = maxShd * 4,
                 maxShield = maxShd,
+                shieldFacings = spawnShieldFacings(maxShd, facing = 1),
+                facing = 1,
                 shieldRegen = 10,
                 attack = (baseAtk * atkMod * vetMult).roundToInt(),
                 defense = (baseDef * atkDefMod).roundToInt(),
@@ -1622,8 +1663,9 @@ object GameEngine {
                     y = 3,
                     hp = 140 + sys.starbase.level * 50,
                     maxHp = 140 + sys.starbase.level * 50,
-                    shield = sys.starbase.shieldStrength,
+                    shield = sys.starbase.shieldStrength * 4,
                     maxShield = sys.starbase.shieldStrength,
+                    shieldFacings = List(4) { sys.starbase.shieldStrength },
                     shieldRegen = 15,
                     attack = sys.starbase.weaponPower,
                     defense = 30 + sys.starbase.level * 8,
@@ -1655,8 +1697,10 @@ object GameEngine {
                     y = (1 + idx * 2) % 7,
                     hp = custom?.hp ?: hullDef.hp,
                     maxHp = custom?.hp ?: hullDef.hp,
-                    shield = 30,
+                    shield = 120,
                     maxShield = 30,
+                    shieldFacings = spawnShieldFacings(30, facing = 3),
+                    facing = 3,
                     attack = (baseAtk * defMod).roundToInt(),
                     defense = (baseDef * defDefMod).roundToInt(),
                     range = if (hull == HullSize.DREADNOUGHT || hull == HullSize.BATTLESHIP) 5 else 4,
@@ -1666,7 +1710,7 @@ object GameEngine {
         }
         val hasMissileBase = sys?.planets?.any { it.owner == defenderId && it.buildings.contains(BuildingType.MISSILE_BASE) } == true
         if (hasMissileBase) {
-            defUnits.add(TacticalUnit("def_batt", "missile_base", "Orbital Missile Battery", defenderId, HullSize.CRUISER, 8, 2, 130, 130, 45, 45, 12, 40, 28, 5, 0, isStarbase = true))
+            defUnits.add(TacticalUnit("def_batt", "missile_base", "Orbital Missile Battery", defenderId, HullSize.CRUISER, 8, 2, 130, 130, 45, 45, 12, 40, 28, 5, 0, shieldFacings = List(4) { 45 }, isStarbase = true))
         }
 
         val nebNote = if (isNebula) " Nebula interference (-15% accuracy) detected!" else ""
@@ -1707,12 +1751,13 @@ object GameEngine {
         val dist = max(abs(targetX - unit.x), abs(targetY - unit.y))
         if (dist > unit.speed) return combat
 
+        val newFacing = facingIndexToward(unit.x, unit.y, targetX, targetY)
         val updated = combat.units.map {
-            if (it.id == unitId) it.copy(x = targetX, y = targetY, hasMoved = true) else it
+            if (it.id == unitId) it.copy(x = targetX, y = targetY, facing = newFacing, hasMoved = true) else it
         }
         return combat.copy(
             units = updated,
-            log = combat.log + "${unit.name} maneuvered to ($targetX, $targetY)."
+            log = combat.log + "${unit.name} maneuvered to ($targetX, $targetY), facing ${facingName(newFacing)}."
         )
     }
 
@@ -1725,12 +1770,28 @@ object GameEngine {
                 overdriveUsed = true,
                 speed = it.speed + 2,
                 attack = (it.attack * 1.25).roundToInt(),
-                shield = min(it.maxShield, it.shield + 15)
+                shield = facingsOf(it).sum(),
+                shieldFacings = facingsOf(it).map { f -> min(shieldCapFor(it, facingsOf(it).indexOf(f)), f + 15) }
             ) else it
         }
         return combat.copy(
             units = updated,
             log = combat.log + "${unit.name} engaged REACTOR OVERDRIVE (+2 SPD, +25% ATK, +15 SHD)!"
+        )
+    }
+
+    /** Free rotation once per round: repositions the shield arcs. */
+    fun rotateTacticalUnit(combat: CombatState, unitId: String, clockwise: Boolean): CombatState {
+        if (combat.isFinished) return combat
+        val unit = combat.units.firstOrNull { it.id == unitId } ?: return combat
+        if (unit.hasRotated || unit.empStunned) return combat
+        val newFacing = if (clockwise) (unit.facing + 1) % 4 else (unit.facing + 3) % 4
+        val updated = combat.units.map {
+            if (it.id == unitId) it.copy(facing = newFacing, hasRotated = true) else it
+        }
+        return combat.copy(
+            units = updated,
+            log = combat.log + "${unit.name} turned ${facingName(newFacing)} — shields realigned."
         )
     }
 
@@ -1760,16 +1821,17 @@ object GameEngine {
         val nebulaMod = if (combat.isNebula) 0.85 else 1.0
         val pdReduction = if (defender.pointDefense > 0) 0.72 else 1.0
         val rawDmg = max(12, (((attacker.attack * bonusMod * nebulaMod) - defender.defense / 3.0) * pdReduction).roundToInt())
-        val absorbed = min(defender.shield, rawDmg)
-        val remainingShield = defender.shield - absorbed
+        val hitFacing = facingIndexToward(defender.x, defender.y, attacker.x, attacker.y)
+        val damaged = absorbFacingDamage(defender, attacker.x, attacker.y, rawDmg)
+        val absorbed = min(facingsOf(defender)[hitFacing], rawDmg)
         val hullDmg = rawDmg - absorbed
-        val remainingHp = max(0, defender.hp - hullDmg)
+        val remainingHp = max(0, damaged.hp - hullDmg)
         val stunApplied = attacker.special == SpecialModule.EMP_PULSE
 
         val updatedUnits = combat.units.mapNotNull { u ->
             when (u.id) {
                 targetUnitId -> if (remainingHp > 0) {
-                    u.copy(hp = remainingHp, shield = remainingShield, empStunned = stunApplied || u.empStunned)
+                    damaged.copy(hp = remainingHp, empStunned = stunApplied || u.empStunned)
                 } else null
                 attackerUnitId -> u.copy(hasActed = true)
                 else -> u
@@ -1778,7 +1840,7 @@ object GameEngine {
 
         val pdTag = if (defender.pointDefense > 0) " [PD Flak]" else ""
         val stunTxt = if (stunApplied && remainingHp > 0) " [EMP STUNNED!]" else ""
-        val newLog = combat.log + "T${combat.turn}: ${attacker.name} hits ${defender.name} ($absorbed SHD, $hullDmg HP)$pdTag$stunTxt."
+        val newLog = combat.log + "T${combat.turn}: ${attacker.name} hits ${defender.name} ($absorbed SHD ${facingName(hitFacing)}, $hullDmg HP)$pdTag$stunTxt."
         val attackersLeft = updatedUnits.any { it.empireId == combat.attackerEmpireId }
         val defendersLeft = updatedUnits.any { it.empireId == combat.defenderEmpireId }
 
@@ -1810,8 +1872,7 @@ object GameEngine {
         val playerSide = if (playerIsAttacker) combat.attackerEmpireId else combat.defenderEmpireId
         var units = combat.units.map { u ->
             val regenHp = if (u.special == SpecialModule.REPAIR_BOTS) min(u.maxHp, u.hp + 18) else u.hp
-            val regenShd = min(u.maxShield, u.shield + u.shieldRegen)
-            u.copy(hp = regenHp, shield = regenShd, hasActed = false, hasMoved = false, empStunned = false)
+            regenFacings(u).copy(hp = regenHp, hasActed = false, hasMoved = false, hasRotated = false, empStunned = false)
         }.toMutableList()
         val newLogs = combat.log.toMutableList()
 
@@ -1829,7 +1890,7 @@ object GameEngine {
                 val nx = (currentEnemy.x + dx).coerceIn(0, 9)
                 val ny = (currentEnemy.y + dy).coerceIn(0, 6)
                 if (units.none { it.x == nx && it.y == ny }) {
-                    currentEnemy = currentEnemy.copy(x = nx, y = ny)
+                    currentEnemy = currentEnemy.copy(x = nx, y = ny, facing = facingIndexToward(currentEnemy.x, currentEnemy.y, nx, ny))
                     units = units.map { if (it.id == currentEnemy.id) currentEnemy else it }.toMutableList()
                     dist = max(abs(target.x - currentEnemy.x), abs(target.y - currentEnemy.y))
                 }
@@ -1838,16 +1899,17 @@ object GameEngine {
             if (dist <= currentEnemy.range) {
                 val pdMult = if (target.pointDefense > 0) 0.72 else 1.0
                 val rawDmg = max(10, ((currentEnemy.attack - target.defense / 3) * pdMult).roundToInt())
-                val absorbed = min(target.shield, rawDmg)
-                val nextShd = target.shield - absorbed
+                val hitFacing = facingIndexToward(target.x, target.y, currentEnemy.x, currentEnemy.y)
+                val damaged = absorbFacingDamage(target, currentEnemy.x, currentEnemy.y, rawDmg)
+                val absorbed = min(facingsOf(target)[hitFacing], rawDmg)
                 val hullDmg = rawDmg - absorbed
-                val nextHp = max(0, target.hp - hullDmg)
+                val nextHp = max(0, damaged.hp - hullDmg)
                 units = units.mapNotNull { u ->
                     if (u.id == target.id) {
-                        if (nextHp > 0) u.copy(hp = nextHp, shield = nextShd) else null
+                        if (nextHp > 0) damaged.copy(hp = nextHp) else null
                     } else u
                 }.toMutableList()
-                newLogs.add("Enemy ${currentEnemy.name} fires on ${target.name} ($absorbed SHD, $hullDmg HP)!")
+                newLogs.add("Enemy ${currentEnemy.name} fires on ${target.name} ($absorbed SHD ${facingName(hitFacing)}, $hullDmg HP)!")
             }
         }
 
