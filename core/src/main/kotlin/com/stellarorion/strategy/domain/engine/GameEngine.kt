@@ -164,8 +164,10 @@ object GameEngine {
         fleet.ships.filter { hullOf(it.designId, customDesigns) == HullSize.TRANSPORT_SHIP }.sumOf { it.count }
 
     /** Garrison a colony fields against a landing: its people, plus twice as much for every soldier. */
-    fun garrisonTroops(planet: Planet): Int =
-        6 + planet.pops.size + planet.pops.count { it.job == PopJob.SOLDIER } * 2
+    fun garrisonTroops(planet: Planet, empire: Empire? = null): Int {
+        val base = 6 + planet.pops.size + planet.pops.count { it.job == PopJob.SOLDIER } * 2
+        return if (empire != null) (base * (1.0 + techCount(empire, "const_14", "const_16", "const_17") * 0.10)).roundToInt() else base
+    }
 
     fun isAtWar(a: Empire, b: Empire): Boolean =
         a.status[b.id] == DiplomaticStatus.WAR || b.status[a.id] == DiplomaticStatus.WAR
@@ -208,6 +210,12 @@ object GameEngine {
         for (d in 0 until 4) facings[d] = min(shieldCapFor(unit, d), facings[d] + unit.shieldRegen)
         return unit.copy(shieldFacings = facings, shield = facings.sum())
     }
+
+    // ==================== RESEARCH PASSIVE BONUSES (roadmap #6: tech tree depth) ====================
+
+    /** How many of the listed techs the empire has researched (each instance stacks). */
+    private fun techCount(emp: Empire, vararg techIds: String): Int =
+        techIds.count { emp.researchedTechs.contains(it) }
 
     // ==================== GALACTIC SENATE ====================
 
@@ -293,12 +301,21 @@ object GameEngine {
      * Fog of War: every colony reveals the systems around it. A Deep Space Scanner Array
      * on any planet of the colony extends that colony's sensor range.
      */
-    fun revealAroundColonies(systems: List<StarSystem>): List<StarSystem> {
+    /** Sensor radius for a colony; deep-space scanners and late sensor techs extend it. */
+    fun sensorRangeFor(home: StarSystem, owner: String, empires: List<Empire> = emptyList()): Double {
+        val scanner = home.planets.any { it.owner == owner && it.buildings.contains(BuildingType.DEEP_SPACE_SCANNER) }
+        val empire = empires.firstOrNull { it.id == owner }
+        val techBonus = empire?.let { techCount(it, "prop_20", "prop_21", "prop_30") } ?: 0
+        val base = if (scanner) GameData.SENSOR_RANGE_SCANNER else GameData.SENSOR_RANGE_COLONY
+        return base + techBonus * 6.0
+    }
+
+    fun revealAroundColonies(systems: List<StarSystem>, empires: List<Empire> = emptyList()): List<StarSystem> {
         val owners = systems.flatMap { sys -> sys.planets.mapNotNull { it.owner }.map { it to sys } }
         return systems.map { sys ->
             val revealedBy = owners.filter { (owner, home) ->
                 home.id != sys.id && !sys.exploredBy.contains(owner) &&
-                    hypot(home.x - sys.x, home.y - sys.y) <= (if (home.planets.any { it.owner == owner && it.buildings.contains(BuildingType.DEEP_SPACE_SCANNER) }) GameData.SENSOR_RANGE_SCANNER else GameData.SENSOR_RANGE_COLONY)
+                    hypot(home.x - sys.x, home.y - sys.y) <= sensorRangeFor(home, owner, empires)
             }.map { it.first }.distinct()
             if (revealedBy.isEmpty()) sys else sys.copy(exploredBy = sys.exploredBy + revealedBy)
         }
@@ -570,7 +587,7 @@ object GameEngine {
             activeHumanIndex = 0,
             awaitingHotseatHandoff = false,
             empires = allEmpires,
-            systems = revealAroundColonies(systems),
+            systems = revealAroundColonies(systems, allEmpires),
             fleets = initialFleets,
             settings = settings,
             lastTurnSummary = listOf("Campaign initialized across ${systems.size} charted star systems (${settings.researchMode.displayName}).")
@@ -788,7 +805,7 @@ object GameEngine {
                     val nextPollution = if (emp.category == RaceCategory.MECHANICAL || emp.race == RaceId.SILICOID) {
                         0
                     } else {
-                        (planet.pollution + max(0, rawPollution - 8 - buildingCleanup)).coerceIn(0, 100)
+                        (planet.pollution + max(0, (rawPollution * (if (emp.researchedTechs.contains("planet_9")) 0.8 else 1.0)).roundToInt() - 8 - buildingCleanup)).coerceIn(0, 100)
                     }
                     val bioAscend = if (emp.researchedTechs.contains("planet_4")) 15 else 0
                     val targetMorale = (100 - emp.taxRate / 2 - nextPollution / 3 + buildingCulture / 3 + govMorale + polMorale + bioAscend).coerceIn(25, 100)
@@ -797,7 +814,7 @@ object GameEngine {
                         RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
                         RaceCategory.MECHANICAL -> (0.16f + (planet.prodAlloc + buildingProd) / 240f + emp.bonuses.growth.toFloat())
                         RaceCategory.SEMI_MECHANICAL -> (0.15f + (planet.foodAlloc + planet.prodAlloc) / 420f + emp.bonuses.growth.toFloat() - nextPollution / 400f)
-                    }.coerceIn(0.05f, 0.78f)
+                    } .let { (it + techCount(emp, "planet_5", "planet_6") * 0.05f).coerceIn(0.05f, 0.78f) }
 
                     var newPops = if (popCount < planet.maxPopulation && engineRandom.nextFloat() < growthChance) {
                         planet.pops + PopUnit(
@@ -838,7 +855,7 @@ object GameEngine {
                     var updatedMaxPop = planet.maxPopulation
 
                     if (curBuild != null) {
-                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0)).roundToInt())
+                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10)).roundToInt())
                         val nextProg = curBuild.progress + prodRaw
                         if (nextProg >= curBuild.cost) {
                             var completed = true
@@ -955,7 +972,7 @@ object GameEngine {
             }
             val fleetUpkeep = ((fleetUpkeepRaw + overCommandLimit * 3) * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0))).roundToInt().coerceAtLeast(0)
             val outpostCount = systems.count { it.outpostOwnerId == emp.id }
-            val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus)).roundToInt() +
+            val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus + techCount(emp, "comp_10", "prop_4", "prop_29") * 0.10)).roundToInt() +
                 outpostCount * 2 +
                 systems.sumOf { s -> s.planets.count { it.owner == emp.id && it.specialization == PlanetSpecialization.TRADE } } * 15
             // Senate laws: Colonial Development Fund & Mutual Defense Doctrine.
@@ -976,7 +993,8 @@ object GameEngine {
 
             val openSciBonus = if (openScienceActive) 0.15 else 0.0
             val rpMult = 1.0 + emp.bonuses.research + govRes + polRes + leadSciBonus + openSciBonus +
-                emp.researchPactPartners.size * 0.08
+                emp.researchPactPartners.size * 0.08 +
+                techCount(emp, "comp_5", "comp_9") * 0.10
             val rpBase = totalRpGain + emp.researchedTechs.size * 4
             val tech = updatedTechId?.let { id -> GameData.TECHNOLOGIES.firstOrNull { it.id == id } }
             if (tech != null) {
@@ -1004,7 +1022,7 @@ object GameEngine {
             }
             summary.addAll(stalledShips)
 
-            val epGain = (totalEpGain * (1.0 + emp.bonuses.espionageBonus + polShadow)).roundToInt()
+            val epGain = (totalEpGain * (1.0 + emp.bonuses.espionageBonus + polShadow + techCount(emp, "comp_16") * 0.15)).roundToInt()
             val netBc = totalBcDelta + tradeRouteIncome + colonialFundIncome + (tradeRouteIncome * alliedTradeBonus).roundToInt() - fleetUpkeep
             val nextScore = (colonyCount * 50) + (updatedResearched.size * 35) + (empFleets.sumOf { f -> f.ships.sumOf { it.count } } * 15) + ((emp.bc + netBc) / 25)
 
@@ -1164,7 +1182,7 @@ object GameEngine {
             combatEnemyId = aiOutcome.attack?.defenderId
         }
         // Colonies are sensor posts: everything in their range is surveyed.
-        systems = revealAroundColonies(systems).toMutableList()
+        systems = revealAroundColonies(systems, empires).toMutableList()
 
         // 4. Galactic Senate: auto-resolve stale sessions, then open new ones.
         senate = resolveStaleSenateSession(senate, empires, systems, fleets, nextTurn, logs, summary)
@@ -1941,10 +1959,12 @@ object GameEngine {
         val atkAdmiral = atkEmp?.leaders?.firstOrNull { it.id == atkFleet?.admiralId && it.role == LeaderRole.ADMIRAL }
         val govCombat = if (atkEmp?.government == GovernmentType.AUTOCRACY) 0.20 else 0.0
         val admiralBonus = (atkAdmiral?.bonusVal ?: 0.0) * (1.0 + ((atkAdmiral?.level ?: 1) - 1) * 0.2)
-        val atkMod = 1.0 + (atkEmp?.bonuses?.combat ?: 0.0) + govCombat + admiralBonus + (if (atkFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (atkEmp?.antaresTech == true) 0.10 else 0.0)
+        val atkMod = 1.0 + (atkEmp?.bonuses?.combat ?: 0.0) + govCombat + admiralBonus + (if (atkFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (atkEmp?.antaresTech == true) 0.10 else 0.0) +
+            (atkEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 } ?: 0.0)
         val atkDefMod = 1.0 + (if (atkFormation == BattleFormation.PHALANX) 0.25 else 0.0)
         val atkSpdBonus = (if (atkFormation == BattleFormation.FLANK) 1 else 0) + (if (atkAdmiral != null) 1 else 0)
-        val atkShieldMod = 1.0 + (atkEmp?.bonuses?.shieldBonus ?: 0.0)
+        val atkShieldMod = 1.0 + (atkEmp?.bonuses?.shieldBonus ?: 0.0) +
+            (atkEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 } ?: 0.0)
 
         val atkUnits = rawAtkShips.take(4).mapIndexed { idx, fs ->
             val custom = atkEmp?.customDesigns?.firstOrNull { it.id == fs.designId }
@@ -2007,7 +2027,8 @@ object GameEngine {
             )
         }
         val defFormation = defFleet?.formation ?: BattleFormation.STANDARD
-        val defMod = 1.0 + (defEmp?.bonuses?.combat ?: 0.0) + (if (defFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (defEmp?.antaresTech == true) 0.10 else 0.0)
+        val defMod = 1.0 + (defEmp?.bonuses?.combat ?: 0.0) + (if (defFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (defEmp?.antaresTech == true) 0.10 else 0.0) +
+            (defEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 } ?: 0.0)
         val defDefMod = 1.0 + (if (defFormation == BattleFormation.PHALANX) 0.25 else 0.0)
         val rawDefShips = defFleet?.ships?.filter { isWarship(it.designId) }.orEmpty()
         rawDefShips.take(3).forEachIndexed { idx, fs ->
@@ -2029,7 +2050,7 @@ object GameEngine {
                     maxHp = custom?.hp ?: hullDef.hp,
                     shield = 120,
                     maxShield = 30,
-                    shieldFacings = spawnShieldFacings(30, facing = 3),
+                    shieldFacings = spawnShieldFacings((30 * (1.0 + (defEmp?.bonuses?.shieldBonus ?: 0.0) + (defEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 } ?: 0.0))).roundToInt().coerceAtLeast(10), facing = 3),
                     facing = 3,
                     attack = (baseAtk * defMod).roundToInt(),
                     defense = (baseDef * defDefMod).roundToInt(),

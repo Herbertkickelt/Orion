@@ -61,6 +61,7 @@ fun TechTreeScreen(
     val str = LocalAppStrings.current
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId } ?: return
     var selectedCategory by remember { mutableStateOf<TechCategory?>(null) }
+    val lang = LocalAppLanguage.current
 
     val techs = remember(selectedCategory) {
         if (selectedCategory == null) GameData.TECHNOLOGIES
@@ -109,7 +110,7 @@ fun TechTreeScreen(
                     val curProg = player.techProgress[activeTech.id] ?: 0
                     val frac = (curProg.toFloat() / activeTech.cost.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(activeTech.name, fontWeight = FontWeight.Bold)
+                        Text(activeTech.techName(lang), fontWeight = FontWeight.Bold)
                         Text("$curProg / ${activeTech.cost} RP", style = MonoNumericStyle, color = accent)
                     }
                     LinearProgressIndicator(
@@ -186,13 +187,13 @@ fun TechTreeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("[T${tech.tier}] ${tech.name}", fontWeight = FontWeight.Bold, color = if (lockedOut) OrionColors.TextSecondary else OrionColors.TextPrimary)
+                            Text("[T${tech.tier}] ${tech.techName(lang)}", fontWeight = FontWeight.Bold, color = if (lockedOut) OrionColors.TextSecondary else OrionColors.TextPrimary)
                             Text(
                                 text = tech.category.displayName + (tech.exclusiveGroup?.let { " • Pair: $it" } ?: ""),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = OrionColors.AmberGold
                             )
-                            Text(tech.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                            Text(tech.techDescription(lang), style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                             Text("Cost: ${tech.cost} RP  •  Progress: $progress RP", style = MonoNumericStyle.copy(fontSize = 11.sp), color = accent)
                         }
 

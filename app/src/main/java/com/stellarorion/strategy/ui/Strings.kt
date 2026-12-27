@@ -384,6 +384,12 @@ fun com.stellarorion.strategy.domain.model.SubspeciesTrait.localizedPros(l: AppL
 fun com.stellarorion.strategy.domain.model.SubspeciesTrait.localizedCons(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (consDe ?: cons) else cons
 
+fun com.stellarorion.strategy.domain.model.TechItem.techName(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
+
+fun com.stellarorion.strategy.domain.model.TechItem.techDescription(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description
+
 /** Whether decorative animations should run (settings toggle). */
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }
 

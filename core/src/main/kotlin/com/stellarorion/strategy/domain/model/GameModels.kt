@@ -177,7 +177,10 @@ data class TechItem(
     val description: String,
     val prereqs: List<String> = emptyList(),
     val unlocks: TechUnlocks = TechUnlocks(),
-    val exclusiveGroup: String? = null
+    val exclusiveGroup: String? = null,
+    /** German localization (roadmap #49). */
+    val nameDe: String? = null,
+    val descriptionDe: String? = null
 )
 
 @Serializable

@@ -47,10 +47,12 @@ class DeterminismTest {
         val run2 = playScriptedCampaign()
         assertEquals(run1.size, run2.size)
         val diverging = run1.zip(run2).withIndex().filter { (idx, pair) -> pair.first != pair.second }
-        assertTrue(
-            diverging.isEmpty(),
-            "State diverged at turns: " + diverging.take(5).joinToString { (idx, _) -> (idx + 1).toString() }
-        )
+        if (diverging.isNotEmpty()) {
+            val detail = diverging.take(3).joinToString("\n") { (idx, pair) ->
+                "turn " + (idx + 1) + ": run1=" + pair.first + " run2=" + pair.second
+            }
+            throw AssertionError("State diverged!\n" + detail)
+        }
     }
 
     @Test
