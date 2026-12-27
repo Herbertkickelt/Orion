@@ -1,0 +1,2 @@
+-keepattributes *Annotation*
+-keep class com.stellarorion.strategy.domain.model.** { *; }

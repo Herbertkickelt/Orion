@@ -1,0 +1,449 @@
+package com.stellarorion.strategy
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.stellarorion.strategy.domain.model.GameStateStatus
+import com.stellarorion.strategy.ui.AppTab
+import com.stellarorion.strategy.ui.GameViewModel
+import com.stellarorion.strategy.ui.components.*
+import com.stellarorion.strategy.ui.screens.*
+import com.stellarorion.strategy.ui.theme.MonoNumericStyle
+import com.stellarorion.strategy.ui.theme.OrionColors
+import com.stellarorion.strategy.ui.theme.StellarOrionTheme
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        setContent {
+            StellarOrionTheme {
+                StellarOrionApp()
+            }
+        }
+    }
+}
+
+@Composable
+fun StellarOrionApp(vm: GameViewModel = viewModel()) {
+    val gameState by vm.gameState.collectAsState()
+    val activeTab by vm.activeTab.collectAsState()
+    val selectedSystemId by vm.selectedSystemId.collectAsState()
+    val selectedCombatUnitId by vm.selectedCombatUnitId.collectAsState()
+    val soundEnabled by vm.soundEnabled.collectAsState()
+    val statusBanner by vm.statusBanner.collectAsState()
+    val saveSlots by vm.saveSlots.collectAsState()
+    val eventLogs by vm.eventLogs.collectAsState()
+
+    var showSaveLoad by remember { mutableStateOf(false) }
+    var showCodex by remember { mutableStateOf(false) }
+    var showLogs by remember { mutableStateOf(false) }
+
+    LaunchedEffect(statusBanner) {
+        if (statusBanner != null) {
+            delay(3000)
+            vm.clearBanner()
+        }
+    }
+
+    val config = LocalConfiguration.current
+    val isWide = config.screenWidthDp >= 720
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(OrionColors.SpaceBlack)
+    ) {
+        if (gameState.status == GameStateStatus.TITLE) {
+            TitleSetupScreen(
+                onLaunchCampaign = { raceId, settings -> vm.startGame(raceId, settings) },
+                onOpenSaveLoad = { showSaveLoad = true }
+            )
+        } else {
+            val playerEmpire = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+            ) {
+                // Top Telemetry Command Bar
+                TopTelemetryBar(
+                    turn = gameState.turn,
+                    treasuryBc = playerEmpire?.bc ?: 0,
+                    soundEnabled = soundEnabled,
+                    isWide = isWide,
+                    onNextTurn = { vm.nextTurn() },
+                    onToggleSound = { vm.toggleSound() },
+                    onOpenSaveLoad = { showSaveLoad = true },
+                    onOpenCodex = { showCodex = true },
+                    onOpenLogs = { showLogs = true },
+                    onReturnTitle = { vm.returnToTitle() }
+                )
+
+                // Main Content + Adaptive Nav
+                if (isWide) {
+                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        NavigationRail(
+                            containerColor = OrionColors.PanelSlate,
+                            contentColor = OrionColors.TextSecondary
+                        ) {
+                            Spacer(Modifier.height(8.dp))
+                            AppTab.entries.forEach { tab ->
+                                val selected = activeTab == tab
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { vm.selectTab(tab) },
+                                    icon = { Icon(tabIcon(tab), contentDescription = tab.label) },
+                                    label = { Text(tab.label, fontSize = 11.sp, maxLines = 1) },
+                                    colors = NavigationRailItemDefaults.colors(
+                                        selectedIconColor = OrionColors.LaserCyan,
+                                        selectedTextColor = OrionColors.LaserCyan,
+                                        indicatorColor = OrionColors.LaserCyan.copy(alpha = 0.16f),
+                                        unselectedIconColor = OrionColors.TextSecondary,
+                                        unselectedTextColor = OrionColors.TextSecondary
+                                    )
+                                )
+                            }
+                        }
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            ActiveTabViewport(
+                                activeTab = activeTab,
+                                gameState = gameState,
+                                selectedSystemId = selectedSystemId,
+                                vm = vm
+                            )
+                        }
+                    }
+                } else {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        ActiveTabViewport(
+                            activeTab = activeTab,
+                            gameState = gameState,
+                            selectedSystemId = selectedSystemId,
+                            vm = vm
+                        )
+                    }
+                    NavigationBar(
+                        containerColor = OrionColors.PanelSlate,
+                        tonalElevation = 0.dp
+                    ) {
+                        AppTab.entries.forEach { tab ->
+                            val selected = activeTab == tab
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { vm.selectTab(tab) },
+                                icon = { Icon(tabIcon(tab), contentDescription = tab.label) },
+                                label = {
+                                    Text(
+                                        text = when (tab) {
+                                            AppTab.STARMAP -> "Map"
+                                            AppTab.COLONIES -> "Colony"
+                                            AppTab.TECH -> "Tech"
+                                            AppTab.SHIPYARD -> "Design"
+                                            AppTab.FLEETS -> "Fleet"
+                                            AppTab.DIPLOMACY -> "Diplo"
+                                        },
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = OrionColors.LaserCyan,
+                                    selectedTextColor = OrionColors.LaserCyan,
+                                    indicatorColor = OrionColors.LaserCyan.copy(alpha = 0.16f),
+                                    unselectedIconColor = OrionColors.TextSecondary,
+                                    unselectedTextColor = OrionColors.TextSecondary
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Transient feedback toast banner
+        statusBanner?.let { msg ->
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .safeDrawingPadding()
+                    .padding(top = 64.dp, start = 16.dp, end = 16.dp),
+                color = OrionColors.SurfaceElevated,
+                border = BorderStroke(1.dp, OrionColors.LaserCyan),
+                shape = RoundedCornerShape(10.dp),
+                shadowElevation = 6.dp
+            ) {
+                Text(
+                    text = msg,
+                    color = OrionColors.TextPrimary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+        }
+
+        // Modals
+        gameState.activeCombat?.let { combat ->
+            TacticalCombatDialog(
+                combat = combat,
+                playerEmpireId = gameState.playerEmpireId,
+                selectedUnitId = selectedCombatUnitId,
+                onSelectUnit = { vm.selectCombatUnit(it) },
+                onAttackTarget = { vm.attackCombatTarget(it) },
+                onEndTacticalTurn = { vm.endTacticalTurn() },
+                onConcludeCombat = { vm.concludeCombat() }
+            )
+        }
+
+        gameState.activeInvasion?.let { invasion ->
+            InvasionDialog(
+                invasion = invasion,
+                onStepInvasion = { vm.stepInvasion() },
+                onConcludeInvasion = { vm.concludeInvasion() }
+            )
+        }
+
+        gameState.activeEvent?.let { ev ->
+            EventDialog(event = ev, onDismiss = { vm.dismissEvent() })
+        }
+
+        if (showSaveLoad) {
+            SaveLoadDialog(
+                slots = saveSlots,
+                canSaveCurrentGame = gameState.status != GameStateStatus.TITLE,
+                onSaveSlot = { vm.saveToSlot(it) },
+                onLoadSlot = { vm.loadFromSlot(it) },
+                onDismiss = { showSaveLoad = false }
+            )
+        }
+
+        if (showCodex) {
+            CodexDialog(onDismiss = { showCodex = false })
+        }
+
+        if (showLogs) {
+            LogArchiveDialog(logs = eventLogs, onDismiss = { showLogs = false })
+        }
+
+        if (gameState.status == GameStateStatus.VICTORY || gameState.status == GameStateStatus.DEFEAT) {
+            GameOverDialog(
+                isVictory = gameState.status == GameStateStatus.VICTORY,
+                turn = gameState.turn,
+                onReturnToTitle = { vm.returnToTitle() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActiveTabViewport(
+    activeTab: AppTab,
+    gameState: com.stellarorion.strategy.domain.model.GameState,
+    selectedSystemId: String?,
+    vm: GameViewModel
+) {
+    when (activeTab) {
+        AppTab.STARMAP -> StarmapScreen(
+            gameState = gameState,
+            selectedSystemId = selectedSystemId,
+            onSelectSystem = { vm.selectSystem(it) },
+            onColonizePlanet = { sysId, planetId -> vm.colonizePlanet(sysId, planetId) },
+            onBuildOrUpgradeStarbase = { vm.buildOrUpgradeStarbase(it) },
+            onDispatchFleet = { fId, targetId -> vm.dispatchFleet(fId, targetId) },
+            onTriggerCombat = { sysId, empId -> vm.triggerCombat(sysId, empId) },
+            onTriggerInvasion = { sysId, planetId, empId -> vm.triggerInvasion(sysId, planetId, empId) },
+            onOpenColonyTab = { vm.selectTab(AppTab.COLONIES) }
+        )
+        AppTab.COLONIES -> ColonyScreen(
+            gameState = gameState,
+            selectedSystemId = selectedSystemId,
+            onUpdateSliders = { pId, f, p, r -> vm.updateColonySliders(pId, f, p, r) },
+            onQueueBuilding = { pId, b -> vm.queueBuilding(pId, b) },
+            onQueueShip = { pId, h -> vm.queueShip(pId, h) }
+        )
+        AppTab.TECH -> TechTreeScreen(
+            gameState = gameState,
+            onSelectResearch = { vm.selectResearch(it) }
+        )
+        AppTab.SHIPYARD -> ShipDesignerScreen(
+            gameState = gameState,
+            onSaveDesign = { n, h, c, a, d, hp, cost -> vm.saveShipDesign(n, h, c, a, d, hp, cost) }
+        )
+        AppTab.FLEETS -> FleetScreen(
+            gameState = gameState,
+            onJumpToSystemOnStarmap = { sysId ->
+                vm.selectSystem(sysId)
+                vm.selectTab(AppTab.STARMAP)
+            }
+        )
+        AppTab.DIPLOMACY -> DiplomacyScreen(
+            gameState = gameState,
+            onDeclareWar = { vm.declareWar(it) },
+            onProposePeace = { vm.proposePeace(it) },
+            onSignTradeTreaty = { vm.signTradeTreaty(it) }
+        )
+    }
+}
+
+@Composable
+private fun TopTelemetryBar(
+    turn: Int,
+    treasuryBc: Int,
+    soundEnabled: Boolean,
+    isWide: Boolean,
+    onNextTurn: () -> Unit,
+    onToggleSound: () -> Unit,
+    onOpenSaveLoad: () -> Unit,
+    onOpenCodex: () -> Unit,
+    onOpenLogs: () -> Unit,
+    onReturnTitle: () -> Unit
+) {
+    Surface(
+        color = OrionColors.PanelSlate,
+        border = BorderStroke(1.dp, OrionColors.BorderSubtle)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column {
+                    Text("TURN", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)
+                    Text("$turn", style = MonoNumericStyle.copy(fontSize = 16.sp), color = OrionColors.LaserCyan)
+                }
+                Column {
+                    Text("TREASURY", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)
+                    Text("$treasuryBc BC", style = MonoNumericStyle.copy(fontSize = 16.sp), color = OrionColors.AmberGold)
+                }
+            }
+
+            var menuExpanded by remember { mutableStateOf(false) }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onOpenSaveLoad, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.Save, contentDescription = "Save / Load", tint = OrionColors.LaserCyan)
+                }
+                if (isWide) {
+                    IconButton(onClick = onOpenLogs, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.History, contentDescription = "Chronicle Log", tint = OrionColors.TextPrimary)
+                    }
+                    IconButton(onClick = onOpenCodex, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.MenuBook, contentDescription = "Codex", tint = OrionColors.TextPrimary)
+                    }
+                    IconButton(onClick = onToggleSound, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            if (soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                            contentDescription = "Audio",
+                            tint = OrionColors.TextPrimary
+                        )
+                    }
+                    IconButton(onClick = onReturnTitle, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Home, contentDescription = "Title Menu", tint = OrionColors.TextSecondary)
+                    }
+                } else {
+                    Box {
+                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Command Menu", tint = OrionColors.TextPrimary)
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                            containerColor = OrionColors.SurfaceElevated
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Chronicle Log") },
+                                leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
+                                onClick = { menuExpanded = false; onOpenLogs() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Galactic Codex") },
+                                leadingIcon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
+                                onClick = { menuExpanded = false; onOpenCodex() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(if (soundEnabled) "Mute Audio" else "Enable Audio") },
+                                leadingIcon = {
+                                    Icon(
+                                        if (soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = { menuExpanded = false; onToggleSound() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Title Setup") },
+                                leadingIcon = { Icon(Icons.Default.Home, contentDescription = null) },
+                                onClick = { menuExpanded = false; onReturnTitle() }
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.width(4.dp))
+                Button(
+                    onClick = onNextTurn,
+                    modifier = Modifier.height(48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OrionColors.LaserCyan,
+                        contentColor = Color(0xFF021017)
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (isWide) "NEXT TURN" else "TURN", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+private fun tabIcon(tab: AppTab): ImageVector = when (tab) {
+    AppTab.STARMAP -> Icons.Default.Star
+    AppTab.COLONIES -> Icons.Default.Public
+    AppTab.TECH -> Icons.Default.Science
+    AppTab.SHIPYARD -> Icons.Default.Build
+    AppTab.FLEETS -> Icons.Default.RocketLaunch
+    AppTab.DIPLOMACY -> Icons.Default.Handshake
+}
