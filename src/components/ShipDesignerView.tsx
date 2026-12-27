@@ -103,6 +103,22 @@ export const ShipDesignerView: React.FC<ShipDesignerViewProps> = ({ gameState, s
             />
           </div>
 
+          {/* Ship Blueprint Preview Banner */}
+          <div className="relative rounded-xl overflow-hidden border border-slate-800 h-32 flex items-end p-3">
+            <img
+              src="/src/assets/images/warship_dreadnought_1798364196759.jpg"
+              alt="Warship Blueprint"
+              className="absolute inset-0 w-full h-full object-cover opacity-75"
+              referrerPolicy="no-referrer"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
+            <div className="relative z-10">
+              <span className="text-[10px] font-mono text-cyan-300 bg-cyan-500/20 px-2 py-0.5 rounded border border-cyan-500/30">
+                Class {selectedHull.toUpperCase()} Blueprint
+              </span>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Hull Class</label>
             <div className="grid grid-cols-2 gap-2">

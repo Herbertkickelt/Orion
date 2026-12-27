@@ -46,6 +46,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({ onStartGame }) => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {Object.values(RACES).map(race => {
               const isSelected = selectedRace === race.id;
+              const portraitImg = race.id === 'terran' ? '/src/assets/images/race_terran_portrait_1798364196593.jpg' : race.id === 'mechanoid' ? '/src/assets/images/race_mechanoid_portrait_1798364196017.jpg' : null;
               return (
                 <button
                   key={race.id}
@@ -55,6 +56,11 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({ onStartGame }) => {
                   }`}
                 >
                   <div className="space-y-2">
+                    {portraitImg && (
+                      <div className="w-full h-24 rounded-xl overflow-hidden mb-2 border border-slate-700">
+                        <img src={portraitImg} alt={race.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      </div>
+                    )}
                     <div className="w-4 h-4 rounded-full" style={{ backgroundColor: race.color }} />
                     <div className="font-bold text-sm text-white">{race.name}</div>
                     <div className="text-[11px] text-slate-400 line-clamp-3">{race.description}</div>

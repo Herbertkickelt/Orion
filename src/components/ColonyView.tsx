@@ -168,6 +168,28 @@ export const ColonyView: React.FC<ColonyViewProps> = ({ gameState, setGameState 
             </div>
           </div>
 
+          {/* Planetary Visual Banner */}
+          <div className="relative rounded-2xl overflow-hidden mb-6 border border-slate-800 h-40 flex items-end p-4 shadow-xl">
+            <img
+              src="/src/assets/images/planet_terran_surface_1798364196040.jpg"
+              alt="Planet Surface"
+              className="absolute inset-0 w-full h-full object-cover opacity-80"
+              referrerPolicy="no-referrer"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+            <div className="relative z-10 flex items-center justify-between w-full">
+              <div>
+                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                  Planetary Orbital View
+                </span>
+                <h3 className="text-sm font-bold text-white mt-1">Class {currentPlanet.type.toUpperCase()} Habitable World</h3>
+              </div>
+              <div className="text-right text-xs font-mono text-slate-300">
+                Richness: <span className="text-amber-400 capitalize font-bold">{currentPlanet.mineralRichness}</span>
+              </div>
+            </div>
+          </div>
+
           {/* Planetary Sliders */}
           <div className="bg-slate-950/70 p-5 rounded-2xl border border-slate-800 mb-6 space-y-4">
             <div className="flex items-center justify-between">

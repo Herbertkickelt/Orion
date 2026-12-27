@@ -87,8 +87,13 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 h-[calc(100vh-65px)] bg-[#030712] text-slate-100 overflow-y-auto">
       {/* Galaxy Map Viewport */}
       <div className="lg:col-span-2 relative bg-[#0B0F19] rounded-2xl border border-slate-800/80 p-6 flex flex-col items-center justify-center min-h-[550px] overflow-hidden shadow-2xl">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-950/40 via-[#030712] to-black" />
-        <div className="absolute inset-0 opacity-40 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] bg-[size:32px_32px]" />
+        <img
+          src="/src/assets/images/galactic_starmap_bg_1798364196651.jpg"
+          alt="Galactic Starmap Background"
+          className="absolute inset-0 w-full h-full object-cover opacity-65"
+          referrerPolicy="no-referrer"
+        />
+        <div className="absolute inset-0 bg-black/40" />
 
         <div className="absolute top-4 left-4 text-xs font-semibold text-slate-400 uppercase tracking-widest flex items-center gap-2">
           <Globe className="w-4 h-4 text-cyan-400 animate-pulse" />
