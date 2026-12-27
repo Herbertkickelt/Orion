@@ -23,7 +23,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 6 | **Endgame-Krisen mit Drama**: Extragalaktischer Invasor, Maschinen-Aufstand, Bürgerkrieg — zwingt zu Koalitionen | Stellaris, GC4 | 🔶 Crisis-System vorhanden, aber keine Koalitions-Dynamik |
 | 7 | **Handel & zivile Wirtschaft**: Handelsrouten zwischen Imperien, Frachter, Zoll, Schwarzer Markt | DW2, Stellaris | 🔶 Galaktischer Markt ja, bilaterale Routen fehlen |
 | 8 | **Tech-Trading & Schrott-Salvage**: Forschung handeln, Wracks bergen für Einmal-Techs | MoO2, ISG | ✅ Kern implementiert: Tech-Kauf/Verkauf über den Technologie-Markt im Diplomatie-Tab (Preis abhängig von Beziehung + Verkäufer-Doctrine: SCIENTIST +25%, TRADER −10%, AGGRESSOR +40% und nur ab Rel 50), KI bietet Tech-Sales als Angebote an; fehlt: Wrack-Salvage |
-| 9 | **Rassen-Übergreifende Population**: Fremde Pops in Kolonien, Migration, Assimilation, Cloning | MoO2, Stellaris | 🔶 Custom-Rassen ja, Pop-Migration nein |
+| 9 | **Rassen-Übergreifende Population**: Fremde Pops in Kolonien, Migration, Assimilation, Cloning | MoO2, Stellaris | 🔶 Interne Migration implementiert: überfüllte, unzufriedene Kolonien wandern in stabilere Eigenkolonien; fehlt: fremde Pops/Assimilation |
 | 10 | **FTL-Vielfalt**: Wurmloch-Löcher im Hyperlanen-Netz, Sprungbruch-Ausnahmen, Gate-Bau | Stellaris, ES2 | 🔶 Wurmlöcher existieren (1-Runden-Transit, KI/Auto-Explore nutzen sie jetzt); fehlt: Wurmloch-Gates als Bauwerk |
 | 11 | **Planeten-Invasion-Tiefe**: Bodentruppen rekrutieren, Ausrüstung (Panzer/Artillerie), Terrormitteln vs. Befreiung | MoO2 | 🔶 Invasion ja, Truppen-Management nein |
 | 12 | **Raummonster & Wächter**: Guardian of Orion, Amöben, Kristall-Schwärme als Risiken/Chancen | MoO2, Stellaris | ✅ Kern implementiert: Guardian of Orion (PWR 180/2500 BC) + 2 Zufalls-Wächter, Flottenvernichtung bei Unterlegenheit, Kolonisierungs-Sperre, KI meidet schwache Ziele, Map-Marker (Android + Desktop); fehlt: taktische Wächter-Kämpfe, wandernde Monster |
@@ -75,7 +75,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 43 | **MP: Zug-Timer & Async-Pausen-Spiel** (Play-by-Email-Stil) | zivilisierte MP-Runden | 🔶 Turn-Token vorhanden, Timer fehlt |
 | 44 | **Determinismus-Validierung**: Seed-basierter CI-Test (gleicher Seed = gleiche 200 Runden) | Paradox-Standards | 🔶 CRC-Checksums vorhanden, kein CI-Test |
 | 45 | **Controller/Steam-Deck-Support** | Stellaris | ❌ fehlend |
-| 46 | **Save-Kompatibilitäts-Migration** (alte Saves auto-upgraden bei Feature-Release) | Paradox | 🔶 fallbackToDestructiveMigration — gefährlich |
+| 46 | **Save-Kompatibilitäts-Migration** (alte Saves auto-upgraden bei Feature-Release) | Paradox | ✅ abgesichert: destructive Migration nur noch bei Downgrade — Upgrades ohne Migration crashen in Dev statt Saves zu löschen |
 | 47 | **Cloud-Sync-Account** (optional, geräteübergreifend ohne manuelles JSON) | moderne Erwartung | 🔶 JSON-Sync manuell vorhanden |
 | 48 | **Mod-Ordner & Workshop-Anbindung** | Stellaris | ❌ fehlend |
 | 49 | **Übersetzung der Spieldaten** (Tech-/Rassen-/Event-Texte DE) — UI ist DE-fähig, Inhalte noch EN | zivilisierte Localisierung | 🔶 UI-Layer DE, Daten-Layer EN |
