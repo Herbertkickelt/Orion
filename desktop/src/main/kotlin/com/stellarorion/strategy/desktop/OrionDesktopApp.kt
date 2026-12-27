@@ -251,7 +251,7 @@ class OrionDesktopFrame : JFrame("Stellar Orion 4X — Cross-Platform Desktop Ed
         )
         Thread.sleep(5000)
         udpScanner.stop()
-        val list = synchronized(found).toList()
+        val list: List<DiscoveredHost> = synchronized(found) { found.toList() }
         if (list.isEmpty()) {
             JOptionPane.showMessageDialog(this, "No Orion rooms found on the local network.\nMake sure the host device is in the same WLAN and its room is open.")
             return
