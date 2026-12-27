@@ -610,25 +610,27 @@ private fun SystemInspectorContent(
         }
 
         // Starbase Artwork Banner if built
-        if (system.starbase != null) {
+        val activeStarbase = system.starbase
+        if (activeStarbase != null) {
             Surface(shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, OrionColors.AmberGold.copy(alpha = 0.6f))) {
                 Box(modifier = Modifier.fillMaxWidth().height(84.dp)) {
                     Image(
                         painter = painterResource(id = R.drawable.starbase_orbital),
-                        contentDescription = system.starbase.name,
+                        contentDescription = activeStarbase.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().alpha(0.55f)
                     )
                     Column(modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)) {
-                        Text("${system.starbase.name} (Lvl ${system.starbase.level})", fontWeight = FontWeight.Bold, color = OrionColors.AmberGold)
-                        Text("SHD ${system.starbase.shieldStrength} • WPN ${system.starbase.weaponPower}", style = MonoNumericStyle.copy(fontSize = 11.sp))
+                        Text("${activeStarbase.name} (Lvl ${activeStarbase.level})", fontWeight = FontWeight.Bold, color = OrionColors.AmberGold)
+                        Text("SHD ${activeStarbase.shieldStrength} • WPN ${activeStarbase.weaponPower}", style = MonoNumericStyle.copy(fontSize = 11.sp))
                     }
                 }
             }
         }
 
         // Anomaly Scan Action
-        if (system.anomaly != null && !system.anomalyScannedBy.contains(gameState.playerEmpireId)) {
+        val sysAnomaly = system.anomaly
+        if (sysAnomaly != null && !system.anomalyScannedBy.contains(gameState.playerEmpireId)) {
             Button(
                 onClick = { onScanAnomaly(system.id) },
                 enabled = fleetInOrbit || isPlayerOwned,
@@ -638,7 +640,7 @@ private fun SystemInspectorContent(
                 Icon(Icons.Default.AutoAwesome, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (fleetInOrbit || isPlayerOwned) "Scan ${system.anomaly.title}" else "Send Fleet to Scan Anomaly",
+                    if (fleetInOrbit || isPlayerOwned) "Scan ${sysAnomaly.title}" else "Send Fleet to Scan Anomaly",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -684,8 +686,9 @@ private fun SystemInspectorContent(
                         )
                     }
 
+                    val pOwner = planet.owner
                     when {
-                        planet.owner == null -> {
+                        pOwner == null -> {
                             Button(
                                 onClick = { onColonizePlanet(system.id, planet.id) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -696,7 +699,7 @@ private fun SystemInspectorContent(
                                 Text("Establish Colony", fontWeight = FontWeight.Bold)
                             }
                         }
-                        planet.owner == gameState.playerEmpireId -> {
+                        pOwner == gameState.playerEmpireId -> {
                             OutlinedButton(
                                 onClick = onOpenColonyTab,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -708,7 +711,7 @@ private fun SystemInspectorContent(
                         else -> {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
-                                    onClick = { onTriggerCombat(system.id, planet.owner) },
+                                    onClick = { onTriggerCombat(system.id, pOwner) },
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = OrionColors.AmberGold, contentColor = Color(0xFF1A1000))
                                 ) {
@@ -717,7 +720,7 @@ private fun SystemInspectorContent(
                                     Text("Orbit Battle", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Button(
-                                    onClick = { onTriggerInvasion(system.id, planet.id, planet.owner) },
+                                    onClick = { onTriggerInvasion(system.id, planet.id, pOwner) },
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = OrionColors.CrimsonDanger, contentColor = Color.White)
                                 ) {

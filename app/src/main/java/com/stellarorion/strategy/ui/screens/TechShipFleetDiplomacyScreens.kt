@@ -335,7 +335,8 @@ fun ShipDesignerScreen(
         items(GameData.SHIP_COMPONENTS, key = { it.id }) { comp ->
             val fitsSpace = usedSpace + comp.space <= hull.space
             val fitsSlots = equippedIds.size < hull.defaultSlots
-            val techOk = comp.requiredTechId == null || player.researchedTechs.contains(comp.requiredTechId)
+            val reqTech = comp.requiredTechId
+            val techOk = reqTech == null || player.researchedTechs.contains(reqTech)
             Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {

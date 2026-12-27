@@ -228,8 +228,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             mpManager.broadcastCampaignState(result.nextState)
         }
 
-        if (result.nextState.activeCombat != null) {
-            _selectedCombatUnitId.value = result.nextState.activeCombat.units.firstOrNull {
+        val nextCombat = result.nextState.activeCombat
+        if (nextCombat != null) {
+            _selectedCombatUnitId.value = nextCombat.units.firstOrNull {
                 it.empireId == result.nextState.playerEmpireId
             }?.id
         } else if (result.nextState.turn > prevTurn && !result.nextState.awaitingHotseatHandoff) {
@@ -709,8 +710,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 EspionageMission.SABOTAGE_INDUSTRY -> {
                     updatedSystems = updatedSystems.map { sys ->
                         sys.copy(planets = sys.planets.map { p ->
-                            if (p.owner == targetEmpireId && p.currentBuild != null) {
-                                p.copy(currentBuild = p.currentBuild.copy(progress = max(0, p.currentBuild.progress - 60)))
+                            val curBuild = p.currentBuild
+                            if (p.owner == targetEmpireId && curBuild != null) {
+                                p.copy(currentBuild = curBuild.copy(progress = max(0, curBuild.progress - 60)))
                             } else p
                         })
                     }

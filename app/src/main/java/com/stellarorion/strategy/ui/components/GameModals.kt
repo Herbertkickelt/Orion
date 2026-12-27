@@ -301,11 +301,13 @@ fun TacticalCombatDialog(
                                 }
                             }
 
-                            if (combat.lastBeamFromX != null && combat.lastBeamFromY != null &&
-                                combat.lastBeamToX != null && combat.lastBeamToY != null
-                            ) {
-                                val from = Offset((combat.lastBeamFromX + 0.5f) * cellW, (combat.lastBeamFromY + 0.5f) * cellH)
-                                val to = Offset((combat.lastBeamToX + 0.5f) * cellW, (combat.lastBeamToY + 0.5f) * cellH)
+                            val fx = combat.lastBeamFromX
+                            val fy = combat.lastBeamFromY
+                            val tx = combat.lastBeamToX
+                            val ty = combat.lastBeamToY
+                            if (fx != null && fy != null && tx != null && ty != null) {
+                                val from = Offset((fx + 0.5f) * cellW, (fy + 0.5f) * cellH)
+                                val to = Offset((tx + 0.5f) * cellW, (ty + 0.5f) * cellH)
                                 val beamColor = if (combat.lastActionType == "EMP") OrionColors.IndigoAccent else OrionColors.AmberGold
                                 drawLine(beamColor.copy(alpha = 0.55f), from, to, strokeWidth = 10f)
                                 drawLine(beamColor, from, to, strokeWidth = 4.5f)

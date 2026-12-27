@@ -384,7 +384,8 @@ private fun ColonyDetailHub(
                 val buildings = BuildingType.entries.mapNotNull { GameData.BUILDINGS[it] }
                 items(buildings, key = { it.id.name }) { building ->
                     val isBuilt = planet.buildings.contains(building.id)
-                    val techOk = building.requiredTechId == null || playerEmpire.researchedTechs.contains(building.requiredTechId)
+                    val reqTech = building.requiredTechId
+                    val techOk = reqTech == null || playerEmpire.researchedTechs.contains(reqTech)
                     Surface(
                         color = OrionColors.PanelSlate,
                         border = BorderStroke(1.dp, if (isBuilt) OrionColors.EmeraldSuccess.copy(alpha = 0.5f) else OrionColors.BorderSubtle),
@@ -418,7 +419,8 @@ private fun ColonyDetailHub(
             1 -> {
                 val hulls = HullSize.entries.mapNotNull { GameData.SHIP_HULLS[it] }
                 items(hulls, key = { it.id.name }) { hull ->
-                    val techOk = hull.requiredTechId == null || playerEmpire.researchedTechs.contains(hull.requiredTechId)
+                    val reqTech = hull.requiredTechId
+                    val techOk = reqTech == null || playerEmpire.researchedTechs.contains(reqTech)
                     Surface(
                         color = OrionColors.PanelSlate,
                         border = BorderStroke(1.dp, OrionColors.BorderSubtle),
