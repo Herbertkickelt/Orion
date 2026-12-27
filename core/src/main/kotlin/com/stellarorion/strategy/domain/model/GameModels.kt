@@ -743,6 +743,10 @@ data class GameSettings(
     val enableFogOfWar: Boolean = true,
     val enableCrisis: Boolean = true,
     val researchMode: ResearchMode = ResearchMode.FULL_TREE,
+    /** Galaxy generation options (roadmap #35). */
+    val wormholesEnabled: Boolean = true,
+    val guardiansEnabled: Boolean = true,
+    val anomalyDensity: Int = 1,
     val maxTurnsScoreLimit: Int = 80,
     val subspeciesId: String? = null,
     val customRace: CustomRaceConfig? = null

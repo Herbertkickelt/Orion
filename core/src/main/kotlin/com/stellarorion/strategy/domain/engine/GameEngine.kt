@@ -445,7 +445,7 @@ object GameEngine {
         }
 
         val coords = generateGalaxyCoordinates(systemCount, settings.galaxyShape)
-        val wormholePairA = if (systemCount >= 18) 3 else -1
+        val wormholePairA = if (systemCount >= 18 && settings.wormholesEnabled) 3 else -1
         val wormholePairB = if (systemCount >= 18) systemCount - 3 else -1
 
         val spectralPool = StarSpectralClass.entries
@@ -505,7 +505,7 @@ object GameEngine {
                 else -> null
             }
 
-            val anomaly = if (!isHomeworld && i % 3 == 1) {
+            val anomaly = if (!isHomeworld && i % (if (settings.anomalyDensity == 0) 9999 else if (settings.anomalyDensity >= 2) 2 else 3) == 1) {
                 AnomalyType.entries[i % AnomalyType.entries.size]
             } else null
 
@@ -524,6 +524,7 @@ object GameEngine {
                 hasAsteroidBelt = !isHomeworld && i % 4 == 2,
                 culturalInfluence = if (isHomeworld) mapOf(ownerEmpire!!.id to 100) else emptyMap(),
                 guardian = when {
+                    !settings.guardiansEnabled -> null
                     sysName == "Orion" -> PlanetGuardian("Guardian of Orion", power = 180, rewardBc = 2500)
                     wormholeTarget == null && !isHomeworld && i >= systemCount / 2 && i % 7 == 3 ->
                         PlanetGuardian("Ancient War Drone", power = 90, rewardBc = 900)

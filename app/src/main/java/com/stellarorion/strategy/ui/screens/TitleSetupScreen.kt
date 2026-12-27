@@ -82,6 +82,9 @@ fun TitleSetupScreen(
     var randomEvents by remember { mutableStateOf(true) }
     var enableFog by remember { mutableStateOf(true) }
     var enableCrisis by remember { mutableStateOf(true) }
+    var enableWormholes by remember { mutableStateOf(true) }
+    var enableGuardians by remember { mutableStateOf(true) }
+    var anomalyDensity by remember { mutableStateOf(1) }
     var researchMode by remember { mutableStateOf(ResearchMode.FULL_TREE) }
 
     val config = LocalConfiguration.current
@@ -104,6 +107,9 @@ fun TitleSetupScreen(
                 randomEventsEnabled = randomEvents,
                 enableFogOfWar = enableFog,
                 enableCrisis = enableCrisis,
+                wormholesEnabled = enableWormholes,
+                guardiansEnabled = enableGuardians,
+                anomalyDensity = anomalyDensity,
                 researchMode = researchMode,
                 subspeciesId = selectedSubspeciesId,
                 customRace = if (selectedRace == RaceId.CUSTOM) customConfig else null
@@ -250,6 +256,12 @@ fun TitleSetupScreen(
                             onEnableFogChange = { enableFog = it },
                             enableCrisis = enableCrisis,
                             onEnableCrisisChange = { enableCrisis = it },
+                            enableWormholes = enableWormholes,
+                            onEnableWormholesChange = { enableWormholes = it },
+                            enableGuardians = enableGuardians,
+                            onEnableGuardiansChange = { enableGuardians = it },
+                            anomalyDensity = anomalyDensity,
+                            onAnomalyDensityChange = { anomalyDensity = it },
                             researchMode = researchMode,
                             onResearchModeChange = { researchMode = it },
                             onLaunch = launchSettings
@@ -665,6 +677,12 @@ private fun CampaignConfigPanel(
     onEnableFogChange: (Boolean) -> Unit,
     enableCrisis: Boolean,
     onEnableCrisisChange: (Boolean) -> Unit,
+    enableWormholes: Boolean,
+    onEnableWormholesChange: (Boolean) -> Unit,
+    enableGuardians: Boolean,
+    onEnableGuardiansChange: (Boolean) -> Unit,
+    anomalyDensity: Int,
+    onAnomalyDensityChange: (Int) -> Unit,
     researchMode: ResearchMode,
     onResearchModeChange: (ResearchMode) -> Unit,
     onLaunch: () -> Unit
@@ -776,6 +794,18 @@ private fun CampaignConfigPanel(
 
             ToggleRow("Fog of War Sensors", "Systems stay veiled until scouted", enableFog, onEnableFogChange)
             ToggleRow("Endgame Void Crisis", "Synthetic armada arrives mid-late game", enableCrisis, onEnableCrisisChange)
+            ToggleRow("Wormholes", "Distant system pairs linked by 1-turn transit", enableWormholes, onEnableWormholesChange)
+            ToggleRow("Ancient Guardians", "Monster-defended rich systems with salvage rewards", enableGuardians, onEnableGuardiansChange)
+            ToggleRow(
+                "Anomaly Density: " + when (anomalyDensity) {
+                    0 -> "OFF"
+                    2 -> "HIGH"
+                    else -> "NORMAL"
+                },
+                "Tap to cycle; anomalies grant instant bonuses",
+                anomalyDensity > 0,
+                { onAnomalyDensityChange(if (anomalyDensity == 2) 0 else anomalyDensity + 1) }
+            )
             ToggleRow("Galactic Random Events", "Precursor relics, booms, pirate raids", randomEvents, onRandomEventsChange)
 
             Button(

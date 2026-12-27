@@ -88,6 +88,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     val multiplayerState: StateFlow<MultiplayerUiState> = mpManager.uiState
 
+    init {
+        // Host-side state source for RESYNC replies (roadmap #41).
+        mpManager.stateProvider = { _gameState.value }
+    }
+
     val saveSlots: StateFlow<List<SaveSlotEntity>> = dao.observeSaveSlots()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

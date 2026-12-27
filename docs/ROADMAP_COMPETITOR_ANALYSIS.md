@@ -59,7 +59,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 32 | **Flotten-Manager**: Verstärkung-Button, Merge-Vorlagen, Sammelpunkt | Stellaris | 🔶 Merge-Funktion in Orbit, kein Manager |
 | 33 | **Benachrichtigungs-Zentrale**: aufgeschobene Meldungen, Filter, „Später erledigen" | Stellaris | 🔶 Event-Log ja, kein Task-Queue |
 | 34 | **Hotkeys & Power-User-Steuerung**: Tastatur-Navigation, Schnellbefehle | alle PC-4X | ❌ fehlend |
-| 35 | **Galaxie-Generator-Optionen**: Alter, Anomalie-Dichte, Monster an/aus, Ressourcen-Reichtum | Stellaris, ISG | 🔶 Größe/Form ja, Detailregler fehlen |
+| 35 | **Galaxie-Generator-Optionen**: Alter, Anomalie-Dichte, Monster an/aus, Ressourcen-Reichtum | Stellaris, ISG | ✅ Kern implementiert: Wurmlöcher an/aus, Wächter an/aus, Anomalie-Dichte OFF/NORMAL/HIGH (Umschalter) in den Kampagnen-Parametern; fehlt: Ressourcen-Reichtum-Regler, Galaxie-Alter |
 | 36 | **Kart-Overlays erweitern**: Ressourcen-, Sicherheits-, Bevölkerungs-Dichte-Ansicht | GC4 | ✅ implementiert: 7 Overlays (Standard/Sensoren/Handel/Grenzen + Neu: Ressourcen-Ringe nach Reichtum, Bevölkerungs-Heatmap, Sicherheits-Ringe grün/rot) |
 | 37 | **Audio-Tiefe**: pro-Rasse-Themes, taktische Kampf-Musik, Voice-Alerts | MoO2 (Remaster), ES2 | 🔶 Sound-Engine vorhanden, Themes dünn |
 | 38 | **Farbblind-Modus & Symbol-Unterscheidung** | moderne UX | ❌ fehlend |
@@ -70,7 +70,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 
 | # | Thema | Maßstab | Status |
 |---|---|---|---|
-| 41 | **MP: Rejoin & Resync** bei Verbindungsabbruch (Zustand neu anfordern) | Stellaris MP | ❌ fehlend |
+| 41 | **MP: Rejoin & Resync** bei Verbindungsabbruch (Zustand neu anfordern) | Stellaris MP | ✅ implementiert: RESYNC_REQUEST-Protokoll — wiederverbindende Clients fordern nach HELLO automatisch den aktuellen State an; Host (Android + Desktop + Relay-Raum) antwortet mit checksum-geprüftem STATE_SYNC inkl. Sitz-Zuweisung |
 | 42 | **MP: Teams & Allianz-Sieg, Zuschauer-Modus** | alle 4X-MP | ❌ fehlend |
 | 43 | **MP: Zug-Timer & Async-Pausen-Spiel** (Play-by-Email-Stil) | zivilisierte MP-Runden | 🔶 Turn-Token vorhanden, Timer fehlt |
 | 44 | **Determinismus-Validierung**: Seed-basierter CI-Test (gleicher Seed = gleiche 200 Runden) | Paradox-Standards | 🔶 CRC-Checksums vorhanden, kein CI-Test |

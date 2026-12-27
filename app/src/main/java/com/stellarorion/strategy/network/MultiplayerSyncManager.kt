@@ -46,6 +46,10 @@ class MultiplayerSyncManager(
     private val onRemoteGameStateReceived: (GameState) -> Unit
 ) {
     private val appContext = context.applicationContext
+    /** Host-side current state source for RESYNC replies (set by the ViewModel). */
+    @Volatile
+    var stateProvider: (() -> GameState?)? = null
+
     private val directAdvertiser = DirectGameAdvertiser(context)
     private val directDiscovery = DirectGameDiscovery(context)
     private val udpAdvertiser = UdpGameAdvertiser()
@@ -153,6 +157,25 @@ class MultiplayerSyncManager(
                 appendChat(line)
                 broadcastToHostedClients(env.copy(senderId = peer.id))
             }
+            NetMsgType.RESYNC_REQUEST -> {
+                // Rejoining peer asks for the current campaign snapshot.
+                val current = stateProvider?.invoke()
+                if (current != null) {
+                    val payload = json.encodeToString(current)
+                    sendToPeer(
+                        peer,
+                        NetEnvelope(
+                            NetMsgType.STATE_SYNC,
+                            senderId = "host",
+                            senderName = hostInfo.name,
+                            turn = current.turn,
+                            payload = payload,
+                            checksum = NetChecksum.of(payload)
+                        )
+                    )
+                    appendChat("↻ Resync sent to ${env.senderName.ifBlank { "peer" }}.")
+                }
+            }
             NetMsgType.TURN_COMMIT, NetMsgType.STATE_SYNC -> {
                 val st = verifiedState(env)
                 if (st == null) {
@@ -179,6 +202,15 @@ class MultiplayerSyncManager(
         )
         _uiState.value = _uiState.value.copy(lobbyPlayers = players)
         broadcastToHostedClients(NetEnvelope(NetMsgType.LOBBY_STATE, payload = json.encodeToString(snap)))
+    }
+
+    private fun sendToPeer(peer: HostedClient, env: NetEnvelope) {
+        runCatching {
+            synchronized(peer.writer) {
+                peer.writer.println(json.encodeToString(env))
+                peer.writer.flush()
+            }
+        }
     }
 
     private fun broadcastToHostedClients(env: NetEnvelope, excludeId: String? = null) {
@@ -208,6 +240,7 @@ class MultiplayerSyncManager(
                 val info = NetPlayerInfo(peerId, playerName.ifBlank { "Commander" }, raceId, ready = true, platform = "Android")
                 val hello = NetEnvelope(NetMsgType.HELLO, senderId = peerId, senderName = info.name, payload = json.encodeToString(info))
                 writer.println(json.encodeToString(hello))
+                writer.println(json.encodeToString(NetEnvelope(NetMsgType.RESYNC_REQUEST, senderId = peerId, senderName = info.name)))
                 writer.flush()
 
                 _uiState.value = MultiplayerUiState(
@@ -346,6 +379,7 @@ class MultiplayerSyncManager(
                     payload = json.encodeToString(NetRoomJoin(roomCode = code, player = info))
                 )
                 writer.println(json.encodeToString(join))
+                writer.println(json.encodeToString(NetEnvelope(NetMsgType.RESYNC_REQUEST, senderId = peerId, senderName = info.name)))
                 writer.flush()
 
                 _uiState.value = MultiplayerUiState(

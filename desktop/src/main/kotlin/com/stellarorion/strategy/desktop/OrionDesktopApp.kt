@@ -224,6 +224,24 @@ class OrionDesktopFrame : JFrame("Stellar Orion 4X — Cross-Platform Desktop Ed
                 }
                 broadcastToClients(env.copy(senderId = clientId), exclude = clientId)
             }
+            NetMsgType.RESYNC_REQUEST -> {
+                val secondSeat = gameState.empires.filter { it.isPlayer }.getOrNull(1)?.id
+                val payload = json.encodeToString(gameState)
+                synchronized(writer) {
+                    writer.println(
+                        json.encodeToString(
+                            NetEnvelope(
+                                NetMsgType.STATE_SYNC,
+                                senderId = "host",
+                                assignedEmpireId = secondSeat ?: "",
+                                turn = gameState.turn,
+                                payload = payload,
+                                checksum = NetChecksum.of(payload)
+                            )
+                        )
+                    )
+                }
+            }
             NetMsgType.CHAT -> broadcastToClients(env.copy(senderId = clientId))
             else -> {}
         }

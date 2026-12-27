@@ -20,6 +20,7 @@ enum class NetMsgType {
     TURN_COMMIT,
     STATE_SYNC,
     RELAY_JOIN,
+    RESYNC_REQUEST,
     ERROR
 }
 

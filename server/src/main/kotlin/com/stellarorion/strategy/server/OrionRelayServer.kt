@@ -139,7 +139,7 @@ fun main(args: Array<String>) {
                             )
                             broadcastRoomLobby(room)
                         }
-                        NetMsgType.CHAT -> {
+                        NetMsgType.CHAT, NetMsgType.RESYNC_REQUEST -> {
                             val room = roomOf(session) ?: continue
                             broadcastRoom(room, env.copy(senderId = sid))
                         }
