@@ -24,29 +24,51 @@ jobs:
       with:
         gradle-version: '8.9'
 
-    - name: Cache Android Debug Keystore
+    - name: Cache Release Signing Keystore
       uses: actions/cache@v4
       with:
-        path: ~/.android/debug.keystore
-        key: android-debug-keystore-v1
+        path: ~/.android/stellar-release.jks
+        key: stellar-orion-release-jks-v1
 
-    - name: Ensure Android Debug Keystore Exists
+    - name: Ensure Release Keystore Exists
       run: |
         mkdir -p ~/.android
-        if [ ! -f ~/.android/debug.keystore ]; then
-          keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+        if [ ! -f ~/.android/stellar-release.jks ]; then
+          keytool -genkeypair -v \
+            -keystore ~/.android/stellar-release.jks \
+            -storepass stellar_orion_2026 \
+            -alias stellar_release_key \
+            -keypass stellar_orion_2026 \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=StellarOrion Release,OU=Mobile,O=StellarOrion,C=US"
         fi
 
-    - name: Build Signed Native APK
+    - name: Build Unsigned Native Release APK
       run: gradle assembleRelease --no-daemon
 
-    - name: Verify APK Signature & Manifest
+    - name: Zipalign and Sign APK (v1 + v2 + v3)
       run: |
-        APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-        "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+        SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+        BUILD_TOOLS=$(find "$SDK_DIR/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+        UNSIGNED_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+        ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
+        SIGNED_APK="app/build/outputs/apk/release/stellar-orion-4x-native.apk"
+        "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+        "$BUILD_TOOLS/apksigner" sign \
+          --ks ~/.android/stellar-release.jks \
+          --ks-key-alias stellar_release_key \
+          --ks-pass pass:stellar_orion_2026 \
+          --key-pass pass:stellar_orion_2026 \
+          --v1-signing-enabled true \
+          --v2-signing-enabled true \
+          --v3-signing-enabled true \
+          --out "$SIGNED_APK" \
+          "$ALIGNED_APK"
+        "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$SIGNED_APK"
+        "$BUILD_TOOLS/aapt2" dump badging "$SIGNED_APK" | head -n 25
 
-    - name: Upload Native APK Artifact
+    - name: Upload Signed Native APK Artifact
       uses: actions/upload-artifact@v4
       with:
         name: stellar-orion-native-apk
-        path: app/build/outputs/apk/release/app-release.apk
+        path: app/build/outputs/apk/release/stellar-orion-4x-native.apk

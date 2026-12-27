@@ -1,2 +1,4 @@
--keepattributes *Annotation*
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keep class com.stellarorion.strategy.domain.model.** { *; }
+-keep class com.stellarorion.strategy.data.local.** { *; }
+-keepclassmembers class * extends androidx.room.RoomDatabase { *; }
