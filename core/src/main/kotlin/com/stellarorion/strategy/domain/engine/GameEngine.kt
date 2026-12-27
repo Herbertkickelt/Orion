@@ -32,7 +32,10 @@ object GameEngine {
         Triple("res_free_trade", "Galactic Free Trade Charter", "All empires gain +15% Trade BC & lower tariffs."),
         Triple("res_eco_accord", "Biosphere Preservation Accord", "Reduces colony pollution generation by 35%."),
         Triple("res_open_science", "Interstellar Science Exchange", "All active research gains +15% RP speed."),
-        Triple("res_fleet_limit", "Orbital Arms Limitation", "Increases warship upkeep by 15% to curb warmongers.")
+        Triple("res_fleet_limit", "Orbital Arms Limitation", "Increases warship upkeep by 15% to curb warmongers."),
+        Triple("res_peace_summit", "Galactic Peace Summit", "All ongoing wars between council members end at once."),
+        Triple("res_colonial_fund", "Colonial Development Fund", "Every empire gains +3 BC per colony each turn."),
+        Triple("res_mutual_defense", "Mutual Defense Doctrine", "Alliance partners grant +10% bonus trade income.")
     )
 
     private val civilianHulls = setOf("colony_ship", "transport_ship", "science_vessel")
@@ -88,6 +91,86 @@ object GameEngine {
 
     fun isAtWar(a: Empire, b: Empire): Boolean =
         a.status[b.id] == DiplomaticStatus.WAR || b.status[a.id] == DiplomaticStatus.WAR
+
+    // ==================== GALACTIC SENATE ====================
+
+    /** Colonies owned by an empire (vote weight basis). */
+    fun colonyCountOf(systems: List<StarSystem>, empireId: String): Int =
+        systems.sumOf { s -> s.planets.count { it.owner == empireId } }
+
+    /**
+     * AI stance on a resolution: warmongers resist arms limits and peace summits,
+     * everyone likes development funds. Deterministic-ish via bias + randomness.
+     */
+    fun aiSenateVote(effectCode: String, atWar: Boolean, isTopMilitary: Boolean): Boolean {
+        val supportChance = when (effectCode) {
+            "res_free_trade" -> 0.60
+            "res_eco_accord" -> 0.55
+            "res_open_science" -> 0.65
+            "res_fleet_limit" -> when {
+                isTopMilitary -> 0.10
+                atWar -> 0.15
+                else -> 0.50
+            }
+            "res_peace_summit" -> if (atWar) 0.25 else 0.70
+            "res_colonial_fund" -> 0.70
+            "res_mutual_defense" -> 0.50
+            else -> 0.50
+        }
+        return Random.nextFloat() < supportChance
+    }
+
+    /** Weighted vote weight: colonies, council president counts double. */
+    fun senateVoteWeight(empire: Empire, systems: List<StarSystem>, presidentEmpireId: String): Int {
+        val base = colonyCountOf(systems, empire.id).coerceAtLeast(1)
+        return if (empire.id == presidentEmpireId) base * 2 else base
+    }
+
+    /**
+     * Resolves a session the player never voted on: the AI votes decide alone.
+     * Called from processNextTurn for sessions left open across the turn flip.
+     */
+    private fun resolveStaleSenateSession(
+        senateIn: SenateState,
+        empires: MutableList<Empire>,
+        systems: List<StarSystem>,
+        fleets: List<Fleet>,
+        nextTurn: Int,
+        logs: MutableList<String>,
+        summary: MutableList<String>
+    ): SenateState {
+        val res = senateIn.activeResolution ?: return senateIn
+        if (res.sessionTurn <= 0 || nextTurn <= res.sessionTurn) return senateIn
+
+        val president = senateIn.presidentEmpireId
+        val topMilitaryId = empires.maxByOrNull { empireWarshipStrength(fleets, it.id) }?.id
+        var votesFor = res.votesFor
+        var votesAgainst = res.votesAgainst
+        empires.filter { !it.isPlayer }.forEach { ai ->
+            val weight = senateVoteWeight(ai, systems, president)
+            val atWar = empires.any { other -> other.id != ai.id && isAtWar(ai, other) }
+            val inFavor = aiSenateVote(res.effectCode, atWar, ai.id == topMilitaryId)
+            if (inFavor) votesFor += weight else votesAgainst += weight
+        }
+        val passed = votesFor > votesAgainst
+        val nextLaws = if (passed) (senateIn.enactedLaws + res.effectCode).distinct() else senateIn.enactedLaws
+        logs.add("Turn $nextTurn [SENATE]: ${res.title} ${if (passed) "passed" else "defeated"} $votesFor–$votesAgainst (uncontested session).")
+        summary.add("Senate: ${res.title} ${if (passed) "PASSED" else "REJECTED"} ($votesFor–$votesAgainst).")
+        return senateIn.copy(
+            activeResolution = null,
+            enactedLaws = nextLaws
+        )
+    }
+
+    /** Instant effect of the Peace Summit: every war ends,relations warm up. */
+    fun enactPeaceSummit(state: GameState): GameState {
+        val updatedEmpires = state.empires.map { emp ->
+            val newStatus = emp.status.mapValues { if (it.value == DiplomaticStatus.WAR) DiplomaticStatus.PEACE else it.value }
+            val newRelations = emp.relations.mapValues { (it.value + 15).coerceIn(0, 100) }
+            emp.copy(status = newStatus, relations = newRelations)
+        }
+        return state.copy(empires = updatedEmpires)
+    }
 
     /**
      * Fog of War: every colony reveals the systems around it. A Deep Space Scanner Array
@@ -713,6 +796,15 @@ object GameEngine {
             }
             val fleetUpkeep = (fleetUpkeepRaw * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0))).roundToInt().coerceAtLeast(0)
             val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0))).roundToInt()
+            // Senate laws: Colonial Development Fund & Mutual Defense Doctrine.
+            val colonialFundIncome = if (senate.enactedLaws.contains("res_colonial_fund")) colonyCount * 3 else 0
+            val mutualDefenseActive = senate.enactedLaws.contains("res_mutual_defense")
+            val alliedTradeBonus = if (mutualDefenseActive) {
+                emp.tradeRoutes.count { route ->
+                    (emp.status[route.partnerEmpireId] == DiplomaticStatus.ALLIANCE ||
+                        empires.firstOrNull { it.id == route.partnerEmpireId }?.status?.get(emp.id) == DiplomaticStatus.ALLIANCE)
+                } * 0.10
+            } else 0.0
 
             // Research calculation with MoO2 Exclusive Lockouts
             var updatedTechId = emp.currentTechId
@@ -751,7 +843,7 @@ object GameEngine {
             summary.addAll(stalledShips)
 
             val epGain = (totalEpGain * (1.0 + emp.bonuses.espionageBonus + polShadow)).roundToInt()
-            val netBc = totalBcDelta + tradeRouteIncome - fleetUpkeep
+            val netBc = totalBcDelta + tradeRouteIncome + colonialFundIncome + (tradeRouteIncome * alliedTradeBonus).roundToInt() - fleetUpkeep
             val nextScore = (colonyCount * 50) + (updatedResearched.size * 35) + (empFleets.sumOf { f -> f.ships.sumOf { it.count } } * 15) + ((emp.bc + netBc) / 25)
 
             emp = emp.copy(
@@ -883,23 +975,27 @@ object GameEngine {
         // Colonies are sensor posts: everything in their range is surveyed.
         systems = revealAroundColonies(systems).toMutableList()
 
-        // 4. Galactic Senate Sessions
+        // 4. Galactic Senate: auto-resolve stale sessions, then open new ones.
+        senate = resolveStaleSenateSession(senate, empires, systems, fleets, nextTurn, logs, summary)
         if (senate.activeResolution == null && nextTurn >= senate.nextSessionTurn) {
             val resDef = senatePool[(nextTurn / 6) % senatePool.size]
+            val president = empires.maxByOrNull { it.empireScore }
             senate = senate.copy(
                 activeResolution = SenateResolution(
                     id = resDef.first,
                     title = resDef.second,
                     description = resDef.third,
                     effectCode = resDef.first,
-                    votesFor = Random.nextInt(1, 3),
-                    votesAgainst = Random.nextInt(0, 2),
-                    playerVoted = false
+                    votesFor = 0,
+                    votesAgainst = 0,
+                    playerVoted = false,
+                    sessionTurn = nextTurn
                 ),
-                nextSessionTurn = nextTurn + 6
+                nextSessionTurn = nextTurn + 6,
+                presidentEmpireId = president?.id ?: ""
             )
             summary.add("Senate Session: ${resDef.second}")
-            logs.add("Turn $nextTurn [SENATE]: ${resDef.second} brought to Galactic Vote.")
+            logs.add("Turn $nextTurn [SENATE]: ${resDef.second} brought to Galactic Vote. President: ${president?.name ?: "—"}.")
         }
 
         // 5. Endgame Crisis Trigger
@@ -1139,7 +1235,8 @@ object GameEngine {
         inputSystems: List<StarSystem>,
         inputFleets: List<Fleet>,
         turnNum: Int,
-        difficulty: Difficulty
+        difficulty: Difficulty,
+        senateLaws: List<String>
     ): AIOutcome {
         val empires = inputEmpires.toMutableList()
         var systems = inputSystems.toMutableList()
@@ -1432,9 +1529,11 @@ object GameEngine {
             // Score is kept the same way for every empire: colonies, techs, ships, credits.
             val colonies = systems.sumOf { s -> s.planets.count { it.owner == emp.id } }
             val shipCount = fleets.filter { it.empireId == emp.id }.sumOf { f -> f.ships.sumOf { it.count } }
-            val nextScore = (colonies * 50) + (researched.size * 35) + (shipCount * 15) + ((emp.bc + bcDelta) / 25)
+            // Senate law: Colonial Development Fund (+3 BC per colony, all empires).
+            val senateFundIncome = if (senateLaws.contains("res_colonial_fund")) colonies * 3 else 0
+            val nextScore = (colonies * 50) + (researched.size * 35) + (shipCount * 15) + ((emp.bc + bcDelta + senateFundIncome) / 25)
             empires[i] = emp.copy(
-                bc = emp.bc + bcDelta,
+                bc = emp.bc + bcDelta + senateFundIncome,
                 alloys = emp.alloys + alloyDelta - alloysSpent,
                 status = status,
                 relations = relations,

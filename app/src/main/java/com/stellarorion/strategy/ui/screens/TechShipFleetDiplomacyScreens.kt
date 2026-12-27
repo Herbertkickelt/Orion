@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
+import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
@@ -532,6 +533,14 @@ fun DiplomacyScreen(
                         Text(str.galacticSenate, style = MaterialTheme.typography.labelMedium, color = OrionColors.IndigoAccent)
                     }
                     val res = gameState.senate.activeResolution
+                    val presidentName = gameState.empires.firstOrNull { it.id == gameState.senate.presidentEmpireId }?.name
+                    if (presidentName != null) {
+                        Text(
+                            "${str.senatePresident}: $presidentName • ${str.yourVoteWeight}: ${GameEngine.senateVoteWeight(player, gameState.systems, gameState.senate.presidentEmpireId)}",
+                            fontSize = 12.sp,
+                            color = OrionColors.TextSecondary
+                        )
+                    }
                     if (res != null) {
                         Text(res.title, fontWeight = FontWeight.Bold, color = OrionColors.TextPrimary)
                         Text(res.description, fontSize = 12.sp, color = OrionColors.TextSecondary)
@@ -541,14 +550,14 @@ fun DiplomacyScreen(
                                 modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OrionColors.EmeraldSuccess, contentColor = Color(0xFF02160E))
                             ) {
-                                Text("Vote AYE (+2)", fontWeight = FontWeight.Bold)
+                                Text("${str.voteAye} (w+${GameEngine.senateVoteWeight(player, gameState.systems, gameState.senate.presidentEmpireId)})", fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                             Button(
                                 onClick = { onVoteSenate(false) },
                                 modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OrionColors.CrimsonDanger, contentColor = Color.White)
                             ) {
-                                Text("Vote NAY (+2)", fontWeight = FontWeight.Bold)
+                                Text("${str.voteNay} (w+${GameEngine.senateVoteWeight(player, gameState.systems, gameState.senate.presidentEmpireId)})", fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
                     } else {

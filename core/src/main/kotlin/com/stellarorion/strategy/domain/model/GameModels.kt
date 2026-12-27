@@ -468,14 +468,18 @@ data class SenateResolution(
     val effectCode: String,
     val votesFor: Int = 0,
     val votesAgainst: Int = 0,
-    val playerVoted: Boolean = false
+    val playerVoted: Boolean = false,
+    /** Turn the resolution was brought to the floor; auto-resolves next turn. */
+    val sessionTurn: Int = 0
 )
 
 @Serializable
 data class SenateState(
     val nextSessionTurn: Int = 6,
     val activeResolution: SenateResolution? = null,
-    val enactedLaws: List<String> = emptyList()
+    val enactedLaws: List<String> = emptyList(),
+    /** Empire currently chairing the council (highest empire score) — double vote weight. */
+    val presidentEmpireId: String = ""
 )
 
 @Serializable

@@ -977,16 +977,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         sound.playVictory()
         val state = _gameState.value
         val res = state.senate.activeResolution ?: return
-        val newFor = res.votesFor + (if (inFavor) 2 else 0)
-        val newAgainst = res.votesAgainst + (if (!inFavor) 2 else 0)
-        val passed = newFor > newAgainst
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val president = state.senate.presidentEmpireId
+        val topMilitaryId = state.empires.maxByOrNull { GameEngine.empireWarshipStrength(state.fleets, it.id) }?.id
+
+        // Council weight: colonies count; the sitting president counts double.
+        var votesFor = res.votesFor
+        var votesAgainst = res.votesAgainst
+        votesFor += if (inFavor) GameEngine.senateVoteWeight(player, state.systems, president) else 0
+        votesAgainst += if (!inFavor) GameEngine.senateVoteWeight(player, state.systems, president) else 0
+
+        state.empires.filter { it.id != player.id }.forEach { ai ->
+            val weight = GameEngine.senateVoteWeight(ai, state.systems, president)
+            val atWar = GameEngine.isAtWar(ai, player) || state.empires.any { it.id != ai.id && GameEngine.isAtWar(ai, it) }
+            val aiInFavor = GameEngine.aiSenateVote(res.effectCode, atWar, ai.id == topMilitaryId)
+            if (aiInFavor) votesFor += weight else votesAgainst += weight
+        }
+
+        val passed = votesFor > votesAgainst
         val nextLaws = if (passed) (state.senate.enactedLaws + res.effectCode).distinct() else state.senate.enactedLaws
-        _gameState.value = state.copy(
+        var nextState = state.copy(
             senate = state.senate.copy(activeResolution = null, enactedLaws = nextLaws)
         )
+        if (passed && res.effectCode == "res_peace_summit") {
+            nextState = GameEngine.enactPeaceSummit(nextState)
+        }
+        _gameState.value = nextState
+        syncMpState()
         unlockAchievement("senate_vote")
-        _statusBanner.value = if (passed) "Senate passed '${res.title}'!" else "Senate rejected '${res.title}'."
-        logMessage("Galactic Senate ${if (passed) "enacted" else "defeated"} ${res.title} ($newFor–$newAgainst).")
+        _statusBanner.value = if (passed) "Senate passed '${res.title}' ($votesFor–$votesAgainst)!" else "Senate rejected '${res.title}' ($votesFor–$votesAgainst)."
+        logMessage("Galactic Senate ${if (passed) "enacted" else "defeated"} ${res.title} ($votesFor–$votesAgainst). Your weight: ${GameEngine.senateVoteWeight(player, state.systems, president)}.")
     }
 
     private fun updateDiplomacy(targetEmpireId: String, status: DiplomaticStatus, relationScore: Int) {
