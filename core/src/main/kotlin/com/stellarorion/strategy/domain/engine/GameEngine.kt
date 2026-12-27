@@ -792,7 +792,7 @@ object GameEngine {
                         RaceCategory.SEMI_MECHANICAL -> (0.15f + (planet.foodAlloc + planet.prodAlloc) / 420f + emp.bonuses.growth.toFloat() - nextPollution / 400f)
                     }.coerceIn(0.05f, 0.78f)
 
-                    val newPops = if (popCount < planet.maxPopulation && Random.nextFloat() < growthChance) {
+                    var newPops = if (popCount < planet.maxPopulation && Random.nextFloat() < growthChance) {
                         planet.pops + PopUnit(
                             id = "pop_${UUID.randomUUID().toString().take(6)}",
                             species = emp.race,
@@ -800,6 +800,29 @@ object GameEngine {
                             happiness = targetMorale
                         )
                     } else planet.pops
+
+                    // Internal migration (roadmap #9): overcrowded, unhappy colonists
+                    // relocate to roomier, stable colonies of the same empire.
+                    if (popCount >= planet.maxPopulation && planet.morale < 60 && Random.nextFloat() < 0.30f) {
+                        val destination = systems.firstOrNull { cand ->
+                            cand.id != sys.id && cand.planets.any { dp ->
+                                dp.owner == emp.id && dp.morale >= 60 && dp.pops.size < dp.maxPopulation
+                            }
+                        }
+                        if (destination != null) {
+                            newPops = newPops.dropLast(1)
+                            systems = systems.map { s ->
+                                if (s.id != destination.id) s else s.copy(
+                                    planets = s.planets.map { dp ->
+                                        if (dp.owner == emp.id && dp.morale >= 60 && dp.pops.size < dp.maxPopulation) {
+                                            dp.copy(pops = dp.pops + PopUnit("pop_${UUID.randomUUID().toString().take(6)}", emp.race, PopJob.WORKER, dp.morale))
+                                        } else dp
+                                    }
+                                )
+                            }.toMutableList()
+                            logs.add("Turn $nextTurn: Migrants left overcrowded ${planet.name} for ${destination.planets.firstOrNull { it.owner == emp.id && it.morale >= 60 && it.pops.size < it.maxPopulation }?.name ?: "a colony"}.")
+                        }
+                    }
 
                     var curBuild = planet.currentBuild
                     var nextQueue = planet.buildQueue

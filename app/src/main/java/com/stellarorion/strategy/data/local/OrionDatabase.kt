@@ -99,7 +99,9 @@ abstract class OrionDatabase : RoomDatabase() {
                     OrionDatabase::class.java,
                     "stellar_orion_native.db"
                 )
-                    .fallbackToDestructiveMigration()
+                    // Roadmap #46: never wipe user saves on upgrade. Schema bumps MUST
+                    // ship a Migration; only downgrades may rebuild from scratch.
+                    .fallbackToDestructiveMigrationOnDowngrade()
                     .build()
                     .also { INSTANCE = it }
             }
