@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { GameState, StarSystem, Planet, Fleet, Starbase } from '../types/game';
 import { soundManager } from '../utils/audio';
-import { Globe, Rocket, Crosshair, Users, MapPin } from 'lucide-react';
+import { Globe, Rocket, Crosshair, Users, MapPin, ShieldAlert } from 'lucide-react';
 
 interface StarmapProps {
   gameState: GameState;
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
   onTriggerCombat: (systemId: string, enemyEmpireId: string) => void;
+  onTriggerInvasion: (systemId: string, planetId: string, enemyEmpireId: string) => void;
 }
 
-export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTriggerCombat }) => {
+export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTriggerCombat, onTriggerInvasion }) => {
   const [selectedSystem, setSelectedSystem] = useState<StarSystem | null>(gameState.systems[0] || null);
   const [selectedFleet, setSelectedFleet] = useState<Fleet | null>(null);
 
@@ -91,7 +92,7 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
 
         <div className="absolute top-4 left-4 text-xs font-semibold text-slate-400 uppercase tracking-widest flex items-center gap-2">
           <Globe className="w-4 h-4 text-cyan-400 animate-pulse" />
-          Galactic Starmap // Sector Alpha
+          Galactic Starmap // Sector Alpha (30+ Systems)
         </div>
 
         <svg className="absolute inset-0 w-full h-full pointer-events-none">
@@ -225,19 +226,25 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
                       </button>
                     )}
 
-                    {selectedFleet && !isPlayerColony && !isUnclaimed && (
-                      <button
-                        onClick={() => {
-                          const enemyPlanet = selectedSystem.planets.find(p => p.owner && p.owner !== playerEmpire.id);
-                          if (enemyPlanet && enemyPlanet.owner) {
-                            onTriggerCombat(selectedSystem.id, enemyPlanet.owner);
-                          }
-                        }}
-                        className="w-full mt-2 py-1.5 text-xs font-semibold bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1.5"
-                      >
-                        <Crosshair className="w-3.5 h-3.5" />
-                        Attack System
-                      </button>
+                    {!isPlayerColony && !isUnclaimed && (
+                      <div className="grid grid-cols-2 gap-2 mt-2">
+                        <button
+                          onClick={() => {
+                            if (planet.owner) onTriggerCombat(selectedSystem.id, planet.owner);
+                          }}
+                          className="py-1.5 text-xs font-semibold bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1"
+                        >
+                          <Crosshair className="w-3.5 h-3.5" /> Orbit Combat
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (planet.owner) onTriggerInvasion(selectedSystem.id, planet.id, planet.owner);
+                          }}
+                          className="py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1"
+                        >
+                          <ShieldAlert className="w-3.5 h-3.5" /> Ground Invasion
+                        </button>
+                      </div>
                     )}
                   </div>
                 );

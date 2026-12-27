@@ -1,4 +1,4 @@
-export type GameStateStatus = 'TITLE' | 'PLAYING' | 'COMBAT' | 'EVENT' | 'VICTORY' | 'DEFEAT';
+export type GameStateStatus = 'TITLE' | 'PLAYING' | 'COMBAT' | 'INVASION' | 'EVENT' | 'VICTORY' | 'DEFEAT';
 
 export type RaceId = 'terran' | 'mechanoid' | 'psilon' | 'klackon' | 'silicoid' | 'draconis' | 'zeedian' | 'orionSyndicate';
 
@@ -37,7 +37,7 @@ export interface TechItem {
   };
 }
 
-export type BuildingType = 'factory' | 'orbitalShipyard' | 'researchLab' | 'planetaryShield' | 'missileBase' | 'hydroponicsFarm' | 'culturalCenter' | 'tradeExchange';
+export type BuildingType = 'factory' | 'orbitalShipyard' | 'researchLab' | 'planetaryShield' | 'missileBase' | 'hydroponicsFarm' | 'culturalCenter' | 'tradeExchange' | 'deepSpaceScanner';
 
 export interface Building {
   id: BuildingType;
@@ -51,6 +51,7 @@ export interface Building {
     shield?: number;
     culture?: number;
     trade?: number;
+    sensor?: number;
   };
   description: string;
 }
@@ -121,7 +122,7 @@ export interface StarSystem {
   culturalInfluence: Record<string, number>;
 }
 
-export type HullSize = 'scout' | 'destroyer' | 'cruiser' | 'battleship' | 'dreadnought';
+export type HullSize = 'scout' | 'destroyer' | 'cruiser' | 'battleship' | 'dreadnought' | 'colonyShip' | 'transportShip';
 
 export interface ShipHull {
   id: HullSize;
@@ -130,6 +131,7 @@ export interface ShipHull {
   space: number;
   hp: number;
   defaultSlots: number;
+  isCivilian?: boolean;
 }
 
 export type ComponentType = 'engine' | 'armor' | 'shield' | 'weapon' | 'computer';
@@ -175,6 +177,13 @@ export interface Fleet {
   ships: FleetShip[];
 }
 
+export interface TradeRoute {
+  id: string;
+  empireId: string;
+  partnerEmpireId: string;
+  value: number; // BC per turn
+}
+
 export interface Empire {
   id: string;
   name: string;
@@ -189,7 +198,8 @@ export interface Empire {
   techProgress: Record<string, number>;
   customDesigns: ShipDesign[];
   relations: Record<string, number>;
-  status: Record<string, 'peace' | 'war' | 'alliance'>;
+  status: Record<string, 'peace' | 'war' | 'alliance' | 'non-aggression'>;
+  tradeRoutes: TradeRoute[];
 }
 
 export interface TacticalUnit {
@@ -218,6 +228,27 @@ export interface CombatState {
   winner: string | null;
 }
 
+export interface InvasionState {
+  systemId: string;
+  planetId: string;
+  attackerEmpireId: string;
+  defenderEmpireId: string;
+  attackerTroops: number;
+  defenderTroops: number;
+  log: string[];
+  isFinished: boolean;
+  success: boolean;
+}
+
+export interface SenateResolution {
+  id: string;
+  title: string;
+  description: string;
+  proposerId: string;
+  votes: Record<string, 'yes' | 'no' | 'abstain'>;
+  isPassed?: boolean;
+}
+
 export interface RandomEvent {
   id: string;
   title: string;
@@ -242,7 +273,9 @@ export interface GameState {
   systems: StarSystem[];
   fleets: Fleet[];
   activeCombat: CombatState | null;
+  activeInvasion: InvasionState | null;
   activeEvent: RandomEvent | null;
+  senateResolution: SenateResolution | null;
   settings: GameSettings;
-  victoryType?: 'conquest' | 'tech' | 'culture';
+  victoryType?: 'conquest' | 'tech' | 'culture' | 'diplomatic';
 }

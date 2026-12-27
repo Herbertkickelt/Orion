@@ -81,34 +81,34 @@ export const RANDOM_EVENTS: RandomEvent[] = [
     title: 'Interstellar Economic Boom',
     description: 'A surge in merchant activity across trade lanes has injected substantial capital into your imperial treasuries.',
     effectType: 'bonus_bc',
-    effectValue: 300
+    effectValue: 400
   },
   {
     id: 'event_breakthrough',
     title: 'Ancient Precursor Cache',
     description: 'Scout probes discovered a derelict precursor research station, yielding valuable scientific breakthroughs.',
     effectType: 'tech_boost',
-    effectValue: 200
+    effectValue: 250
   },
   {
     id: 'event_pirates',
     title: 'Space Pirate Raid',
     description: 'A rogue armada of deep-space marauders launched a surprise raid on outer colonies!',
     effectType: 'pirate_attack',
-    effectValue: 50
+    effectValue: 75
   },
   {
     id: 'event_comet',
     title: 'Rich Mineral Comet Sighting',
     description: 'A comet rich in rare neutronium and heavy isotopes entered orbit around a colony system.',
     effectType: 'comet_discovery',
-    effectValue: 150
+    effectValue: 200
   }
 ];
 
 export const TECHNOLOGIES: TechItem[] = [
   { id: 'comp_1', name: 'Positronic Computer', category: 'computers', tier: 1, cost: 50, description: 'Advanced processing cores for targeting and guidance.', prereqs: [], unlocks: { shipComponent: 'comp_basic' } },
-  { id: 'comp_2', name: 'Subspace Scanner', category: 'computers', tier: 2, cost: 120, description: 'Long-range sensors revealing enemy fleet movements.', prereqs: ['comp_1'], unlocks: { shipComponent: 'sensor_subspace' } },
+  { id: 'comp_2', name: 'Subspace Scanner', category: 'computers', tier: 2, cost: 120, description: 'Long-range sensors revealing enemy fleet movements.', prereqs: ['comp_1'], unlocks: { shipComponent: 'sensor_subspace', building: 'deepSpaceScanner' } },
   { id: 'comp_3', name: 'Quantum AI Matrix', category: 'computers', tier: 3, cost: 300, description: 'Autonomous battlefield AI calculating tactical evasion.', prereqs: ['comp_2'], unlocks: { shipComponent: 'comp_quantum' } },
 
   { id: 'const_1', name: 'Automated Factories', category: 'construction', tier: 1, cost: 40, description: 'Robotic assembly lines boosting industrial output.', prereqs: [], unlocks: { building: 'factory' } },
@@ -148,7 +148,7 @@ export const BUILDINGS: Record<string, Building> = {
     name: 'Orbital Shipyard',
     cost: 180,
     maintenance: 4,
-    outputBonus: { production: 10 },
+    outputBonus: { production: 12 },
     description: 'Orbital dockyards accelerating starship construction speed.'
   },
   researchLab: {
@@ -172,8 +172,16 @@ export const BUILDINGS: Record<string, Building> = {
     name: 'Interstellar Trade Exchange',
     cost: 160,
     maintenance: 2,
-    outputBonus: { trade: 20 },
+    outputBonus: { trade: 25 },
     description: 'Boosts private merchant shipping and taxation revenue.'
+  },
+  deepSpaceScanner: {
+    id: 'deepSpaceScanner',
+    name: 'Deep Space Scanner Array',
+    cost: 200,
+    maintenance: 4,
+    outputBonus: { sensor: 5 },
+    description: 'Advanced sensor array tracking fleet movements across multiple star sectors.'
   },
   planetaryShield: {
     id: 'planetaryShield',
@@ -206,7 +214,9 @@ export const SHIP_HULLS: Record<string, ShipHull> = {
   destroyer: { id: 'destroyer', name: 'Destroyer', cost: 90, space: 50, hp: 70, defaultSlots: 5 },
   cruiser: { id: 'cruiser', name: 'Combat Cruiser', cost: 180, space: 100, hp: 150, defaultSlots: 7 },
   battleship: { id: 'battleship', name: 'Command Battleship', cost: 350, space: 200, hp: 300, defaultSlots: 10 },
-  dreadnought: { id: 'dreadnought', name: 'Imperial Dreadnought', cost: 600, space: 350, hp: 550, defaultSlots: 14 }
+  dreadnought: { id: 'dreadnought', name: 'Imperial Dreadnought', cost: 600, space: 350, hp: 550, defaultSlots: 14 },
+  colonyShip: { id: 'colonyShip', name: 'Colony Transport', cost: 120, space: 40, hp: 40, defaultSlots: 2, isCivilian: true },
+  transportShip: { id: 'transportShip', name: 'Troop Invasion Transport', cost: 150, space: 60, hp: 60, defaultSlots: 3, isCivilian: true }
 };
 
 export const SHIP_COMPONENTS: ShipComponent[] = [

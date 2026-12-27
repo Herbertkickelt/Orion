@@ -12,6 +12,7 @@ import { ShipDesignerView } from './components/ShipDesignerView';
 import { FleetView } from './components/FleetView';
 import { DiplomacyView } from './components/DiplomacyView';
 import { TacticalCombatModal } from './components/TacticalCombatModal';
+import { InvasionModal } from './components/InvasionModal';
 import { EventModal } from './components/EventModal';
 import { NewGameModal } from './components/NewGameModal';
 import { GameOverModal } from './components/GameOverModal';
@@ -25,7 +26,9 @@ export default function App() {
     systems: [],
     fleets: [],
     activeCombat: null,
+    activeInvasion: null,
     activeEvent: null,
+    senateResolution: null,
     settings: {
       galaxySize: 'massive',
       difficulty: 'normal',
@@ -47,14 +50,15 @@ export default function App() {
       leader: playerRace.leader,
       color: playerRace.color,
       isPlayer: true,
-      bc: settings.difficulty === 'easy' ? 1000 : settings.difficulty === 'hard' ? 500 : 750,
+      bc: settings.difficulty === 'easy' ? 1200 : settings.difficulty === 'hard' ? 600 : 900,
       researchPoints: 0,
       currentTechId: 'comp_1',
       researchedTechs: [],
       techProgress: {},
       customDesigns: [],
       relations: { emp_ai1: 50, emp_ai2: 30 },
-      status: { emp_ai1: 'peace', emp_ai2: 'peace' }
+      status: { emp_ai1: 'peace', emp_ai2: 'peace' },
+      tradeRoutes: []
     };
 
     const aiRacesPool = Object.keys(RACES).filter(r => r !== raceId);
@@ -66,14 +70,15 @@ export default function App() {
         leader: RACES[aiRacesPool[0]].leader,
         color: RACES[aiRacesPool[0]].color,
         isPlayer: false,
-        bc: 800,
+        bc: 900,
         researchPoints: 0,
         currentTechId: null,
         researchedTechs: [],
         techProgress: {},
         customDesigns: [],
         relations: { emp_player: 50, emp_ai2: 0 },
-        status: { emp_player: 'peace', emp_ai2: 'peace' }
+        status: { emp_player: 'peace', emp_ai2: 'peace' },
+        tradeRoutes: []
       },
       {
         id: 'emp_ai2',
@@ -82,14 +87,15 @@ export default function App() {
         leader: RACES[aiRacesPool[1]].leader,
         color: RACES[aiRacesPool[1]].color,
         isPlayer: false,
-        bc: 750,
+        bc: 850,
         researchPoints: 0,
         currentTechId: null,
         researchedTechs: [],
         techProgress: {},
         customDesigns: [],
         relations: { emp_player: 30, emp_ai1: 0 },
-        status: { emp_player: 'peace', emp_ai1: 'peace' }
+        status: { emp_player: 'peace', emp_ai1: 'peace' },
+        tradeRoutes: []
       }
     ];
 
@@ -157,7 +163,9 @@ export default function App() {
       systems,
       fleets: initialFleets,
       activeCombat: null,
+      activeInvasion: null,
       activeEvent: null,
+      senateResolution: null,
       settings
     });
   };
@@ -186,18 +194,24 @@ export default function App() {
         return emp;
       });
 
+      // Trade route income
+      updatedEmpires.forEach(emp => {
+        const tradeIncome = emp.tradeRoutes.reduce((acc, tr) => acc + tr.value, 0);
+        emp.bc += tradeIncome;
+      });
+
       const updatedSystems = prev.systems.map(sys => ({
         ...sys,
         planets: sys.planets.map(planet => {
           if (planet.owner === prev.playerEmpireId) {
             const popCount = planet.pops.length;
-            const treasuryGain = popCount * 4;
+            const treasuryGain = popCount * 5;
             
             const playerEmp = updatedEmpires.find(e => e.id === prev.playerEmpireId);
             if (playerEmp) playerEmp.bc += treasuryGain;
 
             if (planet.currentBuild) {
-              const newProgress = planet.currentBuild.progress + Math.max(2, popCount * 5);
+              const newProgress = planet.currentBuild.progress + Math.max(3, popCount * 6);
               if (newProgress >= planet.currentBuild.cost) {
                 if (planet.currentBuild.type === 'building') {
                   return {
@@ -229,7 +243,6 @@ export default function App() {
         systems: updatedSystems
       });
 
-      // Random event trigger check (15% chance per turn if enabled)
       let triggeredEvent = null;
       if (prev.settings.randomEventsEnabled && Math.random() < 0.15) {
         triggeredEvent = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
@@ -290,12 +303,57 @@ export default function App() {
     }));
   };
 
+  const handleTriggerInvasion = (systemId: string, planetId: string, enemyEmpireId: string) => {
+    soundManager.playClick();
+    setGameState(prev => ({
+      ...prev,
+      activeInvasion: {
+        systemId,
+        planetId,
+        attackerEmpireId: prev.playerEmpireId,
+        defenderEmpireId: enemyEmpireId,
+        attackerTroops: 12,
+        defenderTroops: 10,
+        log: ['Troop transports deployed.'],
+        isFinished: false,
+        success: false
+      }
+    }));
+  };
+
   const handleResolveCombat = (winner: string) => {
     soundManager.playClick();
     setGameState(prev => ({
       ...prev,
       activeCombat: null
     }));
+  };
+
+  const handleResolveInvasion = (success: boolean) => {
+    soundManager.playClick();
+    setGameState(prev => {
+      const inv = prev.activeInvasion;
+      if (!inv) return { ...prev, activeInvasion: null };
+
+      if (success) {
+        const newSystems = prev.systems.map(sys => {
+          if (sys.id === inv.systemId) {
+            return {
+              ...sys,
+              planets: sys.planets.map(p => {
+                if (p.id === inv.planetId) {
+                  return { ...p, owner: prev.playerEmpireId };
+                }
+                return p;
+              })
+            };
+          }
+          return sys;
+        });
+        return { ...prev, systems: newSystems, activeInvasion: null };
+      }
+      return { ...prev, activeInvasion: null };
+    });
   };
 
   return (
@@ -310,6 +368,10 @@ export default function App() {
 
       {gameState.activeCombat && (
         <TacticalCombatModal combat={gameState.activeCombat} onResolveCombat={handleResolveCombat} />
+      )}
+
+      {gameState.activeInvasion && (
+        <InvasionModal invasion={gameState.activeInvasion} onResolveInvasion={handleResolveInvasion} />
       )}
 
       {gameState.activeEvent && (
@@ -329,7 +391,7 @@ export default function App() {
 
           <main className="flex-1 overflow-hidden">
             {activeTab === 'starmap' && (
-              <Starmap gameState={gameState} setGameState={setGameState} onTriggerCombat={handleTriggerCombat} />
+              <Starmap gameState={gameState} setGameState={setGameState} onTriggerCombat={handleTriggerCombat} onTriggerInvasion={handleTriggerInvasion} />
             )}
             {activeTab === 'colonies' && (
               <ColonyView gameState={gameState} setGameState={setGameState} />
