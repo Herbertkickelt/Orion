@@ -42,6 +42,7 @@ import com.stellarorion.strategy.domain.model.GameState
 import com.stellarorion.strategy.domain.model.GameStateStatus
 import com.stellarorion.strategy.domain.model.MapOverlayMode
 import com.stellarorion.strategy.domain.model.RaceId
+import com.stellarorion.strategy.domain.model.TreatyKind
 import com.stellarorion.strategy.ui.AppTab
 import com.stellarorion.strategy.ui.GameViewModel
 import com.stellarorion.strategy.ui.LocalAnimationsEnabled
@@ -271,6 +272,38 @@ fun StellarOrionApp(vm: GameViewModel) {
         }
 
         // Turn Digest
+        gameState.pendingProposal?.let { prop ->
+            val fromEmp = gameState.empires.firstOrNull { it.id == prop.fromEmpireId }
+            AlertDialog(
+                onDismissRequest = { vm.resolveProposal(false) },
+                containerColor = OrionColors.PanelSlate,
+                titleContentColor = LocalHudAccent.current,
+                textContentColor = OrionColors.TextSecondary,
+                title = { Text(str.proposalTitle) },
+                text = {
+                    Text(
+                        "${fromEmp?.name ?: "An empire"} proposes a ${prop.kind.title}.\n\n" +
+                            when (prop.kind) {
+                                TreatyKind.TRADE -> "+35 BC/turn for both empires."
+                                TreatyKind.RESEARCH -> "+8% research output per pact for both empires."
+                                TreatyKind.NON_AGGRESSION -> "Neither empire may declare war while the pact holds."
+                                TreatyKind.ALLIANCE -> "Deep cooperation; allied empires can win a diplomatic victory together."
+                            }
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = { vm.resolveProposal(true) }) {
+                        Text(str.proposalAccept)
+                    }
+                },
+                dismissButton = {
+                    OutlinedButton(onClick = { vm.resolveProposal(false) }) {
+                        Text(str.proposalDecline)
+                    }
+                }
+            )
+        }
+
         if (showTurnSummary && gameState.activeCombat == null && gameState.activeEvent == null && !gameState.awaitingHotseatHandoff) {
             TurnSummaryDialog(
                 turn = gameState.turn,
@@ -458,6 +491,8 @@ private fun ActiveTabViewport(
             onFormAlliance = { vm.formAlliance(it) },
             onSignNonAggressionPact = { vm.signNonAggressionPact(it) },
             onSignTradeTreaty = { vm.signTradeTreaty(it) },
+            onProposeResearchPact = { vm.proposeResearchPact(it) },
+            onBreakTreaty = { vm.breakTreaty(it) },
             onExecuteEspionage = { id, m -> vm.executeEspionageMission(id, m) },
             onVoteSenate = { vm.voteSenate(it) },
             onTradeMarket = { res, buy -> vm.tradeMarketResource(res, buy) },

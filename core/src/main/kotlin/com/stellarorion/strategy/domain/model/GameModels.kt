@@ -435,6 +435,23 @@ enum class DiplomaticStatus {
     PEACE, WAR, ALLIANCE, NON_AGGRESSION, VASSAL
 }
 
+/** Bilateral agreement kinds that can be proposed, signed and broken. */
+@Serializable
+enum class TreatyKind(val title: String) {
+    TRADE("Trade Pact"),
+    RESEARCH("Research Pact"),
+    NON_AGGRESSION("Non-Aggression Pact"),
+    ALLIANCE("Alliance")
+}
+
+/** An offer from an AI empire awaiting the commander's answer. */
+@Serializable
+data class DiplomaticProposal(
+    val fromEmpireId: String,
+    val kind: TreatyKind,
+    val createdTurn: Int
+)
+
 @Serializable
 enum class EspionageMission(val title: String, val costEp: Int, val description: String) {
     STEAL_TECH("Steal Technology", 40, "Infiltrate research vaults for +120 RP progress."),
@@ -499,6 +516,7 @@ data class Empire(
     val relations: Map<String, Int> = emptyMap(),
     val status: Map<String, DiplomaticStatus> = emptyMap(),
     val tradeRoutes: List<TradeRoute> = emptyList(),
+    val researchPactPartners: List<String> = emptyList(),
     val embargoedEmpires: List<String> = emptyList(),
     val spyAgents: Int = 1,
     val espionagePoints: Int = 20,
@@ -671,5 +689,6 @@ data class GameState(
     val crisis: CrisisState = CrisisState(),
     val lastTurnSummary: List<String> = emptyList(),
     val settings: GameSettings = GameSettings(),
-    val victoryType: String? = null
+    val victoryType: String? = null,
+    val pendingProposal: DiplomaticProposal? = null
 )

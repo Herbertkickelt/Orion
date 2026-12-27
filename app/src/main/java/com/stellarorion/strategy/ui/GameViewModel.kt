@@ -782,20 +782,130 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         sound.playClick()
         val state = _gameState.value
         val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val target = state.empires.firstOrNull { it.id == targetEmpireId } ?: return
+        val relation = player.relations[targetEmpireId] ?: 50
         if (player.tradeRoutes.any { it.partnerEmpireId == targetEmpireId }) return
+        if (targetEmpireId != state.playerEmpireId && !target.isPlayer &&
+            (player.status[targetEmpireId] == DiplomaticStatus.WAR || relation < 25)
+        ) {
+            _statusBanner.value = "${empireName(targetEmpireId)} declines a trade pact (relation $relation, needs 25 and peace)."
+            logMessage("Trade pact rejected by ${empireName(targetEmpireId)}.")
+            return
+        }
+        val routeId = "tr_${UUID.randomUUID().toString().take(6)}"
         _gameState.value = state.copy(
             empires = state.empires.map { emp ->
-                if (emp.id == player.id) {
-                    emp.copy(
+                when (emp.id) {
+                    player.id -> emp.copy(
                         bc = emp.bc + 150,
-                        tradeRoutes = emp.tradeRoutes + TradeRoute("tr_${UUID.randomUUID().toString().take(6)}", emp.id, targetEmpireId, 35)
+                        tradeRoutes = emp.tradeRoutes + TradeRoute(routeId, emp.id, targetEmpireId, 35),
+                        relations = emp.relations + (targetEmpireId to max(player.relations[targetEmpireId] ?: 50, 40))
                     )
-                } else emp
+                    targetEmpireId -> emp.copy(
+                        tradeRoutes = emp.tradeRoutes + TradeRoute(routeId, emp.id, player.id, 35),
+                        relations = emp.relations + (player.id to max(target.relations[player.id] ?: 50, 40))
+                    )
+                    else -> emp
+                }
             }
         )
-        // Trade also warms relations now and each turn in the AI's diplomacy; the status itself is unchanged.
-        updateDiplomacy(targetEmpireId, player.status[targetEmpireId] ?: DiplomaticStatus.PEACE, (player.relations[targetEmpireId] ?: 50) + 10)
-        logMessage("Trade Treaty established with ${empireName(targetEmpireId)} (+35 BC/turn).")
+        syncMpState()
+        logMessage("Trade pact signed with ${empireName(targetEmpireId)} (+35 BC/turn).")
+        _statusBanner.value = "Trade pact with ${empireName(targetEmpireId)}: +35 BC/turn."
+    }
+
+    fun proposeResearchPact(targetEmpireId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val target = state.empires.firstOrNull { it.id == targetEmpireId } ?: return
+        val relation = player.relations[targetEmpireId] ?: 50
+        if (player.researchPactPartners.contains(targetEmpireId)) return
+        if (!target.isPlayer && (player.status[targetEmpireId] == DiplomaticStatus.WAR || relation < 40)) {
+            _statusBanner.value = "${empireName(targetEmpireId)} declines a research pact (relation $relation, needs 40 and peace)."
+            logMessage("Research pact rejected by ${empireName(targetEmpireId)}.")
+            return
+        }
+        _gameState.value = state.copy(
+            empires = state.empires.map { emp ->
+                when (emp.id) {
+                    player.id -> emp.copy(
+                        researchPactPartners = emp.researchPactPartners + targetEmpireId,
+                        relations = emp.relations + (targetEmpireId to max(player.relations[targetEmpireId] ?: 50, 50))
+                    )
+                    targetEmpireId -> emp.copy(
+                        researchPactPartners = emp.researchPactPartners + player.id,
+                        relations = emp.relations + (player.id to max(target.relations[player.id] ?: 50, 50))
+                    )
+                    else -> emp
+                }
+            }
+        )
+        syncMpState()
+        logMessage("Research pact signed with ${empireName(targetEmpireId)} (+8% research per pact).")
+        _statusBanner.value = "Research pact with ${empireName(targetEmpireId)}: +8% RP."
+    }
+
+    /** Betrayal: tear up every treaty with the target. Reputation tanks across the galaxy. */
+    fun breakTreaty(targetEmpireId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val hadTreaties = player.tradeRoutes.any { it.partnerEmpireId == targetEmpireId } ||
+            player.researchPactPartners.contains(targetEmpireId) ||
+            player.status[targetEmpireId] in setOf(DiplomaticStatus.NON_AGGRESSION, DiplomaticStatus.ALLIANCE)
+        if (!hadTreaties) {
+            _statusBanner.value = "No treaties with ${empireName(targetEmpireId)} to break."
+            return
+        }
+        val wasAllied = player.status[targetEmpireId] == DiplomaticStatus.ALLIANCE
+        _gameState.value = state.copy(
+            empires = state.empires.map { emp ->
+                when (emp.id) {
+                    player.id -> emp.copy(
+                        tradeRoutes = emp.tradeRoutes.filterNot { it.partnerEmpireId == targetEmpireId },
+                        researchPactPartners = emp.researchPactPartners - targetEmpireId,
+                        status = emp.status + (targetEmpireId to if (wasAllied) DiplomaticStatus.WAR else DiplomaticStatus.PEACE),
+                        relations = emp.relations + (targetEmpireId to ((emp.relations[targetEmpireId] ?: 50) - 50).coerceIn(0, 100))
+                    )
+                    targetEmpireId -> emp.copy(
+                        tradeRoutes = emp.tradeRoutes.filterNot { it.partnerEmpireId == player.id },
+                        researchPactPartners = emp.researchPactPartners - player.id,
+                        status = emp.status + (player.id to if (wasAllied) DiplomaticStatus.WAR else DiplomaticStatus.PEACE),
+                        relations = emp.relations + (player.id to 0)
+                    )
+                    else -> emp.copy(
+                        // Casus belli: the whole galaxy takes note of a treaty breaker.
+                        relations = emp.relations + (player.id to ((emp.relations[player.id] ?: 50) - 12).coerceIn(0, 100))
+                    )
+                }
+            }
+        )
+        syncMpState()
+        logMessage("TREACHERY: Treaties with ${empireName(targetEmpireId)} broken${if (wasAllied) " — war!" else ""}. Galaxy reputation damaged.")
+        _statusBanner.value = "Treaties with ${empireName(targetEmpireId)} broken${if (wasAllied) " — WAR!" else ""}. Other empires distrust you now."
+    }
+
+    /** Answer an AI treaty offer (accept = sign the same treaty the player could sign). */
+    fun resolveProposal(accept: Boolean) {
+        val proposal = _gameState.value.pendingProposal ?: return
+        _gameState.value = _gameState.value.copy(pendingProposal = null)
+        if (accept) {
+            when (proposal.kind) {
+                TreatyKind.TRADE -> signTradeTreaty(proposal.fromEmpireId)
+                TreatyKind.RESEARCH -> proposeResearchPact(proposal.fromEmpireId)
+                TreatyKind.NON_AGGRESSION -> signNonAggressionPact(proposal.fromEmpireId)
+                TreatyKind.ALLIANCE -> formAlliance(proposal.fromEmpireId)
+            }
+            logMessage("Accepted ${proposal.kind.title} proposal from ${empireName(proposal.fromEmpireId)}.")
+        } else {
+            val player = _gameState.value.empires.firstOrNull { it.id == _gameState.value.playerEmpireId }
+            val rel = player?.relations?.get(proposal.fromEmpireId) ?: 50
+            val currentStatus = player?.status?.get(proposal.fromEmpireId) ?: DiplomaticStatus.PEACE
+            updateDiplomacy(proposal.fromEmpireId, currentStatus, rel - 8)
+            logMessage("Declined ${proposal.kind.title} proposal from ${empireName(proposal.fromEmpireId)}.")
+            _statusBanner.value = "${empireName(proposal.fromEmpireId)} notes your refusal."
+        }
     }
 
     fun executeEspionageMission(targetEmpireId: String, mission: EspionageMission) {
@@ -895,6 +1005,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         _gameState.value = state.copy(empires = updatedEmpires)
+        syncMpState()
+    }
+
+    /** Push the current state to all multiplayer peers (treaties are shared state). */
+    private fun syncMpState() {
+        if (mpManager.uiState.value.isConnected) {
+            mpManager.broadcastCampaignState(_gameState.value)
+        }
     }
 
     // ==================== COMBAT & INVASION ====================

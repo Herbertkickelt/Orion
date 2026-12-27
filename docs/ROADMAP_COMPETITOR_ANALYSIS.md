@@ -15,7 +15,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 
 | # | Thema | Maßstab (Konkurrenz) | Status |
 |---|---|---|---|
-| 1 | **Diplomatie-Verträge**: Handelsabkommen, Forschungspakt, NAP, Allianzen, Kriegserklärung mit Casus Belli, Reputation/Kredibilität | Stellaris, ES2, MoO2 | 🔶 KI-Kriege ja, Verträge fehlen |
+| 1 | **Diplomatie-Verträge**: Handelsabkommen, Forschungspakt, NAP, Allianzen, Kriegserklärung mit Casus Belli, Reputation/Kredibilität | Stellaris, ES2, MoO2 | ✅ Kern implementiert: 4 Vertragsarten, KI-Angebote, Verrat mit Galaxie-Reputation; fehlt noch: Vertragshandel (Verträge gegen Zugeständnisse), Drohungen |
 | 2 | **Taktischer Kampf mit Richtungsschilden & Schiffsorientation**: 5-Punkte-Schilde, Rückzug, Sonderbefehle pro Schiff | MoO2 (Benchmark) | 🔶 Hex-Kampf vorhanden, Richtungsschilde fehlen |
 | 3 | **Asymmetrische Rassen-Mechaniken**: jede Fraktion verändert REGELN (nicht nur Boni) — z. B. Silicoids brauchen keine Planeten, Unns siedeln direkt | MoO2, Stellaris (Civics), ES2 | 🔶 Traits ja, Regel-Änderungen nein |
 | 4 | **Spionage & Infiltration**: Agenten ausbilden, Tech-Diebstahl, Sabotage, Gegen-spionage, Aufdeckungsrisiko | MoO2, GC4, Stellaris | ❌ komplett fehlend |

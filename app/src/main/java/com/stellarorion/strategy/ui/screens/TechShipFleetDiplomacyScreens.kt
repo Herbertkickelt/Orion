@@ -497,6 +497,8 @@ fun DiplomacyScreen(
     onFormAlliance: (String) -> Unit,
     onSignNonAggressionPact: (String) -> Unit,
     onSignTradeTreaty: (String) -> Unit,
+    onProposeResearchPact: (String) -> Unit,
+    onBreakTreaty: (String) -> Unit,
     onExecuteEspionage: (String, EspionageMission) -> Unit,
     onVoteSenate: (Boolean) -> Unit,
     onTradeMarket: (String, Boolean) -> Unit,
@@ -760,6 +762,33 @@ fun DiplomacyScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        }
+                    }
+
+                    // Research pact & treaty betrayal row
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val hasResearch = player.researchPactPartners.contains(rival.id)
+                        OutlinedButton(
+                            onClick = { onProposeResearchPact(rival.id) },
+                            enabled = !hasResearch && status != DiplomaticStatus.WAR,
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                            border = BorderStroke(1.dp, OrionColors.EmeraldSuccess)
+                        ) {
+                            Text(
+                                text = if (hasResearch) "RP +8% On" else str.researchPact,
+                                color = if (hasResearch) OrionColors.EmeraldSuccess else OrionColors.EmeraldSuccess,
+                                fontSize = if (isWide) 12.sp else 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { onBreakTreaty(rival.id) },
+                            enabled = hasTrade || hasResearch || status == DiplomaticStatus.NON_AGGRESSION || status == DiplomaticStatus.ALLIANCE,
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                            border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
+                        ) {
+                            Text(str.breakTreaty, color = OrionColors.CrimsonDanger, fontSize = if (isWide) 12.sp else 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 

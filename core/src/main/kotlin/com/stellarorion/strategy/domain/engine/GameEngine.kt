@@ -721,7 +721,8 @@ object GameEngine {
             val updatedProgress = emp.techProgress.toMutableMap()
 
             val openSciBonus = if (openScienceActive) 0.15 else 0.0
-            val rpMult = 1.0 + emp.bonuses.research + govRes + polRes + leadSciBonus + openSciBonus
+            val rpMult = 1.0 + emp.bonuses.research + govRes + polRes + leadSciBonus + openSciBonus +
+                emp.researchPactPartners.size * 0.08
             val rpBase = totalRpGain + emp.researchedTechs.size * 4
             val tech = updatedTechId?.let { id -> GameData.TECHNOLOGIES.firstOrNull { it.id == id } }
             if (tech != null) {
@@ -1043,6 +1044,7 @@ object GameEngine {
             victoryType = detectedVictoryType,
             activeEvent = triggeredEvent,
             activeCombat = activeCombat,
+            pendingProposal = aiOutcome.proposal,
             senate = senate,
             crisis = crisis,
             lastTurnSummary = summary.ifEmpty { listOf("Turn $nextTurn processed smoothly.") }
@@ -1128,7 +1130,8 @@ object GameEngine {
         val fleets: List<Fleet>,
         val logs: List<String>,
         val summary: List<String>,
-        val attack: AIAttack?
+        val attack: AIAttack?,
+        val proposal: DiplomaticProposal? = null
     )
 
     private fun runAITurn(
@@ -1146,6 +1149,7 @@ object GameEngine {
         var attack: AIAttack? = null
         val humans = empires.filter { it.isPlayer }
         val humanIds = humans.map { it.id }.toSet()
+        var proposal: DiplomaticProposal? = null
 
         for (i in empires.indices) {
             val emp = empires[i]
@@ -1184,8 +1188,9 @@ object GameEngine {
                     }
                     rel = rel.coerceIn(0f, 100f)
                     relations = relations + (human.id to rel.toInt())
-                    val nonAggression = stance == DiplomaticStatus.NON_AGGRESSION || human.status[emp.id] == DiplomaticStatus.NON_AGGRESSION
-                    if (!atWar && !nonAggression && turnNum >= 10 && aiStrength > 0 && rel <= warRelationThreshold(difficulty) && aiStrength >= hStrength * warStrengthRatio(difficulty)) {
+                    val pactProtected = stance == DiplomaticStatus.NON_AGGRESSION || stance == DiplomaticStatus.ALLIANCE ||
+                        human.status[emp.id] == DiplomaticStatus.NON_AGGRESSION || human.status[emp.id] == DiplomaticStatus.ALLIANCE
+                    if (!atWar && !pactProtected && turnNum >= 10 && aiStrength > 0 && rel <= warRelationThreshold(difficulty) && aiStrength >= hStrength * warStrengthRatio(difficulty)) {
                         status = status + (human.id to DiplomaticStatus.WAR)
                         empires.replaceAll { if (it.id == human.id) it.copy(status = it.status + (emp.id to DiplomaticStatus.WAR)) else it }
                         logs.add("Turn $turnNum [WAR]: ${emp.name} declared war on ${human.name}!")
@@ -1197,6 +1202,24 @@ object GameEngine {
                         empires.replaceAll { if (it.id == human.id) it.copy(status = it.status + (emp.id to DiplomaticStatus.PEACE)) else it }
                         logs.add("Turn $turnNum [PEACE]: ${emp.name} sued for peace with ${human.name}.")
                         summary.add("PEACE: ${emp.name} sued for peace with ${human.name}.")
+                    }
+
+                    // Diplomatic outreach: with warm relations the AI may offer a treaty.
+                    if (proposal == null && !atWar) {
+                        val myTrade = emp.tradeRoutes.any { it.partnerEmpireId == human.id }
+                        val theirTrade = human.tradeRoutes.any { it.partnerEmpireId == emp.id }
+                        val myResearch = emp.researchPactPartners.contains(human.id)
+                        val offerKind = when {
+                            stance != DiplomaticStatus.ALLIANCE && rel >= 75 && Random.nextFloat() < 0.10f -> TreatyKind.ALLIANCE
+                            stance != DiplomaticStatus.NON_AGGRESSION && rel >= 55 && Random.nextFloat() < 0.15f -> TreatyKind.NON_AGGRESSION
+                            !theirTrade && rel >= 45 && Random.nextFloat() < 0.15f -> TreatyKind.TRADE
+                            !myResearch && rel >= 40 && Random.nextFloat() < 0.15f -> TreatyKind.RESEARCH
+                            else -> null
+                        }
+                        if (offerKind != null) {
+                            proposal = DiplomaticProposal(fromEmpireId = emp.id, kind = offerKind, createdTurn = turnNum)
+                            logs.add("Turn $turnNum [DIPLOMACY]: ${emp.name} proposes a ${offerKind.title}!")
+                        }
                     }
                 }
             }
@@ -1212,7 +1235,7 @@ object GameEngine {
             } else {
                 val tech = GameData.TECHNOLOGIES.firstOrNull { it.id == currentTechId }
                 if (tech != null) {
-                    val gain = ((24 + Random.nextInt(14)) * (1.0 + emp.bonuses.research)).roundToInt()
+                    val gain = ((24 + Random.nextInt(14)) * (1.0 + emp.bonuses.research + emp.researchPactPartners.size * 0.08)).roundToInt()
                     val cur = (progress[tech.id] ?: 0) + gain
                     progress[tech.id] = cur
                     if (cur >= tech.cost) {
@@ -1422,7 +1445,7 @@ object GameEngine {
             )
         }
 
-        return AIOutcome(empires, systems, fleets, logs, summary, attack)
+        return AIOutcome(empires, systems, fleets, logs, summary, attack, proposal)
     }
 
     /**
