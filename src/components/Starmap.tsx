@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GameState, StarSystem, Planet, Fleet, Starbase } from '../types/game';
 import { soundManager } from '../utils/audio';
-import { colonyShipInOrbit, consumeColonyShip, fleetInOrbit, travelTurns } from '../utils/rules';
+import { colonyShipInOrbit, consumeColonyShip, fleetInOrbit, travelTurns, isExplored, mergeFleetsInOrbit } from '../utils/rules';
 import { Globe, Rocket, Crosshair, Users, MapPin, ShieldAlert } from 'lucide-react';
 
 interface StarmapProps {
@@ -93,6 +93,19 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
   };
 
   const playerFleets = gameState.fleets.filter(f => f.empireId === playerEmpire.id);
+  const fleetsInOrbit = selectedSystem
+    ? gameState.fleets.filter(f => f.empireId === playerEmpire.id && f.originSystemId === selectedSystem.id && !f.targetSystemId)
+    : [];
+
+  const handleMergeFleets = () => {
+    if (!selectedSystem) return;
+    soundManager.playClick();
+    setGameState(prev => ({
+      ...prev,
+      fleets: mergeFleetsInOrbit(prev.fleets, prev.playerEmpireId, selectedSystem.id)
+    }));
+    setSelectedFleet(null);
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 h-[calc(100vh-65px)] bg-[#030712] text-slate-100 overflow-y-auto">
@@ -115,6 +128,8 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
           {gameState.systems.map((sys, idx) => {
             if (idx === 0) return null;
             const prevSys = gameState.systems[idx - 1];
+            // Hyperlanes are only charted between systems the player has explored.
+            if (!isExplored(sys, playerEmpire.id) || !isExplored(prevSys, playerEmpire.id)) return null;
             return (
               <line
                 key={`hyperlane_${sys.id}`}
@@ -133,9 +148,10 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
         <div className="absolute inset-0">
           {gameState.systems.map(sys => {
             const isSelected = selectedSystem?.id === sys.id;
-            const hasPlayerColony = sys.planets.some(p => p.owner === playerEmpire.id);
-            const hasEnemyColony = sys.planets.some(p => p.owner && p.owner !== playerEmpire.id);
-            const empireColor = hasPlayerColony ? playerEmpire.color : hasEnemyColony ? '#ef4444' : '#64748b';
+            const explored = isExplored(sys, playerEmpire.id);
+            const hasPlayerColony = explored && sys.planets.some(p => p.owner === playerEmpire.id);
+            const hasEnemyColony = explored && sys.planets.some(p => p.owner && p.owner !== playerEmpire.id);
+            const empireColor = hasPlayerColony ? playerEmpire.color : hasEnemyColony ? '#ef4444' : explored ? '#64748b' : '#334155';
 
             return (
               <button
@@ -147,20 +163,23 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
                 <div
                   className={`w-9 h-9 rounded-full flex items-center justify-center border-2 shadow-xl transition-all ${
                     isSelected ? 'ring-4 ring-cyan-500/50 scale-110' : ''
-                  }`}
+                  } ${!explored ? 'border-dashed' : ''}`}
                   style={{ backgroundColor: empireColor + '33', borderColor: empireColor }}
                 >
-                  <div className="w-3 h-3 rounded-full animate-ping" style={{ backgroundColor: empireColor }} />
+                  {explored
+                    ? <div className="w-3 h-3 rounded-full animate-ping" style={{ backgroundColor: empireColor }} />
+                    : <span className="text-[13px] font-mono font-bold text-slate-400">?</span>}
                 </div>
                 <span className="mt-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-900/90 border border-slate-700/80 text-slate-200 whitespace-nowrap shadow-md">
-                  {sys.name}
-                  {sys.starbase && <span className="ml-1 text-cyan-400">★</span>}
+                  {explored ? sys.name : 'Unknown'}
+                  {explored && sys.starbase && <span className="ml-1 text-cyan-400">★</span>}
                 </span>
               </button>
             );
           })}
 
-          {gameState.fleets.map(fleet => (
+          {/* Fog of war: only the player's own fleets are visible. */}
+          {gameState.fleets.filter(f => f.empireId === playerEmpire.id).map(fleet => (
             <div
               key={fleet.id}
               style={{ left: `${fleet.x}%`, top: `${fleet.y}%` }}
@@ -182,17 +201,22 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
               <div>
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-cyan-400" />
-                  {selectedSystem.name}
+                  {isExplored(selectedSystem, playerEmpire.id) ? selectedSystem.name : 'Unknown System'}
                 </h2>
                 <p className="text-xs font-mono text-slate-400">Coordinates: [{selectedSystem.x}, {selectedSystem.y}]</p>
               </div>
-              {selectedSystem.starbase && (
+              {isExplored(selectedSystem, playerEmpire.id) && selectedSystem.starbase && (
                 <span className="px-2.5 py-1 text-[11px] font-mono font-bold bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 rounded-lg">
                   Starbase Lvl {selectedSystem.starbase.level}
                 </span>
               )}
             </div>
 
+            {!isExplored(selectedSystem, playerEmpire.id) ? (
+              <div className="mb-4 bg-slate-950/60 p-4 rounded-xl border border-dashed border-slate-700 text-center">
+                <p className="text-xs text-slate-400">This system is uncharted. Dispatch a fleet here to survey it and reveal its planets.</p>
+              </div>
+            ) : (
             <div className="mb-4 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between">
               <div>
                 <div className="text-xs font-semibold text-slate-200">Orbital Defense Starbase</div>
@@ -209,7 +233,10 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
                 {selectedSystem.starbase ? 'Upgrade (150 BC)' : 'Build (150 BC)'}
               </button>
             </div>
+            )}
 
+            {isExplored(selectedSystem, playerEmpire.id) && (
+              <>
             <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Planetary Orbits</h3>
             <div className="space-y-3">
               {selectedSystem.planets.map(planet => {
@@ -281,6 +308,8 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
                 );
               })}
             </div>
+              </>
+            )}
 
             <div className="mt-6 pt-4 border-t border-slate-800">
               <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Fleet Dispatch</h3>
@@ -305,7 +334,16 @@ export const Starmap: React.FC<StarmapProps> = ({ gameState, setGameState, onTri
                       className="w-full py-2 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-md"
                     >
                       <Rocket className="w-3.5 h-3.5" />
-                      Dispatch to {selectedSystem.name}
+                      Dispatch to {isExplored(selectedSystem, playerEmpire.id) ? selectedSystem.name : 'Unknown System'}
+                    </button>
+                  )}
+
+                  {fleetsInOrbit.length >= 2 && (
+                    <button
+                      onClick={handleMergeFleets}
+                      className="w-full py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-md"
+                    >
+                      Merge {fleetsInOrbit.length} Fleets in Orbit
                     </button>
                   )}
                 </div>

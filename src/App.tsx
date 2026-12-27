@@ -8,7 +8,11 @@ import {
   addShipToSystemFleet,
   computeResearchPerTurn,
   computeBuildSpeed,
-  isWarship
+  isWarship,
+  isExplored,
+  revealAroundColonies,
+  SENSOR_RANGE,
+  applyEventEffect
 } from './utils/rules';
 
 import { Navbar } from './components/Navbar';
@@ -140,34 +144,6 @@ function buildCombatState(state: GameState, systemId: string, attackerId: string
   };
 }
 
-function applyEventEffect(empires: Empire[], event: RandomEvent): Empire[] {
-  return empires.map(emp => {
-    if (!emp.isPlayer) return emp;
-    switch (event.effectType) {
-      case 'bonus_bc':
-        return { ...emp, bc: emp.bc + event.effectValue };
-      case 'pirate_attack':
-        return { ...emp, bc: Math.max(0, emp.bc - event.effectValue) };
-      case 'comet_discovery':
-        return { ...emp, bc: emp.bc + event.effectValue };
-      case 'tech_boost': {
-        let techId = emp.currentTechId;
-        if (!techId) {
-          const available = TECHNOLOGIES.filter(t =>
-            !emp.researchedTechs.includes(t.id) && t.prereqs.every(p => emp.researchedTechs.includes(p))
-          );
-          techId = available[0]?.id ?? null;
-        }
-        if (!techId) return { ...emp, bc: emp.bc + Math.floor(event.effectValue / 2) };
-        const techProgress = { ...emp.techProgress, [techId]: (emp.techProgress[techId] || 0) + event.effectValue };
-        return { ...emp, currentTechId: techId, techProgress };
-      }
-      default:
-        return emp;
-    }
-  });
-}
-
 export default function App() {
   const [gameState, setGameState] = useState<GameState>({
     status: 'TITLE',
@@ -296,6 +272,19 @@ export default function App() {
       });
     }
 
+    // Fog of war: each empire starts knowing its homeworld and the systems
+    // within its homeworld sensor sphere.
+    const exploredSystems = systems.map(sys => {
+      const exploredBy: string[] = [];
+      allEmpires.forEach(emp => {
+        const home = systems.find(s => s.planets.some(p => p.owner === emp.id));
+        if (!home) return;
+        const d = Math.hypot(sys.x - home.x, sys.y - home.y);
+        if (sys.id === home.id || d <= SENSOR_RANGE) exploredBy.push(emp.id);
+      });
+      return { ...sys, exploredBy };
+    });
+
     const startFleet = (empireId: string, systemIdx: number, ships: { designId: string; count: number }[]): Fleet => ({
       id: `fleet_${empireId}_1`,
       empireId,
@@ -326,7 +315,7 @@ export default function App() {
       turn: 1,
       playerEmpireId: 'emp_player',
       empires: allEmpires,
-      systems,
+      systems: exploredSystems,
       fleets: initialFleets,
       activeCombat: null,
       activeInvasion: null,
@@ -413,39 +402,64 @@ export default function App() {
     });
 
     // 5. Player fleet movement (fleets in transit advance one turn).
+    //    Arriving fleets survey the target system (fog of war).
+    const arrivedSystemIds: string[] = [];
     fleets = fleets.map(f => {
       if (f.empireId !== player.id || !f.targetSystemId) return f;
       const target = systems.find(s => s.id === f.targetSystemId);
       const next = advanceFleet(f, systems);
       if (next.targetSystemId === null && target) {
         turnLogs.push(`Turn ${nextTurnNum}: Fleet arrived at ${target.name}.`);
+        arrivedSystemIds.push(target.id);
       }
       return next;
     });
+    let exploredSystems = arrivedSystemIds.length > 0
+      ? systems.map(sys =>
+          arrivedSystemIds.includes(sys.id) && !isExplored(sys, player.id)
+            ? { ...sys, exploredBy: [...(sys.exploredBy ?? []), player.id] }
+            : sys
+        )
+      : systems;
+    // Passive reveal: systems within sensor range of player colonies.
+    exploredSystems = revealAroundColonies(exploredSystems, player.id);
 
     // 6. AI turn.
-    const aiResult = runAITurn({ ...state, empires, systems, fleets });
+    const aiResult = runAITurn({ ...state, empires, systems: exploredSystems, fleets });
     turnLogs.push(...aiResult.logs);
 
-    // 7. Random events (all effect types implemented).
+    // 7. Random events: presented with a decision; the effect applies on choice.
     let triggeredEvent: RandomEvent | null = null;
     if (state.settings.randomEventsEnabled && Math.random() < 0.18) {
       triggeredEvent = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
-      aiResult.empires = applyEventEffect(aiResult.empires, triggeredEvent);
       turnLogs.push(`[EVENT] ${triggeredEvent.title}: ${triggeredEvent.description}`);
     }
 
-    // 8. Victory and defeat checks.
+    // 8. Victory and defeat checks: conquest, full tech tree, or population majority.
     const playerPlanetsCount = aiResult.systems.reduce(
       (acc, sys) => acc + sys.planets.filter(p => p.owner === player.id).length, 0
     );
     const totalPlanetsCount = aiResult.systems.reduce((acc, sys) => acc + sys.planets.length, 0);
+    const playerAfter = aiResult.empires.find(e => e.id === player.id);
+    const allTechsResearched = !!playerAfter && TECHNOLOGIES.every(t => playerAfter.researchedTechs.includes(t.id));
+    const playerPops = aiResult.systems.reduce(
+      (acc, sys) => acc + sys.planets.filter(p => p.owner === player.id).reduce((a, p) => a + p.pops.length, 0), 0
+    );
+    const totalPops = aiResult.systems.reduce(
+      (acc, sys) => acc + sys.planets.reduce((a, p) => a + p.pops.length, 0), 0
+    );
 
     let newStatus = state.status;
     let victoryType = state.victoryType;
     if (playerPlanetsCount >= Math.ceil(totalPlanetsCount * 0.7)) {
       newStatus = 'VICTORY';
       victoryType = 'conquest';
+    } else if (allTechsResearched) {
+      newStatus = 'VICTORY';
+      victoryType = 'tech';
+    } else if (totalPops > 0 && playerPops >= Math.ceil(totalPops * 0.6)) {
+      newStatus = 'VICTORY';
+      victoryType = 'population';
     } else if (playerPlanetsCount === 0) {
       newStatus = 'DEFEAT';
     }
@@ -481,6 +495,20 @@ export default function App() {
       activeCombat,
       activeInvasion: null
     });
+  };
+
+  // Event choices (Stellaris-style anomalies): the effect applies when the player decides.
+  const handleEventChoice = (choiceId: string) => {
+    const state = gameState;
+    const event = state.activeEvent;
+    if (!event) return;
+    soundManager.playClick();
+    const choice = event.choices?.find(c => c.id === choiceId);
+    const empires = choice ? applyEventEffect(state.empires, choice) : state.empires;
+    if (choice) {
+      setHistoryLogs(h => [`[EVENT] ${event.title}: chose "${choice.label}".`, ...h]);
+    }
+    setGameState({ ...state, empires, activeEvent: null });
   };
 
   const handleTriggerCombat = (systemId: string, enemyEmpireId: string) => {
@@ -599,7 +627,7 @@ export default function App() {
       )}
 
       {gameState.activeEvent && (
-        <EventModal event={gameState.activeEvent} onDismiss={() => setGameState(prev => ({ ...prev, activeEvent: null }))} />
+        <EventModal event={gameState.activeEvent} onChoose={handleEventChoice} onDismiss={() => setGameState(prev => ({ ...prev, activeEvent: null }))} />
       )}
 
       {isCodexOpen && (

@@ -11,6 +11,22 @@ interface GameOverModalProps {
 export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState, onRestart }) => {
   const isVictory = gameState.status === 'VICTORY';
 
+  const victoryTexts: Record<string, { title: string; desc: string }> = {
+    conquest: {
+      title: 'Galactic Supremacy Achieved!',
+      desc: 'Your civilization controls most of the known galaxy. All rival powers have been eclipsed by your dominion across the stars.'
+    },
+    tech: {
+      title: 'Technological Singularity!',
+      desc: 'Your scientists completed the entire tech tree. No secret in the universe remains unknown to your empire.'
+    },
+    population: {
+      title: 'Demographic Ascendancy!',
+      desc: 'Your people now form the overwhelming majority of all sentient life in the galaxy. Culturally, it is your galaxy.'
+    }
+  };
+  const text = isVictory ? victoryTexts[gameState.victoryType ?? 'conquest'] ?? victoryTexts.conquest : null;
+
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-6">
       <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-8 text-center space-y-6 shadow-2xl text-slate-100">
@@ -22,11 +38,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState, onResta
 
         <div className="space-y-2">
           <h1 className="text-2xl font-extrabold text-white">
-            {isVictory ? 'Galactic Supremacy Achieved!' : 'Empire Fallen'}
+            {isVictory ? text?.title : 'Empire Fallen'}
           </h1>
           <p className="text-sm text-slate-400">
             {isVictory 
-              ? 'Your civilization successfully united or conquered the galaxy, securing ultimate dominance across the stars.' 
+              ? text?.desc
               : 'Your colonies and fleets have been defeated. The galaxy falls into darkness.'}
           </p>
         </div>

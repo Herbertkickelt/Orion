@@ -120,6 +120,7 @@ export interface StarSystem {
   isOrion?: boolean;
   nebula?: boolean;
   culturalInfluence: Record<string, number>;
+  exploredBy?: string[];
 }
 
 export type HullSize = 'scout' | 'destroyer' | 'cruiser' | 'battleship' | 'dreadnought' | 'colonyShip' | 'transportShip';
@@ -255,6 +256,15 @@ export interface RandomEvent {
   description: string;
   effectType: 'bonus_bc' | 'tech_boost' | 'pirate_attack' | 'comet_discovery';
   effectValue: number;
+  choices?: EventChoice[];
+}
+
+// Anomalies/events present a decision, not just a notification (Stellaris-style).
+export interface EventChoice {
+  id: string;
+  label: string;
+  effectType: 'bonus_bc' | 'tech_boost' | 'pirate_attack' | 'comet_discovery' | 'none';
+  effectValue: number;
 }
 
 export interface GameSettings {
@@ -277,5 +287,5 @@ export interface GameState {
   activeEvent: RandomEvent | null;
   senateResolution: SenateResolution | null;
   settings: GameSettings;
-  victoryType?: 'conquest' | 'tech' | 'culture' | 'diplomatic';
+  victoryType?: 'conquest' | 'tech' | 'population' | 'diplomatic';
 }

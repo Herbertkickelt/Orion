@@ -81,28 +81,44 @@ export const RANDOM_EVENTS: RandomEvent[] = [
     title: 'Interstellar Economic Boom',
     description: 'A surge in merchant activity across trade lanes has injected substantial capital into your imperial treasuries.',
     effectType: 'bonus_bc',
-    effectValue: 400
+    effectValue: 400,
+    choices: [
+      { id: 'bank', label: 'Bank the windfall (+400 BC)', effectType: 'bonus_bc', effectValue: 400 },
+      { id: 'reinvest', label: 'Reinvest in research (+150 RP)', effectType: 'tech_boost', effectValue: 150 }
+    ]
   },
   {
     id: 'event_breakthrough',
     title: 'Ancient Precursor Cache',
     description: 'Scout probes discovered a derelict precursor research station, yielding valuable scientific breakthroughs.',
     effectType: 'tech_boost',
-    effectValue: 250
+    effectValue: 250,
+    choices: [
+      { id: 'salvage', label: 'Salvage the data cores (+250 RP)', effectType: 'tech_boost', effectValue: 250 },
+      { id: 'sell', label: 'Sell artifacts on the market (+300 BC)', effectType: 'bonus_bc', effectValue: 300 }
+    ]
   },
   {
     id: 'event_pirates',
     title: 'Space Pirate Raid',
     description: 'A rogue armada of deep-space marauders launched a surprise raid on outer colonies!',
     effectType: 'pirate_attack',
-    effectValue: 75
+    effectValue: 150,
+    choices: [
+      { id: 'pay', label: 'Pay the privateers (-150 BC)', effectType: 'pirate_attack', effectValue: 150 },
+      { id: 'defy', label: 'Defy them, salvage raider tech (+100 RP)', effectType: 'tech_boost', effectValue: 100 }
+    ]
   },
   {
     id: 'event_comet',
     title: 'Rich Mineral Comet Sighting',
     description: 'A comet rich in rare neutronium and heavy isotopes entered orbit around a colony system.',
     effectType: 'comet_discovery',
-    effectValue: 200
+    effectValue: 200,
+    choices: [
+      { id: 'mine', label: 'Mine the comet (+200 BC)', effectType: 'comet_discovery', effectValue: 200 },
+      { id: 'study', label: 'Study its composition (+120 RP)', effectType: 'tech_boost', effectValue: 120 }
+    ]
   }
 ];
 

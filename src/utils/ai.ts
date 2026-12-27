@@ -1,6 +1,6 @@
 import { GameState, Empire, StarSystem, Fleet } from '../types/game';
 import { TECHNOLOGIES, BUILDINGS, SHIP_HULLS } from '../data/gameData';
-import { advanceFleet, travelTurns, addShipToSystemFleet } from './rules';
+import { advanceFleet, travelTurns, addShipToSystemFleet, isWarship } from './rules';
 
 export interface AIResult {
   empires: Empire[];
@@ -13,6 +13,7 @@ export interface AIResult {
 }
 
 export function runAITurn(state: GameState): AIResult {
+  const playerEmpireId = state.playerEmpireId;
   let empires = state.empires.map(e => ({ ...e }));
   let systems = state.systems.map(sys => ({
     ...sys,
@@ -23,6 +24,37 @@ export function runAITurn(state: GameState): AIResult {
   let combatTriggered = false;
   let combatSystemId: string | undefined;
   let combatEnemyEmpireId: string | undefined;
+
+  // 0. Diplomacy: relations drift toward suspicion; strong AI empires declare war,
+  //    battered ones sue for peace (keeps the galaxy dynamic like MOO2/Stellaris AI).
+  const playerCopy = empires.find(e => e.isPlayer);
+  const warshipStrength = (empId: string) =>
+    fleets.filter(f => f.empireId === empId)
+      .reduce((acc, f) => acc + f.ships.filter(s => isWarship(s.designId)).reduce((a, s) => a + s.count, 0), 0);
+  if (playerCopy) {
+    const playerStrength = warshipStrength(playerEmpireId);
+    for (const empire of empires) {
+      if (empire.isPlayer) continue;
+      const rel = empire.relations[playerEmpireId] ?? 50;
+      const nextRel = Math.max(0, rel - 2);
+      empire.relations = { ...empire.relations, [playerEmpireId]: nextRel };
+      playerCopy.relations = { ...playerCopy.relations, [empire.id]: nextRel };
+
+      const atWar = (empire.status[playerEmpireId] ?? 'peace') === 'war';
+      const aiStrength = warshipStrength(empire.id);
+      if (!atWar && nextRel <= 15 && aiStrength > playerStrength) {
+        empire.status = { ...empire.status, [playerEmpireId]: 'war' };
+        playerCopy.status = { ...playerCopy.status, [empire.id]: 'war' };
+        logs.push(`Turn ${state.turn + 1}: ${empire.name} declared war on the ${playerCopy.name}!`);
+      } else if (atWar && aiStrength < playerStrength * 0.5 && Math.random() < 0.3) {
+        empire.status = { ...empire.status, [playerEmpireId]: 'peace' };
+        playerCopy.status = { ...playerCopy.status, [empire.id]: 'peace' };
+        empire.relations = { ...empire.relations, [playerEmpireId]: 25 };
+        playerCopy.relations = { ...playerCopy.relations, [empire.id]: 25 };
+        logs.push(`Turn ${state.turn + 1}: ${empire.name} sued for peace with the ${playerCopy.name}.`);
+      }
+    }
+  }
 
   for (let i = 0; i < empires.length; i++) {
     const empire = empires[i];
@@ -100,9 +132,13 @@ export function runAITurn(state: GameState): AIResult {
       if (!fleet.targetSystemId) {
         const current = systems.find(s => s.id === fleet.originSystemId);
         const candidates = systems.filter(s => !current || s.id !== current.id);
-        // Prefer systems with unclaimed planets (colonization targets), else nearest system.
+        // At war: strike the player's systems; otherwise prefer unclaimed planets.
+        const atWarWithPlayer = (empire.status[playerEmpireId] ?? 'peace') === 'war';
+        const warTargets = atWarWithPlayer
+          ? candidates.filter(s => s.planets.some(p => p.owner === playerEmpireId))
+          : [];
         const unclaimed = candidates.filter(s => s.planets.some(p => !p.owner));
-        const target = (unclaimed.length > 0 ? unclaimed : candidates)
+        const target = (warTargets.length > 0 ? warTargets : unclaimed.length > 0 ? unclaimed : candidates)
           .sort((a, b) => Math.hypot(a.x - fleet.x, a.y - fleet.y) - Math.hypot(b.x - fleet.x, b.y - fleet.y))[0];
         if (target) {
           fleet.targetSystemId = target.id;

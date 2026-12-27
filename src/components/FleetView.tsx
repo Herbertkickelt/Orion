@@ -1,5 +1,6 @@
 import React from 'react';
 import { GameState } from '../types/game';
+import { isExplored } from '../utils/rules';
 import { Rocket } from 'lucide-react';
 
 interface FleetViewProps {
@@ -35,7 +36,9 @@ export const FleetView: React.FC<FleetViewProps> = ({ gameState }) => {
                       Armada Fleet [{fleet.x}, {fleet.y}] ({totalShips} Starships)
                     </div>
                     <div className="text-xs text-slate-400">
-                      {targetSys ? `Moving to ${targetSys.name} (${fleet.progress}% completed)` : 'Stationary at star system'}
+                      {targetSys
+                        ? `Moving to ${isExplored(targetSys, playerEmpire.id) ? targetSys.name : 'an uncharted system'} (${fleet.progress}% completed)`
+                        : 'Stationary at star system'}
                     </div>
                   </div>
 

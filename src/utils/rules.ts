@@ -1,5 +1,66 @@
-import { GameState, Empire, StarSystem, Fleet, BuildingType, HullSize } from '../types/game';
+import { GameState, Empire, StarSystem, Fleet, BuildingType, HullSize, EventChoice } from '../types/game';
 import { TECHNOLOGIES, SHIP_HULLS, RACES } from '../data/gameData';
+
+// Fog of war: homeworld sensor spheres at game start, and passive reveal around colonies.
+export const SENSOR_RANGE = 25;
+export const COLONY_SENSOR_RANGE = 18;
+
+export function isExplored(sys: StarSystem, empireId: string): boolean {
+  return (sys.exploredBy ?? []).includes(empireId);
+}
+
+export function revealAroundColonies(systems: StarSystem[], empireId: string): StarSystem[] {
+  const colonies = systems.filter(sys => sys.planets.some(p => p.owner === empireId));
+  if (colonies.length === 0) return systems;
+  return systems.map(sys => {
+    if (isExplored(sys, empireId)) return sys;
+    const nearColony = colonies.some(c => Math.hypot(c.x - sys.x, c.y - sys.y) <= COLONY_SENSOR_RANGE);
+    return nearColony ? { ...sys, exploredBy: [...(sys.exploredBy ?? []), empireId] } : sys;
+  });
+}
+
+// Combines all fleets an empire has stationed at a system into one armada.
+export function mergeFleetsInOrbit(fleets: Fleet[], empireId: string, systemId: string): Fleet[] {
+  const here = fleets.filter(f => f.empireId === empireId && f.originSystemId === systemId && !f.targetSystemId);
+  if (here.length < 2) return fleets;
+  const combined = new Map<string, number>();
+  here.forEach(f => f.ships.forEach(s => combined.set(s.designId, (combined.get(s.designId) ?? 0) + s.count)));
+  const master: Fleet = {
+    ...here[0],
+    ships: [...combined.entries()].map(([designId, count]) => ({ designId, count }))
+  };
+  const mergedIds = new Set(here.map(f => f.id));
+  return [...fleets.filter(f => !mergedIds.has(f.id)), master];
+}
+
+// Applies an event effect (or the effect of a chosen event option) to the player empire.
+export function applyEventEffect(empires: Empire[], effect: Pick<EventChoice, 'effectType' | 'effectValue'>): Empire[] {
+  return empires.map(emp => {
+    if (!emp.isPlayer) return emp;
+    switch (effect.effectType) {
+      case 'bonus_bc':
+        return { ...emp, bc: emp.bc + effect.effectValue };
+      case 'pirate_attack':
+        return { ...emp, bc: Math.max(0, emp.bc - effect.effectValue) };
+      case 'comet_discovery':
+        return { ...emp, bc: emp.bc + effect.effectValue };
+      case 'tech_boost': {
+        let techId = emp.currentTechId;
+        if (!techId) {
+          const available = TECHNOLOGIES.filter(t =>
+            !emp.researchedTechs.includes(t.id) && t.prereqs.every(p => emp.researchedTechs.includes(p))
+          );
+          techId = available[0]?.id ?? null;
+        }
+        if (!techId) return { ...emp, bc: emp.bc + Math.floor(effect.effectValue / 2) };
+        const techProgress = { ...emp.techProgress, [techId]: (emp.techProgress[techId] || 0) + effect.effectValue };
+        return { ...emp, currentTechId: techId, techProgress };
+      }
+      default:
+        return emp;
+    }
+  });
+}
 
 // Fleet movement: advances one turn along the route, snapping to the target on arrival.
 export function advanceFleet(fleet: Fleet, systems: StarSystem[]): Fleet {
