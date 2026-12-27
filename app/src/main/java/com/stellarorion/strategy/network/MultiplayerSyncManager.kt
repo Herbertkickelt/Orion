@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import android.content.Context
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.PrintWriter
@@ -34,12 +35,18 @@ data class MultiplayerUiState(
     val chatMessages: List<String> = emptyList(),
     /** Player currently allowed to commit the next turn (empty = free-for-all LAN). */
     val turnLockPlayerId: String = "",
+    /** Direct 2-device mode: hosts found on the local network (NSD/mDNS). */
+    val discoveredHosts: List<DiscoveredHost> = emptyList(),
+    val isScanning: Boolean = false,
     val statusNote: String = "Offline / Solo or Hotseat"
 )
 
 class MultiplayerSyncManager(
+    context: Context,
     private val onRemoteGameStateReceived: (GameState) -> Unit
 ) {
+    private val directAdvertiser = DirectGameAdvertiser(context)
+    private val directDiscovery = DirectGameDiscovery(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json {
         ignoreUnknownKeys = true
@@ -81,6 +88,8 @@ class MultiplayerSyncManager(
             try {
                 val srv = ServerSocket(port)
                 serverSocket = srv
+                // Make the room discoverable on the local network (direct 2-device mode).
+                directAdvertiser.register(port, hostInfo.name)
                 _uiState.value = MultiplayerUiState(
                     isConnected = true,
                     isHost = true,
@@ -89,7 +98,7 @@ class MultiplayerSyncManager(
                     localPeerId = hostId,
                     turnLockPlayerId = hostId,
                     lobbyPlayers = listOf(hostInfo),
-                    chatMessages = listOf("Hosting LAN/Direct-IP room at $localIp:$port"),
+                    chatMessages = listOf("Hosting LAN/Direct room at $localIp:$port — visible to nearby devices"),
                     statusNote = "Hosting at $localIp:$port"
                 )
 
@@ -243,8 +252,38 @@ class MultiplayerSyncManager(
         }
     }
 
-    /**
-     * Join a room on the dedicated relay server ([OrionRelayServer]). The first
+    /** Start scanning the local network for directly-hosted Orion rooms. */
+    fun startDirectScan() {
+        if (_uiState.value.isConnected || _uiState.value.isScanning) return
+        _uiState.value = _uiState.value.copy(isScanning = true, discoveredHosts = emptyList())
+        directDiscovery.start(
+            onFound = { host ->
+                val current = _uiState.value
+                _uiState.value = current.copy(
+                    discoveredHosts = (current.discoveredHosts + host).distinctBy { it.serviceName }
+                )
+            },
+            onLost = { name ->
+                val current = _uiState.value
+                _uiState.value = current.copy(
+                    discoveredHosts = current.discoveredHosts.filterNot { it.serviceName == name }
+                )
+            }
+        )
+    }
+
+    fun stopDirectScan() {
+        directDiscovery.stop()
+        _uiState.value = _uiState.value.copy(isScanning = false)
+    }
+
+    /** Join a directly-hosted room discovered via NSD (no IP entry, no relay). */
+    fun joinDiscovered(host: DiscoveredHost, playerName: String, raceId: RaceId) {
+        stopDirectScan()
+        joinMatch(host.hostIp, host.port, playerName, raceId)
+    }
+
+    /** Join a room on the dedicated relay server ([OrionRelayServer]). The first
      * commander to use a room code becomes its host; state envelopes are routed
      * to room members only, with turn-token enforcement on the relay.
      */
@@ -386,6 +425,8 @@ class MultiplayerSyncManager(
     }
 
     fun disconnect() {
+        stopDirectScan()
+        directAdvertiser.unregister()
         hostedClients.clear()
         runCatching { serverSocket?.close() }
         runCatching { clientSocket?.close() }

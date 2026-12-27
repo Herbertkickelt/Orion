@@ -50,6 +50,7 @@ import com.stellarorion.strategy.data.local.AchievementEntity
 import com.stellarorion.strategy.data.local.EventLogEntity
 import com.stellarorion.strategy.data.local.SaveSlotEntity
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.network.DiscoveredHost
 import com.stellarorion.strategy.network.MultiplayerUiState
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
@@ -73,6 +74,9 @@ fun MultiplayerDialog(
     onHostMatch: (String, RaceId, Int) -> Unit,
     onJoinMatch: (String, Int, String, RaceId) -> Unit,
     onJoinRelay: (String, Int, String, String, RaceId) -> Unit,
+    onJoinDiscovered: (DiscoveredHost, String, RaceId) -> Unit,
+    onScanStart: () -> Unit,
+    onScanStop: () -> Unit,
     onSendChat: (String) -> Unit,
     onDisconnect: () -> Unit,
     onDismiss: () -> Unit
@@ -116,6 +120,47 @@ fun MultiplayerDialog(
                             Text("${str.status}: ${mpState.statusNote}", color = if (mpState.isConnected) OrionColors.EmeraldSuccess else OrionColors.AmberGold, fontWeight = FontWeight.Bold)
                             if (!mpState.isConnected) {
                                 OutlinedTextField(value = nameInput, onValueChange = { nameInput = it }, label = { Text(str.commanderName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
+                                // ---- Direct 2-device mode: nearby hosts via NSD/mDNS ----
+                                LaunchedEffect(Unit) { onScanStart() }
+                                Surface(color = OrionColors.SpaceBlack, shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, OrionColors.BorderSubtle)) {
+                                    Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                if (mpState.isScanning) "⟳ ${str.scanningNearby}" else str.nearbyDevices,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = if (mpState.isScanning) OrionColors.EmeraldSuccess else accent
+                                            )
+                                            TextButton(onClick = { if (mpState.isScanning) onScanStop() else onScanStart() }) {
+                                                Text(if (mpState.isScanning) str.scanStop else str.scanAgain, color = accent)
+                                            }
+                                        }
+                                        if (mpState.discoveredHosts.isEmpty()) {
+                                            Text(
+                                                str.scanHint,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = OrionColors.TextSecondary
+                                            )
+                                        } else {
+                                            mpState.discoveredHosts.forEach { host ->
+                                                Surface(
+                                                    modifier = Modifier.fillMaxWidth().clickable { onJoinDiscovered(host, nameInput, defaultRace) },
+                                                    color = OrionColors.SurfaceElevated,
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                                        Column {
+                                                            Text(host.serviceName, fontWeight = FontWeight.SemiBold, color = OrionColors.EmeraldSuccess)
+                                                            Text("${host.hostIp}:${host.port}", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.TextSecondary)
+                                                        }
+                                                        Text(str.tapToJoin, style = MaterialTheme.typography.labelSmall, color = OrionColors.AmberGold)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     OutlinedTextField(value = ipInput, onValueChange = { ipInput = it }, label = { Text(str.hostRelayIp) }, singleLine = true, modifier = Modifier.weight(1.5f))
                                     OutlinedTextField(value = portInput, onValueChange = { portInput = it }, label = { Text(str.portLabel) }, singleLine = true, modifier = Modifier.weight(0.8f))

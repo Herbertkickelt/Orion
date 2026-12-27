@@ -8,6 +8,7 @@ import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.data.local.*
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.network.DiscoveredHost
 import com.stellarorion.strategy.network.MultiplayerSyncManager
 import com.stellarorion.strategy.network.MultiplayerUiState
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +79,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _statusBanner = MutableStateFlow<String?>(null)
     val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
 
-    private val mpManager = MultiplayerSyncManager { remoteState ->
+    private val mpManager = MultiplayerSyncManager(application) { remoteState ->
         _gameState.value = remoteState
         if (_selectedSystemId.value == null) {
             _selectedSystemId.value = remoteState.systems.firstOrNull()?.id
@@ -164,6 +165,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun joinRelayMultiplayer(serverIp: String, port: Int, roomCode: String, name: String, raceId: RaceId) {
         sound.playClick()
         mpManager.joinRelay(serverIp, port, roomCode, name, raceId)
+    }
+
+    fun startDirectScan() {
+        sound.playClick()
+        mpManager.startDirectScan()
+    }
+
+    fun stopDirectScan() {
+        mpManager.stopDirectScan()
+    }
+
+    fun joinDiscoveredDevice(host: DiscoveredHost, name: String, raceId: RaceId) {
+        sound.playClick()
+        mpManager.joinDiscovered(host, name, raceId)
     }
 
     fun sendMultiplayerChat(msg: String) {
