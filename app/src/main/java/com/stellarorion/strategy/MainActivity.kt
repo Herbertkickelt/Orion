@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
@@ -162,7 +163,11 @@ fun StellarOrionApp(vm: GameViewModel) {
                     gameState = gameState,
                     selectedSystemId = selectedSystemId,
                     mapOverlayMode = mapOverlayMode,
-                    vm = vm
+                    vm = vm,
+                    onPreviewCombat = { sysId, empId ->
+                        combatPreview = vm.previewCombat(sysId, empId)
+                        pendingCombatTarget = sysId to empId
+                    }
                 )
                 IconButton(
                     onClick = { vm.updateAppPreferences { it.copy(photoMode = false) } },
