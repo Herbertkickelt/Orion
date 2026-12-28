@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <!-- Procedurally generated race portrait: AURELIA_ARISTOCRACY -->
+    <path android:fillColor="#FF28251C" android:pathData="M0,0 h256 v256 h-256 Z"/>
+    <path android:fillColor="#C859513E" android:pathData="M128,16 a112,112 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M143,57 a1,1 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M28,68 a1,1 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M37,184 a2,2 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M250,221 a1,1 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M171,223 a1,1 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M8,134 a2,2 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M161,177 a1,1 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M198,223 a1,1 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M135,203 a2,2 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M180,250 a1,1 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M221,198 a2,2 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M82,50 a2,2 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M35,153 a2,2 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#66FFFFFF" android:pathData="M32,14 a2,2 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#A6FFEAB308" android:pathData="M173,158 L128,184 L83,158 L83,106 L128,80 L173,106 Z"/>
+        <path android:strokeColor="#DD726950" android:strokeWidth="3.5" android:pathData="M157,149 L128,166 L99,149 L99,115 L128,98 L157,115 Z"/>
+        <path android:strokeColor="#CCFFFFFA" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M142,129 L161,126"/>
+        <path android:strokeColor="#CCFFFFFA" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M137,143 L150,158"/>
+        <path android:strokeColor="#CCFFFFFA" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M123,145 L116,164"/>
+        <path android:strokeColor="#CCFFFFFA" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M114,134 L94,137"/>
+        <path android:strokeColor="#CCFFFFFA" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M120,121 L108,105"/>
+        <path android:fillColor="#F2FFFFFA" android:pathData="M128,121 a11,11 0 1,0 0.1,0 Z"/>
+</vector>
