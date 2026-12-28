@@ -1074,6 +1074,28 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = "Spy agent recruited: network at ${player.spyAgents + 1}/5."
     }
 
+    /** Roadmap #31: imperial build queue operations. */
+    fun queueImperialBuild(type: BuildItemType, itemId: String, cost: Int) {
+        sound.playClick()
+        val state = _gameState.value
+        if (state.empireBuildQueue.size >= 8) {
+            _statusBanner.value = "Imperial queue is full (8 items)."
+            return
+        }
+        _gameState.value = state.copy(
+            empireBuildQueue = state.empireBuildQueue + BuildQueueItem(type, itemId, 0, cost)
+        )
+        syncMpState()
+        _statusBanner.value = "Imperial queue: $itemId added (${state.empireBuildQueue.size} queued)."
+    }
+
+    fun clearEmpireBuildQueue() {
+        sound.playClick()
+        _gameState.value = _gameState.value.copy(empireBuildQueue = emptyList())
+        syncMpState()
+        _statusBanner.value = "Imperial queue cleared."
+    }
+
     /** Roadmap #16: pick the talent for the leveled-up admiral. */
     fun chooseTalent(talent: LeaderTalent) {
         sound.playVictory()

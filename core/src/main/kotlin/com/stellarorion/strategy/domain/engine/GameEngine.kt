@@ -938,6 +938,8 @@ object GameEngine {
             // Colonies
             val enslavementActive = emp.activePolicies.contains(PolicyEdict.ENSLAVEMENT)
             var unrestProdMult = 1.0
+            // Imperial build queue (roadmap #31): idle colonies pull queued items.
+            var empireQueue = state.empireBuildQueue.toMutableList()
             var colonyCount = 0
             systems = systems.map { sys ->
                 var changed = false
@@ -1086,6 +1088,11 @@ object GameEngine {
 
                     var curBuild = planet.currentBuild
                     var nextQueue = planet.buildQueue
+                    // Cross-planet queue: idle colony pulls the first queued item.
+                    if (curBuild == null && nextQueue.isEmpty() && empireQueue.isNotEmpty()) {
+                        curBuild = empireQueue.removeAt(0).copy(progress = 0)
+                        logs.add("Turn $nextTurn: Imperial queue assigned ${curBuild.itemId} to ${planet.name}.")
+                    }
                     var updatedBuildings = planet.buildings
                     var updatedType = planet.type
                     var updatedMaxPop = planet.maxPopulation +
@@ -1756,6 +1763,7 @@ object GameEngine {
             activeCombat = activeCombat,
             pendingProposal = aiOutcome.proposal,
             pendingTalent = pendingTalent,
+            empireBuildQueue = empireQueue,
             senate = senate,
             crisis = crisis,
             storyArc = storyArc,

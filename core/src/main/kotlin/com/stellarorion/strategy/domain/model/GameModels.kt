@@ -828,7 +828,11 @@ data class GameState(
     /** Roadmap #16: an admiral leveled up - the player picks a talent. */
     val pendingTalent: PendingTalentChoice? = null,
     /** Per-turn empire snapshots for the statistics charts (roadmap #26). */
-    val statsHistory: List<TurnStat> = emptyList()
+    val statsHistory: List<TurnStat> = emptyList(),
+    /** Roadmap #31: imperial build queue - items auto-assign to idle colonies. */
+    val empireBuildQueue: List<BuildQueueItem> = emptyList(),
+    /** Roadmap #31: imperial build queue - items auto-assign to idle colonies. */
+    val empireBuildQueue: List<BuildQueueItem> = emptyList()
 )
 
 /**

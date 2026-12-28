@@ -56,7 +56,9 @@ fun ColonyScreen(
     onQueueShip: (String, HullSize) -> Unit,
     onQueueCustomShip: (String, ShipDesign) -> Unit,
     onQueueMegastructure: (String, MegastructureType) -> Unit,
-    onSetSpecialization: (String, String, PlanetSpecialization) -> Unit
+    onSetSpecialization: (String, String, PlanetSpecialization) -> Unit,
+    onQueueImperial: (BuildItemType, String, Int) -> Unit,
+    onClearImperialQueue: () -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
@@ -113,6 +115,7 @@ fun ColonyScreen(
                 ColonyDetailHub(
                     planet = activePlanet,
                     system = activeSystem,
+                    gameState = gameState,
                     playerEmpire = playerEmpire,
                     onUpdateSliders = onUpdateSliders,
                     onToggleAutoGovernor = onToggleAutoGovernor,
@@ -122,7 +125,9 @@ fun ColonyScreen(
                     onQueueShip = onQueueShip,
                     onQueueCustomShip = onQueueCustomShip,
                     onQueueMegastructure = onQueueMegastructure,
-                    onSetSpecialization = onSetSpecialization
+                    onSetSpecialization = onSetSpecialization,
+                onQueueImperial = onQueueImperial,
+                onClearImperialQueue = onClearImperialQueue
                 )
             }
         }
@@ -154,6 +159,7 @@ fun ColonyScreen(
                 ColonyDetailHub(
                     planet = activePlanet,
                     system = activeSystem,
+                    gameState = gameState,
                     playerEmpire = playerEmpire,
                     onUpdateSliders = onUpdateSliders,
                     onToggleAutoGovernor = onToggleAutoGovernor,
@@ -163,7 +169,9 @@ fun ColonyScreen(
                     onQueueShip = onQueueShip,
                     onQueueCustomShip = onQueueCustomShip,
                     onQueueMegastructure = onQueueMegastructure,
-                    onSetSpecialization = onSetSpecialization
+                    onSetSpecialization = onSetSpecialization,
+                onQueueImperial = onQueueImperial,
+                onClearImperialQueue = onClearImperialQueue
                 )
             }
         }
@@ -197,6 +205,7 @@ private fun ColonySelectorItem(planet: Planet, selected: Boolean, onClick: () ->
 private fun ColonyDetailHub(
     planet: Planet,
     system: StarSystem?,
+    gameState: GameState,
     playerEmpire: Empire,
     onUpdateSliders: (String, Int, Int, Int) -> Unit,
     onToggleAutoGovernor: (String) -> Unit,
@@ -206,7 +215,9 @@ private fun ColonyDetailHub(
     onQueueShip: (String, HullSize) -> Unit,
     onQueueCustomShip: (String, ShipDesign) -> Unit,
     onQueueMegastructure: (String, MegastructureType) -> Unit,
-    onSetSpecialization: (String, String, PlanetSpecialization) -> Unit
+    onSetSpecialization: (String, String, PlanetSpecialization) -> Unit,
+    onQueueImperial: (BuildItemType, String, Int) -> Unit,
+    onClearImperialQueue: () -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
@@ -222,6 +233,49 @@ private fun ColonyDetailHub(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
+        // Imperial build queue (roadmap #31): empire-wide auto-assign queue.
+        item {
+            Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.dp, OrionColors.IndigoAccent), shape = RoundedCornerShape(10.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("IMPERIAL QUEUE", style = MaterialTheme.typography.labelSmall, color = OrionColors.IndigoAccent)
+                        OutlinedButton(
+                            onClick = onClearImperialQueue,
+                            enabled = gameState.empireBuildQueue.isNotEmpty(),
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Text("Clear (${gameState.empireBuildQueue.size})", fontSize = 10.sp, color = OrionColors.TextSecondary)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            Triple("Factory", BuildItemType.BUILDING, BuildingType.FACTORY.name),
+                            Triple("Lab", BuildItemType.BUILDING, BuildingType.RESEARCH_LAB.name),
+                            Triple("Colony Ship", BuildItemType.SHIP, "colony_ship"),
+                            Triple("Destroyer", BuildItemType.SHIP, "destroyer")
+                        ).forEach { (label, type, itemId) ->
+                            OutlinedButton(
+                                onClick = { onQueueImperial(type, itemId, if (type == BuildItemType.SHIP) 200 else 120) },
+                                modifier = Modifier.heightIn(min = 36.dp),
+                                border = BorderStroke(1.dp, OrionColors.IndigoAccent),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) {
+                                Text("+ $label", fontSize = 10.sp, color = OrionColors.IndigoAccent)
+                            }
+                        }
+                    }
+                    if (gameState.empireBuildQueue.isNotEmpty()) {
+                        Text(
+                            "Queue: " + gameState.empireBuildQueue.joinToString(" → ") { it.itemId },
+                            fontSize = 11.sp,
+                            color = OrionColors.TextSecondary
+                        )
+                    } else {
+                        Text("Idle colonies pull queued items automatically.", fontSize = 10.sp, color = OrionColors.TextSecondary)
+                    }
+                }
+            }
+        }
         // Planet Banner Card with Animated 3D Orb & Landmarks
         item {
             Surface(
