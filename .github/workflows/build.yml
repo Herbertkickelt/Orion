@@ -82,17 +82,18 @@ jobs:
         "$BUILD_TOOLS/apksigner" verify --min-sdk-version 24 --verbose --print-certs "$SIGNED_APK"
         "$BUILD_TOOLS/aapt2" dump badging "$SIGNED_APK" | head -n 45
 
+    - name: Produce SHA-256 digest for the signed APK
+      run: |
+        cd app/build/outputs/apk/release
+        sha256sum stellar-orion-4x-native.apk > stellar-orion-4x-native.apk.sha256
+        cat stellar-orion-4x-native.apk.sha256
     - name: Upload Signed Native APK Artifact
-      - name: Produce SHA-256 digest for the signed APK
-        run: |
-          cd app/build/outputs/apk/release
-          sha256sum stellar-orion-4x-native.apk > stellar-orion-4x-native.apk.sha256
-          cat stellar-orion-4x-native.apk.sha256
-      - uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v4
       with:
         name: stellar-orion-native-apk
         path: |
           app/build/outputs/apk/release/stellar-orion-4x-native.apk
+          app/build/outputs/apk/release/stellar-orion-4x-native.apk.sha256
           app/build/outputs/apk/release/stellar-orion-4x-native.apk.sha256
 
   build-desktop-server:
