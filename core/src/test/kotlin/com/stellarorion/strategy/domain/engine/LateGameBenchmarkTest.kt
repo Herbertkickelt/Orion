@@ -37,7 +37,8 @@ class LateGameBenchmarkTest {
                 randomEventsEnabled = false,
                 enableCrisis = false,
                 wormholesEnabled = true,
-                guardiansEnabled = true
+                guardiansEnabled = true,
+                maxTurnsScoreLimit = 200
             )
         )
         val checksums = mutableListOf<String>()

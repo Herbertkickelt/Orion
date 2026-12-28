@@ -859,12 +859,13 @@ fun EventDialog(
     onDismiss: () -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val lang = LocalAppLanguage.current
     Dialog(onDismissRequest = { if (event.choices.isEmpty()) onDismiss() }) {
         Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.5.dp, OrionColors.AmberGold), shape = RoundedCornerShape(14.dp)) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("GALACTIC DISPATCH", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
-                Text(event.title, style = MaterialTheme.typography.headlineMedium)
-                Text(event.description, style = MaterialTheme.typography.bodyMedium, color = OrionColors.TextSecondary)
+                Text(event.localizedTitle(lang), style = MaterialTheme.typography.headlineMedium)
+                Text(event.localizedDescription(lang), style = MaterialTheme.typography.bodyMedium, color = OrionColors.TextSecondary)
 
                 if (event.choices.isNotEmpty()) {
                     event.choices.forEach { ch ->
