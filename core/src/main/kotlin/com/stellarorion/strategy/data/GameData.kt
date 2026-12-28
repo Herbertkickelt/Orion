@@ -38,10 +38,6 @@ object GameData {
     val DIPLOMATIC_HATRED: Set<Pair<RaceId, RaceId>> = setOf(
         RaceId.DRACONIS to RaceId.SYLVARI,
         RaceId.SYLVARI to RaceId.DRACONIS,
-        RaceId.INFERNO_LEGION to RaceId.SYLVARI,
-        RaceId.SYLVARI to RaceId.INFERNO_LEGION,
-        RaceId.VOID_SYNDICATE to RaceId.AETHERION,
-        RaceId.AETHERION to RaceId.VOID_SYNDICATE,
         RaceId.TACHYON_CORSAIRS to RaceId.AEGIS_BASTION,
         RaceId.AEGIS_BASTION to RaceId.TACHYON_CORSAIRS
     )
