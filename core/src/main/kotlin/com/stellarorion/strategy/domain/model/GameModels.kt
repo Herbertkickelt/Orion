@@ -24,6 +24,8 @@ enum class RaceId {
     CHRONOS_PRIME, AEGIS_BASTION, FERRUM_SWARM, VALHALLA_ENGINES, ARCHIVIST_ZERO, HELIOS_AUTOMATA,
     // 7 Semi-Mechanical
     NEXIS_CYBORG, VALKYRIA_ORDER, SYNAPSE_HIVE, TACHYON_CORSAIRS, XENO_GRAFT, AURELIA_ARISTOCRACY, OBSIDIAN_WALKERS,
+    // Batch S: HoMM-inspired (Inferno/Necropolis/Conflux analogues)
+    INFERNO_LEGION, VOID_SYNDICATE, CONFLUX_HARMONY,
     // Custom Point-Buy
     CUSTOM
 }
@@ -415,6 +417,15 @@ enum class ComponentType {
     ENGINE, ARMOR, SHIELD, WEAPON, COMPUTER, SPECIAL
 }
 
+/** Elemental damage types (batch S): each interacts differently with shields/hull. */
+@Serializable
+enum class DamageType(val en: String, val de: String) {
+    BEAM("Beam", "Strahl"),
+    PLASMA("Plasma (Fire)", "Plasma (Feuer)"),
+    ARC("Arc (Lightning)", "Bogen (Blitz)"),
+    PSI("Psionic (Magic)", "Psi (Magie)")
+}
+
 @Serializable
 enum class SpecialModule {
     NONE, CLOAKING, TRACTOR_BEAM, REPAIR_BOTS, EMP_PULSE, PLANETARY_BOMBS, POINT_DEFENSE
@@ -674,6 +685,10 @@ data class TacticalUnit(
     val hasRotated: Boolean = false,
     /** MECHANOID doctrine: immune to EMP stuns (roadmap #3). */
     val empImmune: Boolean = false,
+    /** Batch S: elemental damage type of this unit's primary weapon. */
+    val damageType: DamageType = DamageType.BEAM,
+    /** Batch S: upgraded unit display name (e.g. "Nova Destroyer"). */
+    val upgradedName: String? = null,
     val empStunned: Boolean = false,
     val overdriveUsed: Boolean = false
 )
