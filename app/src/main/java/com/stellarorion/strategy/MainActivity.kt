@@ -591,6 +591,7 @@ private fun ActiveTabViewport(
             onBuildMiningStation = { vm.buildMiningStation(it) },
             onBuildOrUpgradeStarbase = { vm.buildOrUpgradeStarbase(it) },
             onFoundOutpost = { vm.foundOutpost(it) },
+            onSetRallyPoint = { vm.setRallyPoint(it) },
             onDispatchFleet = { fId, targetId -> vm.dispatchFleet(fId, targetId) },
             onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
             onTriggerCombat = { sysId, empId -> onPreviewCombat(sysId, empId) },

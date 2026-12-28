@@ -276,9 +276,9 @@ fun ShipDesignerScreen(
                             Text(str.shipyardDesigner, style = MaterialTheme.typography.labelMedium, color = accent)
                             Text(hull.name, style = MaterialTheme.typography.headlineMedium)
                     hull.requiredTechId?.let { rt ->
-                        if (!playerEmpire.researchedTechs.contains(rt)) {
-                            val techName = GameData.TECHNOLOGIES.firstOrNull { it.id == rt }?.let { it.techName(lang) } ?: rt
-                            Text("Requires: $techName", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
+                        if (!player.researchedTechs.contains(rt)) {
+                            val reqName = GameData.TECHNOLOGIES.firstOrNull { it.id == rt }?.name ?: rt
+                            Text("Requires: $reqName", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
                         }
                     }
                         }
