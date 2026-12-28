@@ -373,8 +373,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         sound.playTurnEnd()
         // Audio-Tiefe (roadmap #37): ereignisbezogene Signatur-Klaenge.
         if (_gameState.value.crisis.isActive || _gameState.value.antares.active) sound.playAlarm()
-        val prevTurn = _gameState.value.turn
-        val result = GameEngine.processNextTurn(_gameState.value)
+        val st = _gameState.value
+        val prevTurn = st.turn
+        val result = GameEngine.processNextTurn(st)
         _gameState.value = result.nextState
         if (result.nextState.status == GameStateStatus.VICTORY) unlockAchievement("victory_achieved")
 
