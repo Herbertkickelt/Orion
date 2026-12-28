@@ -234,7 +234,11 @@ data class Building(
     val requiredTechId: String? = null,
     /** German localization (roadmap #49). */
     val nameDe: String? = null,
-    val descriptionDe: String? = null
+    val descriptionDe: String? = null,
+    /** Roadmap S2: max upgrade level (0 = not upgradeable, 1 = one upgrade, etc). */
+    val maxUpgradeLevel: Int = 0,
+    /** Roadmap S2: branch specialization names at max level (comma-separated EN names). */
+    val upgradeBranches: String? = null
 )
 
 @Serializable
@@ -331,8 +335,9 @@ data class Planet(
     val blockadedBy: String? = null,
     /** Economic focus chosen by the governor: boosts one output channel. */
     val specialization: PlanetSpecialization = PlanetSpecialization.NONE,
-    /** Roadmap #17: conquered by invasion - restless population, unrest events. */
-    val occupied: Boolean = false
+    val occupied: Boolean = false,
+    /** Roadmap S2: building upgrade levels - per BuildingType name -> level (1 = base). */
+    val buildingLevels: Map<String, Int> = emptyMap()
 )
 
 /** Planet economic focus (roadmap #23). */
