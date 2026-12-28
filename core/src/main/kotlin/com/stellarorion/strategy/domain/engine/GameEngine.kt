@@ -1022,22 +1022,6 @@ object GameEngine {
                     }
                     val bioAscend = if (emp.researchedTechs.contains("planet_4")) 15 else 0
                     val targetMorale = (100 - emp.taxRate / 2 - nextPollution / 3 + buildingCulture / 3 + govMorale + polMorale + bioAscend).coerceIn(25, 100)
-                    var nextMorale = targetMorale
-
-                    // M2 Governor-KI: autoGovernor verteilt Pops nach Direktive (nach newPops).
-                    if (planet.autoGovernor && newPops.isNotEmpty()) {
-                        val targetWorkers = (newPops.size * 0.55).roundToInt()
-                        val targetScientists = (newPops.size * 0.30).roundToInt()
-                        var wCount = 0; var sCount = 0; var fCount = 0
-                        newPops = newPops.mapIndexed { pi, pop ->
-                            val targetJob = when {
-                                pi < targetWorkers -> PopJob.WORKER
-                                pi < targetWorkers + targetScientists -> PopJob.SCIENTIST
-                                else -> PopJob.FARMER
-                            }
-                            when (targetJob) { PopJob.WORKER -> wCount++; PopJob.SCIENTIST -> sCount++; else -> fCount++ }
-                            if (pop.job != targetJob) pop.copy(job = targetJob) else pop
-                        }
                     }
                     val growthChance = when (emp.category) {
                         RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
