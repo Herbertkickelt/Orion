@@ -657,6 +657,8 @@ data class TacticalUnit(
     val hasActed: Boolean = false,
     /** Free rotation already used this combat round. */
     val hasRotated: Boolean = false,
+    /** MECHANOID doctrine: immune to EMP stuns (roadmap #3). */
+    val empImmune: Boolean = false,
     val empStunned: Boolean = false,
     val overdriveUsed: Boolean = false
 )
