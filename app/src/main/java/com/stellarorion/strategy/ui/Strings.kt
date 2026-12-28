@@ -184,7 +184,9 @@ data class AppStrings(
     val previewSuicide: String,
     val previewBegin: String,
     val previewCancel: String,
-    val noAlerts: String
+    val noAlerts: String,
+    val talentTitle: String,
+    val talentPick: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -291,7 +293,8 @@ val EnglishStrings = AppStrings(
     notificationsTitle = "ALERT CENTER", bellDesc = "Alert Center",
     previewTitle = "BATTLE PREVIEW", previewYourStrength = "Your strength", previewEnemyStrength = "Enemy strength",
     previewFavorable = "FAVORABLE", previewRisky = "CONTESTED", previewSuicide = "SUICIDAL",
-    previewBegin = "Open Fire", previewCancel = "Hold Position", noAlerts = "All quiet across the empire."
+    previewBegin = "Open Fire", previewCancel = "Hold Position", noAlerts = "All quiet across the empire.",
+    talentTitle = "ADMIRAL PROMOTION", talentPick = "Learn"
 )
 
 val GermanStrings = AppStrings(
@@ -375,7 +378,8 @@ val GermanStrings = AppStrings(
     notificationsTitle = "MELDUNGEN", bellDesc = "Meldungszentrale",
     previewTitle = "GEFECHTS-VORSCHAU", previewYourStrength = "Deine Stärke", previewEnemyStrength = "Feindstärke",
     previewFavorable = "GÜNSTIG", previewRisky = "UMKÄMPFT", previewSuicide = "SELBSTMORD",
-    previewBegin = "Feuer eröffnen", previewCancel = "Position halten", noAlerts = "Im Imperium herrscht Ruhe."
+    previewBegin = "Feuer eröffnen", previewCancel = "Position halten", noAlerts = "Im Imperium herrscht Ruhe.",
+    talentTitle = "ADMIRALSBEFÖRDERUNG", talentPick = "Lernen"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {
@@ -405,6 +409,12 @@ fun com.stellarorion.strategy.domain.model.SubspeciesTrait.localizedCons(l: AppL
 
 fun com.stellarorion.strategy.domain.model.TechItem.techName(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
+
+fun com.stellarorion.strategy.domain.model.LeaderTalent.localizedTitle(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) de else en
+
+fun com.stellarorion.strategy.domain.model.LeaderTalent.localizedDescription(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) descDe else descEn
 
 fun com.stellarorion.strategy.domain.model.TechItem.techDescription(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description

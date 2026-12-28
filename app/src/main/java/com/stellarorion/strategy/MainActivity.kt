@@ -402,6 +402,13 @@ fun StellarOrionApp(vm: GameViewModel) {
             )
         }
 
+        gameState.pendingTalent?.let { choice ->
+            TalentChoiceDialog(
+                choice = choice,
+                onPick = { vm.chooseTalent(it) }
+            )
+        }
+
         if (showNotifications) {
             NotificationDialog(
                 notifications = notifications,

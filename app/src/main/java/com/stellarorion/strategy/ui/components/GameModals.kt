@@ -587,6 +587,43 @@ fun TacticalCombatDialog(
 }
 
 @Composable
+fun TalentChoiceDialog(
+    choice: com.stellarorion.strategy.domain.model.PendingTalentChoice,
+    onPick: (com.stellarorion.strategy.domain.model.LeaderTalent) -> Unit
+) {
+    val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
+    val lang = LocalAppLanguage.current
+    AlertDialog(
+        onDismissRequest = {},
+        containerColor = OrionColors.PanelSlate,
+        titleContentColor = accent,
+        textContentColor = OrionColors.TextSecondary,
+        title = { Text(str.talentTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${choice.leaderName} was promoted to level ${choice.options.size + 1}! Choose a talent:", color = OrionColors.TextPrimary)
+                choice.options.forEach { talent ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(talent) },
+                        color = OrionColors.SurfaceElevated,
+                        border = BorderStroke(1.dp, accent),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text(talent.localizedTitle(lang), fontWeight = FontWeight.Bold, color = accent)
+                            Text(talent.localizedDescription(lang), fontSize = 12.sp)
+                        }
+                    }
+                }
+                Text(str.talentPick, style = MaterialTheme.typography.labelSmall, color = OrionColors.TextSecondary)
+            }
+        },
+        confirmButton = {}
+    )
+}
+
+@Composable
 fun NotificationDialog(
     notifications: List<com.stellarorion.strategy.domain.engine.GameEngine.GameNotification>,
     onOpenNotification: (com.stellarorion.strategy.domain.engine.GameEngine.GameNotification) -> Unit,

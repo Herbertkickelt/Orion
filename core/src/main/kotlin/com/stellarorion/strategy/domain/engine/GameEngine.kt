@@ -834,6 +834,7 @@ object GameEngine {
         var senate = state.senate
         var storyArc = state.storyArc
         var antares = state.antares
+        var pendingTalent = state.pendingTalent
         var crisis = state.crisis
 
         val freeTradeActive = senate.enactedLaws.contains("res_free_trade")
@@ -1027,6 +1028,14 @@ object GameEngine {
                             }
                         }
                         nextMorale = unrestMorale.coerceIn(10, 100)
+                        // Assimilation (roadmap #9): stable occupation converts foreign pops.
+                        if (nextMorale >= 50 && newPops.any { it.species != emp.race } && engineRandom.nextFloat() < 0.15f) {
+                            var converted = false
+                            newPops = newPops.map { p ->
+                                if (!converted && p.species != emp.race) { converted = true; p.copy(species = emp.race) } else p
+                            }
+                            logs.add("Turn $nextTurn: Assimilation on ${planet.name} - a native population embraced ${emp.race.name}.")
+                        }
                     }
 
                     var curBuild = planet.currentBuild
@@ -1130,10 +1139,15 @@ object GameEngine {
             }.toMutableList()
 
             // Leader XP gain & auto-leveling
+            var admiralLeveled: String? = null
             val updatedLeaders = emp.leaders.map { ldr ->
                 val newXp = ldr.xp + 15
-                if (newXp >= 100 && ldr.level < 5) ldr.copy(xp = newXp - 100, level = ldr.level + 1)
-                else ldr.copy(xp = newXp)
+                if (newXp >= 100 && ldr.level < 5) {
+                    if (ldr.role == LeaderRole.ADMIRAL && emp.isPlayer && pendingTalent == null) {
+                        admiralLeveled = ldr.id
+                    }
+                    ldr.copy(xp = newXp - 100, level = ldr.level + 1)
+                } else ldr.copy(xp = newXp)
             }
 
             // Fleet Upkeep
@@ -1151,7 +1165,8 @@ object GameEngine {
             if (overCommandLimit > 0) {
                 summary.add("COMMAND LIMIT: $cpUsed/$commandCapacityNow warships (+$overCommandLimit over). Overflow upkeep +${overCommandLimit * 3} BC.")
             }
-            val fleetUpkeep = ((fleetUpkeepRaw + overCommandLimit * 3) * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0))).roundToInt().coerceAtLeast(0)
+            val logisticsAdmirals = emp.leaders.count { it.role == LeaderRole.ADMIRAL && it.talents.contains(LeaderTalent.LOGISTICS) }
+            val fleetUpkeep = ((fleetUpkeepRaw + overCommandLimit * 3) * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0)) * (1.0 - logisticsAdmirals * 0.10)).roundToInt().coerceAtLeast(0)
             val outpostCount = systems.count { it.outpostOwnerId == emp.id }
             val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus + techCount(emp, "comp_10", "prop_4", "prop_29") * 0.10)).roundToInt() +
                 outpostCount * 2 +
@@ -1223,6 +1238,18 @@ object GameEngine {
                 researchPoints = bankedRp,
                 empireScore = nextScore
             )
+            if (admiralLeveled != null) {
+                val leveledLeader = updatedLeaders.firstOrNull { it.id == admiralLeveled }
+                if (leveledLeader != null) {
+                    pendingTalent = PendingTalentChoice(
+                        leaderId = leveledLeader.id,
+                        leaderName = leveledLeader.name,
+                        options = LeaderTalent.entries.shuffled(engineRandom).take(3)
+                    )
+                    logs.add("Turn $nextTurn [FLEET]: ${leveledLeader.name} promoted - choose a talent!")
+                    summary.add("${leveledLeader.name} (Lv ${leveledLeader.level}) awaits a talent choice.")
+                }
+            }
             val empIdx = empires.indexOfFirst { it.id == emp.id }
             if (empIdx >= 0) empires[empIdx] = emp
             if (emp.id == humanEmpires.first().id) {
@@ -1638,6 +1665,7 @@ object GameEngine {
             activeEvent = triggeredEvent,
             activeCombat = activeCombat,
             pendingProposal = aiOutcome.proposal,
+            pendingTalent = pendingTalent,
             senate = senate,
             crisis = crisis,
             storyArc = storyArc,
@@ -2158,11 +2186,13 @@ object GameEngine {
         val govCombat = if (atkEmp?.government == GovernmentType.AUTOCRACY) 0.20 else 0.0
         val admiralBonus = (atkAdmiral?.bonusVal ?: 0.0) * (1.0 + ((atkAdmiral?.level ?: 1) - 1) * 0.2)
         val atkMod = 1.0 + (atkEmp?.bonuses?.combat ?: 0.0) + govCombat + admiralBonus + (if (atkFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (atkEmp?.antaresTech == true) 0.10 else 0.0) +
-            (atkEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 + (if (hasArtifact(it, "art_warcode")) 0.10 else 0.0) } ?: 0.0)
+            (atkEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 + (if (hasArtifact(it, "art_warcode")) 0.10 else 0.0) } ?: 0.0) +
+            (atkAdmiral?.talents?.count { it == LeaderTalent.GUNNERY } ?: 0) * 0.10
         val atkDefMod = 1.0 + (if (atkFormation == BattleFormation.PHALANX) 0.25 else 0.0)
-        val atkSpdBonus = (if (atkFormation == BattleFormation.FLANK) 1 else 0) + (if (atkAdmiral != null) 1 else 0)
+        val atkSpdBonus = (if (atkFormation == BattleFormation.FLANK) 1 else 0) + (if (atkAdmiral != null) 1 else 0) + (atkAdmiral?.talents?.count { it == LeaderTalent.RAIDER } ?: 0)
         val atkShieldMod = 1.0 + (atkEmp?.bonuses?.shieldBonus ?: 0.0) +
-            (atkEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0)
+            (atkEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0) +
+            (atkAdmiral?.talents?.count { it == LeaderTalent.SHIELDGRID } ?: 0) * 0.15
 
         val atkUnits = rawAtkShips.take(4).mapIndexed { idx, fs ->
             val custom = atkEmp?.customDesigns?.firstOrNull { it.id == fs.designId }
@@ -2225,8 +2255,10 @@ object GameEngine {
             )
         }
         val defFormation = defFleet?.formation ?: BattleFormation.STANDARD
+        val defAdmiral = defEmp?.leaders?.firstOrNull { it.id == defFleet?.admiralId && it.role == LeaderRole.ADMIRAL }
         val defMod = 1.0 + (defEmp?.bonuses?.combat ?: 0.0) + (if (defFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (defEmp?.antaresTech == true) 0.10 else 0.0) +
-            (defEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 + (if (hasArtifact(it, "art_warcode")) 0.10 else 0.0) } ?: 0.0)
+            (defEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 + (if (hasArtifact(it, "art_warcode")) 0.10 else 0.0) } ?: 0.0) +
+            (defAdmiral?.talents?.count { it == LeaderTalent.TACTICS } ?: 0) * 0.10
         val defDefMod = 1.0 + (if (defFormation == BattleFormation.PHALANX) 0.25 else 0.0)
         val rawDefShips = defFleet?.ships?.filter { isWarship(it.designId) }.orEmpty()
         rawDefShips.take(3).forEachIndexed { idx, fs ->

@@ -923,6 +923,24 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = "Spy agent recruited: network at ${player.spyAgents + 1}/5."
     }
 
+    /** Roadmap #16: pick the talent for the leveled-up admiral. */
+    fun chooseTalent(talent: LeaderTalent) {
+        sound.playVictory()
+        val state = _gameState.value
+        val choice = state.pendingTalent ?: return
+        val updatedEmpires = state.empires.map { emp ->
+            if (emp.id != state.playerEmpireId) emp else emp.copy(
+                leaders = emp.leaders.map { ldr ->
+                    if (ldr.id == choice.leaderId) ldr.copy(talents = ldr.talents + talent) else ldr
+                }
+            )
+        }
+        _gameState.value = state.copy(empires = updatedEmpires, pendingTalent = null)
+        syncMpState()
+        logMessage("${choice.leaderName} learns ${talent.en}: ${talent.descEn}")
+        _statusBanner.value = "${choice.leaderName} gains ${talent.en}!"
+    }
+
     /** Roadmap #6/8: buy a researched tech from a rival empire. */
     fun buyTechFrom(rivalId: String, techId: String) {
         sound.playClick()

@@ -132,8 +132,24 @@ data class Leader(
     val bonusDesc: String,
     val bonusVal: Double,
     val hireCostBc: Int,
-    val assignedTargetId: String? = null
+    val assignedTargetId: String? = null,
+    /** Roadmap #16: talents picked on each level-up (admirals only). */
+    val talents: List<LeaderTalent> = emptyList()
 )
+
+/** Admiral talents (roadmap #16): each level-up grants one pick. */
+@Serializable
+enum class LeaderTalent(
+    val en: String, val de: String,
+    val descEn: String, val descDe: String
+) {
+    GUNNERY("Gunnery Mastery", "Gunnery-Meisterschaft", "+10% weapon damage from this fleet", "+10% Waffenschaden dieser Flotte"),
+    SHIELDGRID("Shield Grid", "Schildgitter", "+15% shield capacity from this fleet", "+15% Schildkapazitaet dieser Flotte"),
+    TACTICS("Defensive Tactics", "Defensive Taktik", "+10% defense from this fleet", "+10% Verteidigung dieser Flotte"),
+    RAIDER("Raider Maneuvers", "Raidermanoever", "+1 ship speed from this fleet", "+1 Schiffstempo dieser Flotte"),
+    LOGISTICS("Fleet Logistics", "Flottenlogistik", "-10% fleet upkeep", "-10% Flottenunterhalt"),
+    BOARDING("Assault Boarding", "Sturm-Entern", "+15 troops per transport in invasions", "+15 Truppen pro Transporter bei Invasionen")
+}
 
 @Serializable
 enum class TechCategory(val displayName: String) {
@@ -792,6 +808,8 @@ data class GameState(
     val storyArc: StoryArcState = StoryArcState(),
     /** Antares incursion waves (roadmap #14). */
     val antares: AntaresState = AntaresState(),
+    /** Roadmap #16: an admiral leveled up - the player picks a talent. */
+    val pendingTalent: PendingTalentChoice? = null,
     /** Per-turn empire snapshots for the statistics charts (roadmap #26). */
     val statsHistory: List<TurnStat> = emptyList()
 )
@@ -823,6 +841,14 @@ data class StoryArcState(
     val arcId: String = "antares_key",
     val stageIndex: Int = 0,
     val completed: Boolean = false
+)
+
+/** Talent pick offered when the player's admiral levels up. */
+@Serializable
+data class PendingTalentChoice(
+    val leaderId: String,
+    val leaderName: String,
+    val options: List<LeaderTalent>
 )
 
 /** Antares portal waves: periodic raids with escalating power and salvage tech rewards. */
