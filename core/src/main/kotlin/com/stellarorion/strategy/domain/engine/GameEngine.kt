@@ -1507,7 +1507,7 @@ object GameEngine {
         } else {
             fleets.add(
                 Fleet(
-                    id = "fleet_${nextEngineId()}_${targetSys.id}",
+                    id = "fleet_${nextEngineId()}_${sys.id}",
                     empireId = empireId,
                     x = sys.x,
                     y = sys.y,
@@ -1776,7 +1776,7 @@ object GameEngine {
                                     if (s.id == targetSys.id) {
                                         s.copy(planets = s.planets.map { p ->
                                             if (p.id == uncol.id) {
-                                                p.copy(owner = emp.id, pops = listOf(PopUnit("pop_${nextEngineId()}_${homeSystem.id}", emp.race, PopJob.WORKER, 80)))
+                                                p.copy(owner = emp.id, pops = listOf(PopUnit("pop_${nextEngineId()}_${targetSys.id}", emp.race, PopJob.WORKER, 80)))
                                             } else p
                                         })
                                     } else s
