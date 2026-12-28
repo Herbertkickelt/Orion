@@ -978,7 +978,6 @@ object GameEngine {
                     var buildingCulture = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.culture ?: 0 }
                     // ARCHIVIST doctrine (roadmap #3): galactic culture +25%.
                     if (emp.race == RaceId.ARCHIVIST_ZERO) buildingCulture = (buildingCulture * 1.25).roundToInt()
-                    if (emp.race == RaceId.INFERNO_LEGION && planet.type == PlanetType.VOLCANIC) unrestProdMult += 0.15
                     val buildingUpkeep = planet.buildings.sumOf { GameData.BUILDINGS[it]?.maintenance ?: 0 }
 
                     val richnessMult = when (planet.mineralRichness) {
@@ -1327,7 +1326,7 @@ object GameEngine {
             val rpMult = 1.0 + emp.bonuses.research + govRes + polRes + leadSciBonus + openSciBonus +
                 emp.researchPactPartners.size * 0.08 +
                 techCount(emp, "comp_5", "comp_9") * 0.10 + (if (hasArtifact(emp, "art_archive")) 0.10 else 0.0) +
-                (if (emp.race == RaceId.PSILON) 0.15 else 0.0) + (if (emp.race == RaceId.VOID_SYNDICATE) 0.10 else 0.0)
+                (if (emp.race == RaceId.PSILON) 0.15 else 0.0)
             val rpBase = totalRpGain + emp.researchedTechs.size * 4
             val tech = updatedTechId?.let { id -> GameData.TECHNOLOGIES.firstOrNull { it.id == id } }
             if (tech != null) {
@@ -2381,8 +2380,7 @@ object GameEngine {
         val admiralBonus = (atkAdmiral?.bonusVal ?: 0.0) * (1.0 + ((atkAdmiral?.level ?: 1) - 1) * 0.2)
         val atkMod = 1.0 + (atkEmp?.bonuses?.combat ?: 0.0) + govCombat + admiralBonus + (if (atkFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (atkEmp?.antaresTech == true) 0.10 else 0.0) +
             (atkEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 + (if (hasArtifact(it, "art_warcode")) 0.10 else 0.0) } ?: 0.0) +
-            (atkAdmiral?.talents?.count { it == LeaderTalent.GUNNERY } ?: 0) * 0.10 +
-            (if (atkEmp?.race == RaceId.CONFLUX_HARMONY) 0.10 else 0.0)
+            (atkAdmiral?.talents?.count { it == LeaderTalent.GUNNERY } ?: 0) * 0.10
         val atkDefMod = 1.0 + (if (atkFormation == BattleFormation.PHALANX) 0.25 else 0.0) + (if (atkEmp?.race == RaceId.VALKYRIA_ORDER) 0.10 else 0.0)
         val atkSpdBonus = (if (atkFormation == BattleFormation.FLANK) 1 else 0) + (if (atkAdmiral != null) 1 else 0) + (atkAdmiral?.talents?.count { it == LeaderTalent.RAIDER } ?: 0)
         val atkShieldMod = 1.0 + (atkEmp?.bonuses?.shieldBonus ?: 0.0) +
@@ -2425,13 +2423,7 @@ object GameEngine {
                 speed = (if (hull == HullSize.SCOUT || hull == HullSize.DESTROYER) 3 else 2) + atkSpdBonus + (if (atkEmp?.race == RaceId.SOLARIX) 1 else 0),
                 special = custom?.special ?: SpecialModule.NONE,
                 pointDefense = if (custom?.special == SpecialModule.POINT_DEFENSE) 30 else 0,
-                vetLevel = fs.vetLevel,
-                damageType = when (atkEmp?.race) {
-                    RaceId.INFERNO_LEGION, RaceId.IGNIS -> DamageType.PLASMA
-                    RaceId.VOID_SYNDICATE, RaceId.VESPERA, RaceId.TACHYON_CORSAIRS -> DamageType.ARC
-                    RaceId.PSILON, RaceId.ZEEDIAN, RaceId.CONFLUX_HARMONY -> DamageType.PSI
-                    else -> DamageType.BEAM
-                }
+                vetLevel = fs.vetLevel
             )
         }
 
@@ -2505,14 +2497,6 @@ object GameEngine {
                 )
             )
         }
-        // Batch S: defender damage types based on race
-        val defDamageType = when (defEmp?.race) {
-            RaceId.INFERNO_LEGION, RaceId.IGNIS -> DamageType.PLASMA
-            RaceId.VOID_SYNDICATE, RaceId.VESPERA, RaceId.TACHYON_CORSAIRS -> DamageType.ARC
-            RaceId.PSILON, RaceId.ZEEDIAN, RaceId.CONFLUX_HARMONY -> DamageType.PSI
-            else -> DamageType.BEAM
-        }
-        val assignedDefUnits = defUnits.map { it.copy(damageType = defDamageType) }
         val hasMissileBase = sys?.planets?.any { it.owner == defenderId && it.buildings.contains(BuildingType.MISSILE_BASE) } == true
         if (hasMissileBase) {
             defUnits.add(TacticalUnit("def_batt", "missile_base", "Orbital Missile Battery", defenderId, HullSize.CRUISER, 8, 2, 130, 130, 45, 45, 12, 40, 28, 5, 0, shieldFacings = List(4) { 45 }, isStarbase = true))
@@ -2536,7 +2520,7 @@ object GameEngine {
             systemId = systemId,
             attackerEmpireId = attackerId,
             defenderEmpireId = defenderId,
-            units = atkUnits + assignedDefUnits,
+            units = atkUnits + defUnits,
             log = listOf(
                 "Tactical combat initiated (${atkFormation.displayName}).$nebNote",
                 "Tap cyan cells to MOVE, or tap enemy hulls to FIRE."
@@ -2626,35 +2610,12 @@ object GameEngine {
         val nebulaMod = if (combat.isNebula) 0.85 else 1.0
         val pdReduction = if (defender.pointDefense > 0) 0.72 else 1.0
         val rawDmg = max(12, (((attacker.attack * bonusMod * nebulaMod) - defender.defense / 3.0) * pdReduction).roundToInt())
-
-        // Batch S: elemental damage type interactions
-        val (typeAdjustedDmg, arcEmpChance) = when (attacker.damageType) {
-            DamageType.PLASMA -> {
-                // Plasma (fire): +50% vs shields
-                val facingShd = facingsOf(defender)[facingIndexToward(defender.x, defender.y, attacker.x, attacker.y)]
-                if (facingShd > 0) max(12, (rawDmg * 1.5).roundToInt()) to 0.0
-                else max(8, (rawDmg * 0.75).roundToInt()) to 0.0
-            }
-            DamageType.ARC -> {
-                // Arc (lightning): bypasses 50% of shields, +10% EMP stun
-                rawDmg to 0.10
-            }
-            DamageType.PSI -> {
-                // Psi (magic): ignores shields entirely, defense counts double
-                val defDoubled = defender.defense * 2
-                max(8, ((attacker.attack * bonusMod * nebulaMod) - defDoubled / 3.0).roundToInt()) to 0.0
-            }
-            DamageType.BEAM -> rawDmg to 0.0
-        }
-        val empChance = arcEmpChance
-        val dmg = typeAdjustedDmg
-
         val hitFacing = facingIndexToward(defender.x, defender.y, attacker.x, attacker.y)
-        val damaged = absorbFacingDamage(defender, attacker.x, attacker.y, dmg)
-        val absorbed = min(facingsOf(defender)[hitFacing], dmg)
-        val hullDmg = dmg - absorbed
+        val damaged = absorbFacingDamage(defender, attacker.x, attacker.y, rawDmg)
+        val absorbed = min(facingsOf(defender)[hitFacing], rawDmg)
+        val hullDmg = rawDmg - absorbed
         val remainingHp = max(0, damaged.hp - hullDmg)
-        val stunApplied = (attacker.special == SpecialModule.EMP_PULSE || engineRandom.nextFloat() < empChance) && !defender.empImmune
+        val stunApplied = attacker.special == SpecialModule.EMP_PULSE && !defender.empImmune
 
         val updatedUnits = combat.units.mapNotNull { u ->
             when (u.id) {
@@ -2668,8 +2629,7 @@ object GameEngine {
 
         val pdTag = if (defender.pointDefense > 0) " [PD Flak]" else ""
         val stunTxt = if (stunApplied && remainingHp > 0) " [EMP STUNNED!]" else ""
-        val typeTag = if (attacker.damageType != DamageType.BEAM) " [${attacker.damageType.en}]" else ""
-        val newLog = combat.log + "T${combat.turn}: ${attacker.name} hits ${defender.name} ($absorbed SHD ${facingName(hitFacing)}, $hullDmg HP)$pdTag$typeTag$stunTxt."
+        val newLog = combat.log + "T${combat.turn}: ${attacker.name} hits ${defender.name} ($absorbed SHD ${facingName(hitFacing)}, $hullDmg HP)$pdTag$stunTxt."
         val attackersLeft = updatedUnits.any { it.empireId == combat.attackerEmpireId }
         val defendersLeft = updatedUnits.any { it.empireId == combat.defenderEmpireId }
 
@@ -2692,22 +2652,6 @@ object GameEngine {
         )
     }
 
-    /** Batch S: named upgrade at vet milestones - stat boost per upgrade. */
-    private fun applyUnitUpgrade(unit: TacticalUnit): TacticalUnit {
-        val upgradeName = when (unit.vetLevel) {
-            2 -> "Veteran"
-            4 -> "Elite"
-            else -> return unit
-        }
-        val baseName = unit.upgradedName?.substringAfter("$upgradeName ")?.trim()
-            ?: unit.name.substringBefore(" (").trim()
-        return unit.copy(
-            upgradedName = upgradeName + " " + baseName + " (Vet " + unit.vetLevel + ")",
-            maxHp = (unit.maxHp * 1.05).roundToInt(),
-            attack = (unit.attack * 1.05).roundToInt()
-        )
-    }
-
     /** Ends the player's battle turn: every unit of the opposing side then moves and fires once. */
     fun endTacticalTurn(combat: CombatState, playerEmpireId: String): CombatState {
         if (combat.isFinished) return combat
@@ -2717,8 +2661,7 @@ object GameEngine {
         val playerSide = if (playerIsAttacker) combat.attackerEmpireId else combat.defenderEmpireId
         var units = combat.units.map { u ->
             val regenHp = if (u.special == SpecialModule.REPAIR_BOTS) min(u.maxHp, u.hp + 18) else u.hp
-            val upgraded = if (u.vetLevel >= 2) applyUnitUpgrade(u) else u
-            upgraded.copy(hp = min(upgraded.maxHp, upgraded.hp + regenHp), hasActed = false, hasMoved = false, hasRotated = false, empStunned = false)
+            regenFacings(u).copy(hp = regenHp, hasActed = false, hasMoved = false, hasRotated = false, empStunned = false)
         }.toMutableList()
         val newLogs = combat.log.toMutableList()
 

@@ -556,51 +556,6 @@ object GameData {
         ),
 
         // ==================== CUSTOM RACE TEMPLATE ====================
-        RaceId.INFERNO_LEGION to RaceTrait(
-            id = RaceId.INFERNO_LEGION,
-            name = "Inferno Legion",
-            adjective = "Infernal",
-            leader = "Arch-Fiend Xarkon",
-            category = RaceCategory.SEMI_MECHANICAL,
-            colorHex = 0xFFFF4500,
-            description = "Flame-born zealots wielding plasma artillery and fire-based weaponry. Their plasma attacks burn through shields with +50% effectiveness.",
-            nameDe = "Inferno-Legion",
-            descriptionDe = "Feuergeborne Fanatiker mit Plasmartillerie. Ihre Plasmawaffen durchdringen Schilde mit +50% Wirksamkeit.",
-            bonuses = RaceBonuses(combat = 0.15, production = 0.10, espionageBonus = -0.10),
-            subspecies = listOf(
-                SubspeciesTrait("inferno_blaze", "Blaze Templars", "+15% Combat & Plasma Mastery", "-10% Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.15, diplomacy = -10))
-            )
-        ),
-        RaceId.VOID_SYNDICATE to RaceTrait(
-            id = RaceId.VOID_SYNDICATE,
-            name = "Void Syndicate",
-            adjective = "Voidborn",
-            leader = "The Hollow Choir",
-            category = RaceCategory.BIOLOGICAL,
-            colorHex = 0xFF2D1B69,
-            description = "Void-touched psionic syndicate. Their psionic weapons bypass shields entirely, striking directly at hull and crew.",
-            nameDe = "Void-Syndikat",
-            descriptionDe = "Void-berührte psionische Syndikate. Ihre Psi-Waffen umgehen Schilde vollständig und treffen Rumpf und Crew direkt.",
-            bonuses = RaceBonuses(espionageBonus = 0.30, research = 0.10, culture = 0.10, combat = -0.05),
-            subspecies = listOf(
-                SubspeciesTrait("void_whisper", "Whisper Adepts", "+20% Espionage & Psi Mastery", "-10% Production", PlanetType.BARREN, RaceBonuses(espionageBonus = 0.20, production = -0.10))
-            )
-        ),
-        RaceId.CONFLUX_HARMONY to RaceTrait(
-            id = RaceId.CONFLUX_HARMONY,
-            name = "Conflux Harmony",
-            adjective = "Conflux",
-            leader = "Elemental Speaker Zara",
-            category = RaceCategory.BIOLOGICAL,
-            colorHex = 0xFF00CED1,
-            description = "Elemental conflux beings channeling all four damage types. Their harmonized weapons gain +10% effectiveness with every damage type.",
-            nameDe = "Conflux-Harmonie",
-            descriptionDe = "Elementare Conflux-Wesen, die alle vier Schadensarten kanalisieren. Ihre harmonisierten Waffen erhalten +10% Wirksamkeit je Typ.",
-            bonuses = RaceBonuses(research = 0.15, diplomacy = 20, growth = 0.10),
-            subspecies = listOf(
-                SubspeciesTrait("conflux_balance", "Elemental Speakers", "+15% Research & All-Damage Harmony", "-10% Combat", PlanetType.OCEAN, RaceBonuses(research = 0.15, combat = -0.10))
-            )
-        ),
         RaceId.CUSTOM to RaceTrait(
             id = RaceId.CUSTOM,
             name = "Custom Empire",

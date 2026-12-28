@@ -133,9 +133,6 @@ fun portraitResForRace(raceId: RaceId, category: RaceCategory): Int = when (race
         RaceId.XENO_GRAFT -> R.drawable.race_xeno_graft_portrait
         RaceId.AURELIA_ARISTOCRACY -> R.drawable.race_aurelia_aristocracy_portrait
         RaceId.OBSIDIAN_WALKERS -> R.drawable.race_obsidian_walkers_portrait
-        RaceId.INFERNO_LEGION -> R.drawable.race_inferno_legion_portrait
-        RaceId.VOID_SYNDICATE -> R.drawable.race_void_syndicate_portrait
-        RaceId.CONFLUX_HARMONY -> R.drawable.race_conflux_harmony_portrait
     // CUSTOM empires use category fallback portraits
     else -> when (category) {
         RaceCategory.BIOLOGICAL -> R.drawable.race_fallback_bio

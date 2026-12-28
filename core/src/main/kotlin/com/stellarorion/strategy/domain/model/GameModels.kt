@@ -24,8 +24,6 @@ enum class RaceId {
     CHRONOS_PRIME, AEGIS_BASTION, FERRUM_SWARM, VALHALLA_ENGINES, ARCHIVIST_ZERO, HELIOS_AUTOMATA,
     // 7 Semi-Mechanical
     NEXIS_CYBORG, VALKYRIA_ORDER, SYNAPSE_HIVE, TACHYON_CORSAIRS, XENO_GRAFT, AURELIA_ARISTOCRACY, OBSIDIAN_WALKERS,
-    // Batch S: HoMM-inspired (Inferno/Necropolis/Conflux analogues)
-    INFERNO_LEGION, VOID_SYNDICATE, CONFLUX_HARMONY,
     // Custom Point-Buy
     CUSTOM
 }
@@ -234,11 +232,7 @@ data class Building(
     val requiredTechId: String? = null,
     /** German localization (roadmap #49). */
     val nameDe: String? = null,
-    val descriptionDe: String? = null,
-    /** Roadmap S2: max upgrade level (0 = not upgradeable, 1 = one upgrade, etc). */
-    val maxUpgradeLevel: Int = 0,
-    /** Roadmap S2: branch specialization names at max level (comma-separated EN names). */
-    val upgradeBranches: String? = null
+    val descriptionDe: String? = null
 )
 
 @Serializable
@@ -335,9 +329,8 @@ data class Planet(
     val blockadedBy: String? = null,
     /** Economic focus chosen by the governor: boosts one output channel. */
     val specialization: PlanetSpecialization = PlanetSpecialization.NONE,
-    val occupied: Boolean = false,
-    /** Roadmap S2: building upgrade levels - per BuildingType name -> level (1 = base). */
-    val buildingLevels: Map<String, Int> = emptyMap()
+    /** Roadmap #17: conquered by invasion - restless population, unrest events. */
+    val occupied: Boolean = false
 )
 
 /** Planet economic focus (roadmap #23). */
@@ -420,15 +413,6 @@ data class ShipHull(
 @Serializable
 enum class ComponentType {
     ENGINE, ARMOR, SHIELD, WEAPON, COMPUTER, SPECIAL
-}
-
-/** Elemental damage types (batch S): each interacts differently with shields/hull. */
-@Serializable
-enum class DamageType(val en: String, val de: String) {
-    BEAM("Beam", "Strahl"),
-    PLASMA("Plasma (Fire)", "Plasma (Feuer)"),
-    ARC("Arc (Lightning)", "Bogen (Blitz)"),
-    PSI("Psionic (Magic)", "Psi (Magie)")
 }
 
 @Serializable
@@ -690,10 +674,6 @@ data class TacticalUnit(
     val hasRotated: Boolean = false,
     /** MECHANOID doctrine: immune to EMP stuns (roadmap #3). */
     val empImmune: Boolean = false,
-    /** Batch S: elemental damage type of this unit's primary weapon. */
-    val damageType: DamageType = DamageType.BEAM,
-    /** Batch S: upgraded unit display name (e.g. "Nova Destroyer"). */
-    val upgradedName: String? = null,
     val empStunned: Boolean = false,
     val overdriveUsed: Boolean = false
 )
