@@ -177,8 +177,7 @@ object GameEngine {
 
     /** Garrison a colony fields against a landing: its people, plus twice as much for every soldier. */
     fun garrisonTroops(planet: Planet, empire: Empire? = null): Int {
-        val soldierBonus = if (planet.buildings.contains(BuildingType.MILITARY_ACADEMY)) 3 else 2
-        val base = 6 + planet.pops.size + planet.pops.count { it.job == PopJob.SOLDIER } * soldierBonus
+        val base = 6 + planet.pops.size + planet.pops.count { it.job == PopJob.SOLDIER } * 2
         var garrison = base + (if (empire?.race == RaceId.KAELOR) 3 else 0)
         // War Academy (roadmap #11): elite drill instructors harden the garrison.
         if (planet.buildings.contains(BuildingType.MILITARY_ACADEMY)) garrison = (garrison * 1.25 + 4).roundToInt()
@@ -665,7 +664,7 @@ object GameEngine {
         val wormholePairB = if (systemCount >= 18) systemCount - 3 else -1
 
         val spectralPool = StarSpectralClass.entries
-        val rarities = listOf("Neutronium", "Xenon", "Antimatter", "Terraxite", null, null, null, null)
+        val rarities = listOf("Neutronium", "Xenon", "Antimatter", null, null, null)
 
         val systems = (0 until systemCount).map { i ->
             val sysName = systemNames.getOrNull(i) ?: "Sector ${i + 1}"
@@ -1009,7 +1008,6 @@ object GameEngine {
                         "Neutronium" -> totalNeutroniumGain += 2 + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 1 else 0)
                         "Xenon" -> totalXenonGain += 2 + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 1 else 0)
                         "Antimatter" -> totalAntimatterGain += 1 + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 1 else 0)
-                        "Terraxite" -> totalAlloysGain += 5
                     }
                     totalEpGain += buildingEp
                     totalRpGain += ((buildingRes + (planet.pops.count { it.job == PopJob.SCIENTIST } * 10) + (planet.researchAlloc / 2)) * (1.0 + landmarkBonus) * (if (planet.specialization == PlanetSpecialization.RESEARCH) 1.25 else 1.0)).roundToInt()
@@ -1022,7 +1020,8 @@ object GameEngine {
                     }
                     val bioAscend = if (emp.researchedTechs.contains("planet_4")) 15 else 0
                     val targetMorale = (100 - emp.taxRate / 2 - nextPollution / 3 + buildingCulture / 3 + govMorale + polMorale + bioAscend).coerceIn(25, 100)
-                    }
+                    var nextMorale = targetMorale
+
                     val growthChance = when (emp.category) {
                         RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
                         RaceCategory.MECHANICAL -> (0.16f + (planet.prodAlloc + buildingProd) / 240f + emp.bonuses.growth.toFloat())
@@ -1068,14 +1067,6 @@ object GameEngine {
                         }
                     }
 
-                    // M15 Emergency protocol (roadmap #15): blockaded colonies convert
-                    // build queue progress into garrison troops automatically.
-                    if (hostileBlockader != null && curBuild != null && curBuild.progress > 20) {
-                        val emergencyTroops = (curBuild.progress / 20).coerceAtLeast(1)
-                        nextMorale = (nextMorale + emergencyTroops).coerceIn(15, 100)
-                        logs.add("Turn $nextTurn: EMERGENCY PROTOCOL on ${planet.name} - converted ${emergencyTroops} build progress to garrison readiness.")
-                    }
-
                     // Occupation unrest (roadmap #17): conquered populations simmer.
                     if (planet.occupied) {
                         var unrestMorale = targetMorale - (if (enslavementActive) 12 else 0)
@@ -1107,7 +1098,7 @@ object GameEngine {
                         }
                     }
 
-                    // M2 Governor-KI: distribute pops per directive (after growth/migration).
+                    // M2 Governor-KI: distribute pops per directive (55/30/15).
                     if (planet.autoGovernor && newPops.isNotEmpty()) {
                         val targetWorkers = (newPops.size * 0.55).roundToInt()
                         val targetScientists = (newPops.size * 0.30).roundToInt()
