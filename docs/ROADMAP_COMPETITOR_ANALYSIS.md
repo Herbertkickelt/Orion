@@ -46,7 +46,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 24 | **Grenzen & Outpost-Expansion**: Einfluss-Zonen, Outposts auf leeren Systemen | GC4, Stellaris | ✅ Kern implementiert: Outposts (vorhanden) + **Border Creep**: Kultur fließt in Nachbar-Systeme ab, bei 60+ Einfluss und Führung wird das System automatisch als Grenz-Außenposten beansprucht (Chronik-Meldung); fehlt: kartografische Grenzlinien |
 | 25 | **Victory-Refinement**: Diplomatie-Sieg per Rat, Wissens-Sieg, Besitz-Sieg mit Anteils-% | MoO2, Stellaris | ✅ mehrere Pfade vorhanden |
 | 26 | **Replay & Statistik-Grafiken**: Pop/Forschung/Produktion-Verlauf pro Imperium | Stellaris, GC4 | ✅ Kern implementiert: Score-Verlaufskurven aller Imperien pro Runde (bis 240 Runden History) im Codex-Tab „Charts"; fehlt: Replay-Playback |
-| 27 | **Datgetriebene Moddbarkeit**: Rassen/Techs/Events aus JSON laden | Stellaris (Kläranlage der Genrefähigkeit) | 🔶 Engine datenbasiert, kein Mod-Ordner |
+| 27 | **Datgetriebene Moddbarkeit**: Engine datenbasiert, kein Mod-Ordner | Stellaris (Kläranlage der Genrefähigkeit) | ✅ Kern implementiert: Mod-Ordner `<externalFiles>/mods/*.json` — ModPacks überschreiben Techs/Gebäude per ID oder hängen neue Techs an (techs/buildings Schema, DE-Felder unterstützt), geladen beim App-Start mit Banner; fehlt: UI-Mod-Manager, eigene Events |
 | 28 | **Tutorial-Kampagne** (geführte 10 Runden) + Kontext-Hilfe überall | Stellaris, ES2 | ❌ fehlend |
 | 29 | **In-Game-Enzyklopädie mit Querverweisen** (Codex vertiefen: „Wer hat X?") | MoO2, Stellaris Wiki-Ersatz | 🔶 Codex vorhanden, Querverweise fehlen |
 | 30 | **Leistungs-Schutz für Spätspiel**: 200-Runden-Perf-Test im CI | DW2-Kritikpunkt | ✅ implementiert: LateGameBenchmarkTest — 200 Runden grosse Galaxie mit 7 KI (Seed), Zeitbudget 120s, + Save-Roundtrip-Checksum-Test; läuft automatisch im :core:test CI-Job |
@@ -56,7 +56,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | # | Thema | Maßstab | Status |
 |---|---|---|---|
 | 31 | **Cross-Planet-Bau-Queue**: eine globale Queue für alle Welten | GC4 | ❌ fehlend |
-| 32 | **Flotten-Manager**: Verstärkung-Button, Merge-Vorlagen, Sammelpunkt | Stellaris | 🔶 Merge-Funktion in Orbit, kein Manager |
+| 32 | **Flotten-Manager**: Verstärkung-Button, Merge-Vorlagen, Sammelpunkt | Stellaris | ✅ Kern vertieft: Manager-Übersicht (Task Forces/Schiffe/Idle-Count), **Umbenennen-Dialog** pro Flotte, Rally/Scrap/Sync (vorhanden); fehlt: Sammelpunkt-System |
 | 33 | **Benachrichtigungs-Zentrale**: aufgeschobene Meldungen, Filter, „Später erledigen" | Stellaris | ✅ Kern implementiert: Meldungszentrale mit Badge (Glocke in Top-Bar) — untätige Flotten, leere Bauqueues, Blockaden, kritische Moral, Diplo-Angebote, Senatsabstimmungen, Kriege/Invasionen/Krise; Antippen springt zum relevanten Tab/System; fehlt: „Später erledigen"-Snooze |
 | 34 | **Hotkeys & Power-User-Steuerung**: Tastatur-Navigation, Schnellbefehle | alle PC-4X | ❌ fehlend |
 | 35 | **Galaxie-Generator-Optionen**: Alter, Anomalie-Dichte, Monster an/aus, Ressourcen-Reichtum | Stellaris, ISG | ✅ Kern implementiert: Wurmlöcher an/aus, Wächter an/aus, Anomalie-Dichte OFF/NORMAL/HIGH (Umschalter) in den Kampagnen-Parametern; fehlt: Ressourcen-Reichtum-Regler, Galaxie-Alter |

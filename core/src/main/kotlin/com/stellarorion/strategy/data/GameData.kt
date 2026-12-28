@@ -1,5 +1,8 @@
 package com.stellarorion.strategy.data
 
+import com.stellarorion.strategy.domain.model.ModPack
+import kotlinx.serialization.json.Json
+
 import com.stellarorion.strategy.domain.model.*
 
 data class AchievementDef(
@@ -687,7 +690,26 @@ object GameData {
         ArtifactDef("art_seed", "Genesis Seed", "Genesis-Saatgut", "+5% population growth empire-wide.", "+5% Bevoelkerungswachstum im ganzen Imperium.")
     )
 
-    val TECHNOLOGIES: List<TechItem> = listOf(
+    /** Roadmap #27: mod packs replace entries by id or append new techs. */
+    fun installModPacks(packs: List<ModPack>) {
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        for (pack in packs) {
+            if (pack.techs.isNotEmpty()) {
+                val overrides = pack.techs.associateBy { it.id }
+                val merged = TECHNOLOGIES.map { overrides[it.id] ?: it } +
+                    pack.techs.filter { pt -> TECHNOLOGIES.none { it.id == pt.id } }
+                TECHNOLOGIES = merged
+            }
+            if (pack.buildings.isNotEmpty()) {
+                val overrides = pack.buildings.associateBy { it.id }
+                val merged = BUILDINGS.mapValues { overrides[it.key] ?: it.value } +
+                    pack.buildings.filterNot { BUILDINGS.containsKey(it.id) }.associateBy { it.id }
+                BUILDINGS = merged
+            }
+        }
+    }
+
+    var TECHNOLOGIES: List<TechItem> = listOf(
         TechItem("comp_1", "Positronic Computer", TechCategory.COMPUTERS, 1, 50, "Advanced processing cores for targeting and guidance.", emptyList(), TechUnlocks(shipComponent = "comp_basic"), nameDe = "Positronenrechner", descriptionDe = "Fortschrittliche Rechenkerne fuer Zielung und Navigation."),
         TechItem("comp_2", "Subspace Scanner", TechCategory.COMPUTERS, 2, 120, "Long-range sensors revealing Fog of War & Spy Academies.", listOf("comp_1"), TechUnlocks(building = BuildingType.DEEP_SPACE_SCANNER, hull = HullSize.SCIENCE_VESSEL), nameDe = "Subraum-Scanner", descriptionDe = "Langstrecken-Sensoren: Nebel des Krieges und Spionageschulen."),
         TechItem("comp_2b", "Cybernetic Trade Ledger", TechCategory.COMPUTERS, 2, 120, "Algorithmic galactic trade optimization hubs.", listOf("comp_1"), TechUnlocks(building = BuildingType.TRADE_EXCHANGE), nameDe = "Kybernetisches Handelsbuch", descriptionDe = "Algorithmische Handelsoptimierungs-Zentren."),
@@ -909,7 +931,7 @@ object GameData {
             TechItem("planet_31", "Trophy Gardens", TechCategory.PLANETOLOGY, 7, 3600, "Foundational science doctrine. Celebrates conquests, boosting colony morale.", listOf("planet_21"), nameDe = "Trophaeen-Gaerten", descriptionDe = "Grundlagenwissenschaft. Feiert Eroberungen und staerkt die Kolonialmoral."),
     )
 
-    val BUILDINGS: Map<BuildingType, Building> = mapOf(
+    var BUILDINGS: Map<BuildingType, Building> = mapOf(
         BuildingType.FACTORY to Building(BuildingType.FACTORY, "Robotic Factory", 95, 2, BuildingOutputBonus(production = 8), "Increases industrial manufacturing output of the colony.", nameDe = "Roboterfabrik", descriptionDe = "Erhoeht den industriellen Output der Kolonie."),
         BuildingType.ALLOY_FOUNDRY to Building(BuildingType.ALLOY_FOUNDRY, "Alloy Smelter Foundry", 110, 2, BuildingOutputBonus(production = 4, alloys = 12), "Refines ore into Alloys (+12 Alloys/turn) for warship hulls.", nameDe = "Legierungsschmelze", descriptionDe = "Verhuettet Erz zu Legierungen (+12/Runde)."),
         BuildingType.ORBITAL_SHIPYARD to Building(BuildingType.ORBITAL_SHIPYARD, "Orbital Shipyard", 170, 4, BuildingOutputBonus(production = 14, alloys = 6), "Orbital dockyards accelerating starship construction.", requiredTechId = "const_2", nameDe = "Orbitale Werft", descriptionDe = "Weltraumdocks beschleunigen den Kriegsschiffbau."),

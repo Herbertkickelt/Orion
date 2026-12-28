@@ -558,7 +558,8 @@ private fun ActiveTabViewport(
             onToggleAutoExplore = { vm.toggleFleetAutoExplore(it) },
             onMergeSystemFleets = { vm.mergeFleetsInSystem(it) },
             onScrapFleet = { vm.scrapFleet(it) },
-            onRallyFleetToThreat = { vm.rallyFleetToThreat(it) }
+            onRallyFleetToThreat = { vm.rallyFleetToThreat(it) },
+            onRenameFleet = { fid, name -> vm.renameFleet(fid, name) }
         )
         AppTab.DIPLOMACY -> DiplomacyScreen(
             gameState = gameState,

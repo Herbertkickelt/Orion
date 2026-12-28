@@ -468,6 +468,8 @@ enum class BattleFormation(val displayName: String) {
 data class Fleet(
     val id: String,
     val empireId: String,
+    /** Roadmap #32: commander-assigned task force name. */
+    val name: String? = null,
     val x: Float,
     val y: Float,
     val targetSystemId: String? = null,
@@ -827,6 +829,18 @@ data class GameState(
     val pendingTalent: PendingTalentChoice? = null,
     /** Per-turn empire snapshots for the statistics charts (roadmap #26). */
     val statsHistory: List<TurnStat> = emptyList()
+)
+
+/**
+ * Roadmap #27: mod pack JSON schema. Mods override existing entries by id
+ * (same id = replacement) or append new techs. Buildings can only override
+ * existing enum entries; new techs extend the tree freely.
+ */
+@Serializable
+data class ModPack(
+    val modName: String = "unnamed mod",
+    val techs: List<TechItem> = emptyList(),
+    val buildings: List<Building> = emptyList()
 )
 
 /** Ancient artifact (roadmap #15): one-time unique empire bonus. */

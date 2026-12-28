@@ -398,10 +398,13 @@ fun FleetScreen(
     onToggleAutoExplore: (String) -> Unit,
     onMergeSystemFleets: (String) -> Unit,
     onScrapFleet: (String) -> Unit,
-    onRallyFleetToThreat: (String) -> Unit
+    onRallyFleetToThreat: (String) -> Unit,
+    onRenameFleet: (String, String) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
+    var renamingFleetId by remember { mutableStateOf<String?>(null) }
+    var renameText by remember { mutableStateOf("") }
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
     val playerFleets = remember(gameState.fleets, gameState.playerEmpireId) {
         gameState.fleets.filter { it.empireId == gameState.playerEmpireId }
@@ -431,7 +434,40 @@ fun FleetScreen(
                 style = MonoNumericStyle.copy(fontSize = 11.sp),
                 color = if (overCommand) OrionColors.CrimsonDanger else OrionColors.TextSecondary
             )
+            // Manager overview (roadmap #32)
+            val idleCount = playerFleets.count { it.targetSystemId == null }
+            val totalShips = playerFleets.sumOf { f -> f.ships.sumOf { it.count } }
+            Text(
+                "MANAGER: ${playerFleets.size} task forces • $totalShips ships • $idleCount idle",
+                style = MonoNumericStyle.copy(fontSize = 11.sp),
+                color = if (idleCount > 0) OrionColors.AmberGold else OrionColors.EmeraldSuccess
+            )
         }
+        renamingFleetId?.let { fid ->
+            item {
+                AlertDialog(
+                    onDismissRequest = { renamingFleetId = null },
+                    containerColor = OrionColors.PanelSlate,
+                    titleContentColor = accent,
+                    title = { Text("Rename Task Force") },
+                    text = {
+                        OutlinedTextField(
+                            value = renameText,
+                            onValueChange = { renameText = it.take(24) },
+                            singleLine = true,
+                            label = { Text("Task force name") }
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = { onRenameFleet(fid, renameText); renamingFleetId = null }) { Text("OK") }
+                    },
+                    dismissButton = {
+                        OutlinedButton(onClick = { renamingFleetId = null }) { Text("Cancel") }
+                    }
+                )
+            }
+        }
+
         if (mergeableSystems.isNotEmpty()) {
             item {
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -458,7 +494,7 @@ fun FleetScreen(
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Task Force ${fleet.id.takeLast(4).uppercase()}", fontWeight = FontWeight.Bold, color = accent)
+                            Text(fleet.name ?: "Task Force ${fleet.id.takeLast(4).uppercase()}", fontWeight = FontWeight.Bold, color = accent)
                             if (admiral != null) {
                                 Text("${admiral.name} (Lv.${admiral.level})", style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
  // Fleet manager quick actions (roadmap #32)
@@ -481,6 +517,13 @@ fun FleetScreen(
                                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.CrimsonDanger)
                                     Spacer(Modifier.width(4.dp))
                                     Text("Scrap (+Alloys)", fontSize = 10.sp, color = OrionColors.CrimsonDanger)
+                                }
+                                OutlinedButton(
+                                    onClick = { renamingFleetId = fleet.id; renameText = fleet.name ?: "Task Force ${fleet.id.takeLast(4)}" },
+                                    modifier = Modifier.heightIn(min = 36.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                ) {
+                                    Text("Rename", fontSize = 10.sp, color = OrionColors.TextSecondary)
                                 }
                             }                            }
                             Text(

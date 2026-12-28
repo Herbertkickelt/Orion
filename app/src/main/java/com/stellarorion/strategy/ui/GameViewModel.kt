@@ -75,7 +75,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     init {
         sound.soundEnabled = _appPreferences.value.soundEnabled
         OrionColors.colorblindMode = _appPreferences.value.colorblindMode
+        loadModsFromFolder()
         startTurnTimerLoop()
+    }
+
+    /** Roadmap #27: load *.json mod packs from the external files /mods folder. */
+    private fun loadModsFromFolder() {
+        runCatching {
+            val dir = getApplication<Application>().getExternalFilesDir(null)
+                ?.resolve("mods") ?: return
+            val files = dir.listFiles { f -> f.name.endsWith(".json") } ?: return
+            if (files.isEmpty()) return
+            val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+            val packs = files.mapNotNull { f ->
+                runCatching { json.decodeFromString<ModPack>(f.readText()) }
+                    .onFailure { android.util.Log.w("OrionMods", "Mod ${f.name} failed: ${it.message}") }
+                    .getOrNull()
+            }
+            GameData.installModPacks(packs)
+            _statusBanner.value = "Mods loaded: ${packs.size} (${packs.sumOf { it.techs.size + it.buildings.size }} overrides)"
+        }
+    }
+
+    /** Roadmap #32: rename a task force. */
+    fun renameFleet(fleetId: String, name: String) {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            fleets = state.fleets.map { if (it.id == fleetId) it.copy(name = name.trim().take(24).ifBlank { null }) else it }
+        )
+        syncMpState()
     }
 
     private val _showTurnSummary = MutableStateFlow(false)
