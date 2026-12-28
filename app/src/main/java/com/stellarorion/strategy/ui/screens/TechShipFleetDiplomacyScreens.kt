@@ -809,8 +809,8 @@ fun DiplomacyScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         val lang = LocalAppLanguage.current
                         val isHatred = com.stellarorion.strategy.data.GameData.DIPLOMATIC_HATRED.any {
-                            (it.first == rival.race && it.second == gameState.playerEmpire.race) ||
-                            (it.second == rival.race && it.first == gameState.playerEmpire.race)
+                            (it.first == rival.race && it.second == player.race) ||
+                            (it.second == rival.race && it.first == player.race)
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(rival.name, style = MaterialTheme.typography.titleMedium, color = empColor)
