@@ -55,7 +55,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 
 | # | Thema | Maßstab | Status |
 |---|---|---|---|
-| 31 | **Cross-Planet-Bau-Queue**: eine globale Queue für alle Welten | GC4 | ❌ fehlend |
+| 31 | **Cross-Planet-Bau-Queue**: eine globale Queue für alle Welten | GC4 | ✅ implementiert: Imperiale Queue (max 8, MP-synced) in der Kolonie-Ansicht — Schnell-Add-Chips (Fabrik/Lab/Kolonieschiff/Zerstörer), Clear-Button, Live-Anzeige; Engine: untätige Kolonien ziehen Queue-Items automatisch bei der Rundenverarbeitung, Chronik protokolliert jede Zuweisung |
 | 32 | **Flotten-Manager**: Verstärkung-Button, Merge-Vorlagen, Sammelpunkt | Stellaris | ✅ Kern vertieft: Manager-Übersicht (Task Forces/Schiffe/Idle-Count), **Umbenennen-Dialog** pro Flotte, Rally/Scrap/Sync (vorhanden); fehlt: Sammelpunkt-System |
 | 33 | **Benachrichtigungs-Zentrale**: aufgeschobene Meldungen, Filter, „Später erledigen" | Stellaris | ✅ Kern implementiert: Meldungszentrale mit Badge (Glocke in Top-Bar) — untätige Flotten, leere Bauqueues, Blockaden, kritische Moral, Diplo-Angebote, Senatsabstimmungen, Kriege/Invasionen/Krise; Antippen springt zum relevanten Tab/System; fehlt: „Später erledigen"-Snooze |
 | 34 | **Hotkeys & Power-User-Steuerung**: Tastatur-Navigation, Schnellbefehle | alle PC-4X | ❌ fehlend |
