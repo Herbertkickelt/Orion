@@ -1106,7 +1106,7 @@ object GameEngine {
                             val targetJob = when {
                                 pi < targetWorkers -> PopJob.WORKER
                                 pi < targetWorkers + targetScientists -> PopJob.SCIENTIST
-                                else -> PopJob.FARMER
+                                else -> PopJob.ADMINISTRATOR
                             }
                             if (pop.job != targetJob) pop.copy(job = targetJob) else pop
                         }
