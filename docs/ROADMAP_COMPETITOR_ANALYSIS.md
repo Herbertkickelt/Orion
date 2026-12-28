@@ -17,7 +17,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 |---|---|---|---|
 | 1 | **Diplomatie-Verträge**: Handelsabkommen, Forschungspakt, NAP, Allianzen, Kriegserklärung mit Casus Belli, Reputation/Kredibilität | Stellaris, ES2, MoO2 | ✅ Kern implementiert: 4 Vertragsarten, KI-Angebote, Verrat mit Galaxie-Reputation; fehlt noch: Vertragshandel (Verträge gegen Zugeständnisse), Drohungen |
 | 2 | **Taktischer Kampf mit Richtungsschilden & Schiffsorientation**: 5-Punkte-Schilde, Rückzug, Sonderbefehle pro Schiff | MoO2 (Benchmark) | ✅ Kern implementiert: 4 Richtungsschilde (Heck = halbe Stärke), freie Drehung pro Runde, Nasen-Marker + Schildbögen im HUD, Treffer melden getroffene Seite; fehlt: 6-Seiten-Schilde für große Rümpfe, Rückzugs-Duelle |
-| 3 | **Asymmetrische Rassen-Mechaniken**: jede Fraktion verändert REGELN (nicht nur Boni) — z. B. Silicoids brauchen keine Planeten, Unns siedeln direkt | MoO2, Stellaris (Civics), ES2 | 🔶 Traits ja, Regel-Änderungen nein |
+| 3 | **Asymmetrische Rassen-Mechaniken**: jede Fraktion veraendert REGELN | MoO2, Stellaris, ES2 | ✅ Kern implementiert: 8 Regel-Doctrinen — Silicoid (keine Verschmutzung), MECHANICAL (moralimmun), Klackon (+0.08 Wachstum), Sylvari (+2 MaxPop auf Terran/Gaia), Zeedian (+35% EP), Ferrum (+5 Legierungen je Asteroidenguertel), Aegis (Starbase-Schilde +40%), Draconis (+25% Invasionstruppen); fehlt: Restliche Rassen mit eigenen Regeln |
 | 4 | **Spionage & Infiltration**: Agenten ausbilden, Tech-Diebstahl, Sabotage, Gegen-spionage, Aufdeckungsrisiko | MoO2, GC4, Stellaris | ✅ Kern implementiert: 4 Missionen + Agenten-Ausbildung (bis 5 Agenten: +10% Erfolg je Agent), Gegenspionage (Ziel-Netzwerk kann Aufdeckung erzwingen → Beziehungsschaden), KI-Spionage-Operationen gegen den Spieler mit Aufdeckungs-Meldungen; fehlt: Doppelagenten |
 | 5 | **Galaktischer Rat mit Abstimmungen**: Resolutionen (Handelsembargo, Friedens-zwang), Ratspräsident, Vetorechte | MoO2 OGC | ✅ Kern implementiert: 7 Resolutionen mit Effekt-Gesetzen, kolonialbasierte Stimmgewichte, Ratspräsident (2x Gewicht), KI-Abstimmungsverhalten, Auto-Auflösung; fehlt: harte Vetos, Sanktionen gegen Einzelne |
 | 6 | **Endgame-Krisen mit Drama**: Extragalaktischer Invasor, Maschinen-Aufstand, Bürgerkrieg — zwingt zu Koalitionen | Stellaris, GC4 | ✅ Kern implementiert: Void-Purge-Krise + Antares-Inkursion (Story-Arc), Koalitions-Dynamik: Bedrohung zwingt alle Imperien in Nichtangriffspakte +25 Beziehung (ohne Victory-Trigger); fehlt: koordinierte KI-Kriegsführung |
@@ -63,7 +63,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 36 | **Kart-Overlays erweitern**: Ressourcen-, Sicherheits-, Bevölkerungs-Dichte-Ansicht | GC4 | ✅ implementiert: 7 Overlays (Standard/Sensoren/Handel/Grenzen + Neu: Ressourcen-Ringe nach Reichtum, Bevölkerungs-Heatmap, Sicherheits-Ringe grün/rot) |
 | 37 | **Audio-Tiefe**: pro-Rasse-Themes, taktische Kampf-Musik, Voice-Alerts | MoO2 (Remaster), ES2 | 🔶 Sound-Engine vorhanden, Themes dünn |
 | 38 | **Farbblind-Modus & Symbol-Unterscheidung** | moderne UX | ✅ implementiert: Einstellungen → Farbblind-freundliche Signale (Okabe-Ito Himmelblau/Zinnober statt Grün/Rot, global wirksam) |
-| 39 | **Achievement-Meta mit hart zu bekommenden Trophäen** („Solo gegen 7 auf Impossible") | Stellaris, Paradox | 🔶 Achievements vorhanden |
+| 39 | **Achievement-Meta mit hart zu bekommenden Trophaeen** | Stellaris, Paradox | ✅ implementiert: 6 harte Trophaeen mit Engine-Pruefung pro Runde — Solo Vanguard (7 KI auf HARD schlagen), Orion's Bane (Wachter von Orion toeten), Stellar Overlord (30 Kolonien), Omniscient Mind (40 Techs), Merchant Prince (4 Handelsrouten), Antares Champion (4 Wellen) |
 | 40 | **Screenshot/Fotomodus mit HUD-Frei** | Stellaris, ES2 | ❌ fehlend |
 
 ## C-Tier — Infrastruktur & Langfrist
@@ -78,7 +78,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 46 | **Save-Kompatibilitäts-Migration** (alte Saves auto-upgraden bei Feature-Release) | Paradox | ✅ abgesichert: destructive Migration nur noch bei Downgrade — Upgrades ohne Migration crashen in Dev statt Saves zu löschen |
 | 47 | **Cloud-Sync-Account** (optional, geräteübergreifend ohne manuelles JSON) | moderne Erwartung | 🔶 JSON-Sync manuell vorhanden |
 | 48 | **Mod-Ordner & Workshop-Anbindung** | Stellaris | ❌ fehlend |
-| 49 | **Übersetzung der Spieldaten** (Tech-/Rassen-/Event-Texte DE) — UI ist DE-fähig, Inhalte noch EN | zivilisierte Localisierung | 🔶 Rassen-Layer DE: alle 29 Rassen (Namen + Beschreibungen) und Unterarten-Vor-/Nachteile auf Deutsch; fehlt: Tech-Beschreibungen, Event-Texte, Gebäude |
+| 49 | **Uebersetzung der Spieldaten** | zivilisierte Localisierung | ✅ Kern implementiert: alle 211 Techs DE, alle 14 Gebaeude DE, 29 Rassen DE, Unterarten DE; fehlt: Event-Texte EN |
 | 50 | **Szenario-Editor & Custom-Maps** (Galaxien teilen, Start-Szenarien) | GC4, alte MoO2-Community-Tools | ❌ fehlend |
 
 ---
