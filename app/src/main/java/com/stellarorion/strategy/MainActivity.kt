@@ -392,11 +392,10 @@ fun StellarOrionApp(vm: GameViewModel) {
                 val defId = if (combat.attackerEmpireId == gameState.playerEmpireId) combat.defenderEmpireId else combat.attackerEmpireId
                 BattlePreviewDialog(
                     preview = vm.previewCombat(combat.systemId, defId),
-                    onConfirm = { battleConfirmedKey = combatKey },
-                    onDismiss = { battleConfirmedKey = combatKey }
+                    onConfirm = { battleConfirmedKey = activeCombatKey },
+                    onDismiss = { battleConfirmedKey = activeCombatKey }
                 )
             } else TacticalCombatDialog(
-                combat = combat,
                 combat = combat,
                 playerEmpireId = gameState.playerEmpireId,
                 selectedUnitId = selectedCombatUnitId,

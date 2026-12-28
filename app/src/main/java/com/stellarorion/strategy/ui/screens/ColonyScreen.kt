@@ -36,6 +36,7 @@ import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.components.AnimatedPlanetOrb
 import com.stellarorion.strategy.ui.LocalAppLanguage
+import com.stellarorion.strategy.ui.techName
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.localizedName
 import com.stellarorion.strategy.ui.localized
