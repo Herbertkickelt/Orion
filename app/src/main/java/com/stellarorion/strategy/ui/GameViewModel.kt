@@ -661,7 +661,7 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
                 (s.planets.any { it.blockadedBy != null && it.owner == pid } ||
                     state.fleets.any { f ->
                         f.empireId != pid && f.originSystemId == s.id && f.targetSystemId == null &&
-                            state.empires.firstOrNull { it.id == pid }?.let { pl -> GameEngine.isAtWar(pl, f.empireId) } == true &&
+                            state.empires.firstOrNull { it.id == f.empireId }?.let { fo -> state.empires.firstOrNull { it.id == pid }?.let { pl -> GameEngine.isAtWar(pl, fo) } } == true &&
                             GameEngine.warshipStrength(f) > 0
                     })
         }
