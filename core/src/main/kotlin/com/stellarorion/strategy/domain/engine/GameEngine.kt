@@ -2702,7 +2702,7 @@ object GameEngine {
         val baseName = unit.upgradedName?.substringAfter("$upgradeName ")?.trim()
             ?: unit.name.substringBefore(" (").trim()
         return unit.copy(
-            upgradedName = "$prefix $baseName (Vet ${unit.vetLevel})".replace("$prefix", upgradeName),
+            upgradedName = upgradeName + " " + baseName + " (Vet " + unit.vetLevel + ")",
             maxHp = (unit.maxHp * 1.05).roundToInt(),
             attack = (unit.attack * 1.05).roundToInt()
         )
