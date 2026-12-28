@@ -425,6 +425,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val anomaly = sys.anomaly ?: return
         if (sys.anomalyScannedBy.contains(player.id)) return
 
+        // Ancient artifact discovery (roadmap #15): 30% per anomaly scan.
+        var artifactFound: com.stellarorion.strategy.domain.model.ArtifactDef? = null
+        if (Random.nextDouble() < 0.30) {
+            artifactFound = GameEngine.grantNextArtifact(state, player.id)
+        }
+
         val updatedEmpires = state.empires.map { emp ->
             if (emp.id != player.id) emp else when (anomaly) {
                 AnomalyType.PRECURSOR_RUINS -> {
@@ -443,9 +449,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (it.id == systemId) it.copy(anomalyScannedBy = it.anomalyScannedBy + player.id, exploredBy = (it.exploredBy + player.id).distinct())
             else it
         }
-        _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems)
+                if (artifactFound != null) {
+            updatedEmpires = updatedEmpires.map { emp ->
+                if (emp.id != player.id) emp else emp.copy(
+                    artifacts = emp.artifacts + artifactFound.id,
+                    bc = emp.bc + if (artifactFound.id == "art_treasury") 2000 else 0
+                )
+            }
+        }
+_gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems)
         _statusBanner.value = "Anomaly scanned: ${anomaly.rewardDesc}"
         logMessage("Scanned ${anomaly.title} in ${sys.name}: ${anomaly.rewardDesc}.")
+        if (artifactFound != null) {
+            logMessage("ANCIENT ARTIFACT recovered: ${artifactFound.name} — ${artifactFound.descEn}")
+            _statusBanner.value = "ANCIENT ARTIFACT: ${artifactFound.name} discovered!"
+            sound.playVictory()
+        }
+        syncMpState()
     }
 
     fun buildMiningStation(systemId: String) {
@@ -1343,6 +1363,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             _gameState.value = state.copy(activeCombat = null)
         }
+    }
+
+    /** Roadmap #11: purchase elite equipment for the pending invasion (20 BC per squad). */
+    fun fundInvasionEquipment(amountBc: Int) {
+        sound.playClick()
+        val state = _gameState.value
+        val invasion = state.activeInvasion ?: return
+        if (invasion.isFinished) return
+        val player = state.empires.firstOrNull { it.id == invasion.attackerEmpireId } ?: return
+        if (player.id != state.playerEmpireId) return
+        if (player.bc < amountBc) {
+            _statusBanner.value = "Not enough BC: equipment package costs $amountBc (have ${player.bc})."
+            return
+        }
+        val squads = amountBc / 20
+        _gameState.value = state.copy(
+            empires = state.empires.map { if (it.id == player.id) it.copy(bc = it.bc - amountBc) else it },
+            activeInvasion = invasion.copy(
+                attackerTroops = invasion.attackerTroops + squads,
+                equipmentBc = invasion.equipmentBc + amountBc
+            )
+        )
+        syncMpState()
+        logMessage("Invasion equipment funded ($amountBc BC): +$squads elite squads at ${systemName(invasion.systemId)}.")
+        _statusBanner.value = "Elite equipment deployed: +$squads squads!"
     }
 
     fun triggerInvasion(systemId: String, planetId: String, enemyEmpireId: String) {

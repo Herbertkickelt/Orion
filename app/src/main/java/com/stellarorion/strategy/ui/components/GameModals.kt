@@ -590,6 +590,7 @@ fun InvasionDialog(
     invasion: InvasionState,
     onSetTactic: (InvasionTactic) -> Unit,
     onBombard: () -> Unit,
+    onFundEquipment: () -> Unit,
     onStepInvasion: () -> Unit,
     onConcludeInvasion: () -> Unit
 ) {
@@ -636,6 +637,14 @@ fun InvasionDialog(
                         }
                     }
                     if (invasion.bombardmentAvailable) {
+                        OutlinedButton(
+                            onClick = onFundEquipment,
+                            modifier = Modifier.heightIn(min = 44.dp),
+                            border = BorderStroke(1.dp, OrionColors.AmberGold)
+                        ) {
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = OrionColors.AmberGold, modifier = Modifier.size(16.dp))
+                            Text("Fund Equipment (400 BC, +20)", fontSize = 11.sp, color = OrionColors.AmberGold)
+                        }
                         OutlinedButton(
                             onClick = onBombard,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
@@ -1053,14 +1062,39 @@ fun CodexDialog(
                                 }
                             }
                         }
-                        else -> items(GameData.ACHIEVEMENTS_CATALOG) { ach ->
-                            val unlocked = achievements.any { it.id == ach.id }
-                            Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, if (unlocked) OrionColors.EmeraldSuccess else OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
-                                Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (unlocked) OrionColors.AmberGold else OrionColors.TextSecondary)
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(ach.title, fontWeight = FontWeight.Bold, color = if (unlocked) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
-                                        Text(ach.description, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                        3 -> {
+                            val lang = LocalAppLanguage.current
+                            val playerEmp = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
+                            item {
+                                Text("Ancient Artifacts", style = MaterialTheme.typography.titleMedium, color = OrionColors.AmberGold)
+                            }
+                            items(GameData.ARTIFACTS, key = { it.id }) { art ->
+                                val owned = playerEmp?.artifacts?.contains(art.id) == true
+                                Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, if (owned) OrionColors.AmberGold else OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (owned) OrionColors.AmberGold else OrionColors.TextSecondary)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            val artName = if (lang == com.stellarorion.strategy.ui.AppLanguage.GERMAN) art.nameDe else art.name
+                                            Text(artName, fontWeight = FontWeight.Bold, color = if (owned) OrionColors.AmberGold else OrionColors.TextSecondary)
+                                            val artDesc = if (lang == com.stellarorion.strategy.ui.AppLanguage.GERMAN) art.descDe else art.descEn
+                                            Text(artDesc, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                        }
+                                        Text(if (owned) "FOUND" else "???", fontSize = 11.sp, color = if (owned) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
+                                    }
+                                }
+                            }
+                            item {
+                                Text("Trophies", style = MaterialTheme.typography.titleMedium, color = accent)
+                            }
+                            items(GameData.ACHIEVEMENTS_CATALOG) { ach ->
+                                val unlocked = achievements.any { it.id == ach.id }
+                                Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, if (unlocked) OrionColors.EmeraldSuccess else OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (unlocked) OrionColors.AmberGold else OrionColors.TextSecondary)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(ach.title, fontWeight = FontWeight.Bold, color = if (unlocked) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
+                                            Text(ach.description, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                        }
                                     }
                                 }
                             }

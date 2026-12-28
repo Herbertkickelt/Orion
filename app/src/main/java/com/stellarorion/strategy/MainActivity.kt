@@ -339,6 +339,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                 invasion = invasion,
                 onSetTactic = { vm.setInvasionTactic(it) },
                 onBombard = { vm.bombardInvasion() },
+                onFundEquipment = { vm.fundInvasionEquipment(400) },
                 onStepInvasion = { vm.stepInvasion() },
                 onConcludeInvasion = { vm.concludeInvasion() }
             )

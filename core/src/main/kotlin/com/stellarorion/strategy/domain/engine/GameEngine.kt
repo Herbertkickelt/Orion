@@ -170,7 +170,11 @@ object GameEngine {
     /** Garrison a colony fields against a landing: its people, plus twice as much for every soldier. */
     fun garrisonTroops(planet: Planet, empire: Empire? = null): Int {
         val base = 6 + planet.pops.size + planet.pops.count { it.job == PopJob.SOLDIER } * 2
-        return if (empire != null) (base * (1.0 + techCount(empire, "const_14", "const_16", "const_17") * 0.10)).roundToInt() else base
+        var garrison = base
+        // War Academy (roadmap #11): elite drill instructors harden the garrison.
+        if (planet.buildings.contains(BuildingType.MILITARY_ACADEMY)) garrison = (garrison * 1.25 + 4).roundToInt()
+        if (empire != null) garrison = (garrison * (1.0 + techCount(empire, "const_14", "const_16", "const_17") * 0.10)).roundToInt()
+        return garrison
     }
 
     fun isAtWar(a: Empire, b: Empire): Boolean =
@@ -213,6 +217,28 @@ object GameEngine {
         val facings = facingsOf(unit).toMutableList()
         for (d in 0 until 4) facings[d] = min(shieldCapFor(unit, d), facings[d] + unit.shieldRegen)
         return unit.copy(shieldFacings = facings, shield = facings.sum())
+    }
+
+    // ==================== ANCIENT ARTIFACTS (roadmap #15) ====================
+
+    /** Whether the empire owns a given artifact. */
+    private fun hasArtifact(emp: Empire, artifactId: String): Boolean = emp.artifacts.contains(artifactId)
+
+    /** Grants the first artifact the empire does not yet own; null if all owned. */
+    fun grantNextArtifact(state: GameState, empireId: String): ArtifactDef? {
+        val emp = state.empires.firstOrNull { it.id == empireId } ?: return null
+        val next = GameData.ARTIFACTS.firstOrNull { !emp.artifacts.contains(it.id) } ?: return null
+        return next
+    }
+
+    fun applyArtifact(state: GameState, empireId: String, artifact: ArtifactDef): GameState {
+        val updated = state.empires.map { emp ->
+            if (emp.id != empireId) emp else emp.copy(
+                artifacts = emp.artifacts + artifact.id,
+                bc = emp.bc + if (artifact.id == "art_treasury") 2000 else 0
+            )
+        }
+        return state.copy(empires = updated)
     }
 
     // ==================== RESEARCH PASSIVE BONUSES (roadmap #6: tech tree depth) ====================
@@ -818,7 +844,7 @@ object GameEngine {
                         RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
                         RaceCategory.MECHANICAL -> (0.16f + (planet.prodAlloc + buildingProd) / 240f + emp.bonuses.growth.toFloat())
                         RaceCategory.SEMI_MECHANICAL -> (0.15f + (planet.foodAlloc + planet.prodAlloc) / 420f + emp.bonuses.growth.toFloat() - nextPollution / 400f)
-                    } .let { (it + techCount(emp, "planet_5", "planet_6") * 0.05f).coerceIn(0.05f, 0.78f) }
+                    } .let { (it + techCount(emp, "planet_5", "planet_6") * 0.05f + (if (hasArtifact(emp, "art_seed")) 0.05f else 0f)).coerceIn(0.05f, 0.78f) }
 
                     var newPops = if (popCount < planet.maxPopulation && engineRandom.nextFloat() < growthChance) {
                         planet.pops + PopUnit(
@@ -859,7 +885,7 @@ object GameEngine {
                     var updatedMaxPop = planet.maxPopulation
 
                     if (curBuild != null) {
-                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10)).roundToInt())
+                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10 + (if (hasArtifact(emp, "art_factory")) 0.10 else 0.0))).roundToInt())
                         val nextProg = curBuild.progress + prodRaw
                         if (nextProg >= curBuild.cost) {
                             var completed = true
@@ -998,7 +1024,7 @@ object GameEngine {
             val openSciBonus = if (openScienceActive) 0.15 else 0.0
             val rpMult = 1.0 + emp.bonuses.research + govRes + polRes + leadSciBonus + openSciBonus +
                 emp.researchPactPartners.size * 0.08 +
-                techCount(emp, "comp_5", "comp_9") * 0.10
+                techCount(emp, "comp_5", "comp_9") * 0.10 + (if (hasArtifact(emp, "art_archive")) 0.10 else 0.0)
             val rpBase = totalRpGain + emp.researchedTechs.size * 4
             val tech = updatedTechId?.let { id -> GameData.TECHNOLOGIES.firstOrNull { it.id == id } }
             if (tech != null) {
@@ -1110,8 +1136,21 @@ object GameEngine {
                             } else s
                         }.toMutableList()
                         guardianRewards[activeFleet.empireId] = (guardianRewards[activeFleet.empireId] ?: 0) + activeGuardian.rewardBc
-                        logs.add("Turn $nextTurn [GUARDIAN]: ${activeFleet.empireId} destroyed the ${activeGuardian.name} at ${targetSys.name}! Salvage: ${activeGuardian.rewardBc} BC.")
-                        summary.add("GUARDIAN SLAIN at ${targetSys.name}: +${activeGuardian.rewardBc} BC salvage!")
+                        var artifactNote = ""
+                        if (engineRandom.nextFloat() < 0.40f) {
+                            val artifact = grantNextArtifact(state.copy(empires = empires), activeFleet.empireId)
+                            if (artifact != null) {
+                                val aid = artifact.id
+                                empires.replaceAll { e ->
+                                    if (e.id == activeFleet.empireId) {
+                                        e.copy(artifacts = e.artifacts + aid, bc = e.bc + if (aid == "art_treasury") 2000 else 0)
+                                    } else e
+                                }
+                                artifactNote = " Also recovered the ${artifact.name}!"
+                            }
+                        }
+                        logs.add("Turn $nextTurn [GUARDIAN]: ${activeFleet.empireId} destroyed the ${activeGuardian.name} at ${targetSys.name}! Salvage: ${activeGuardian.rewardBc} BC.$artifactNote")
+                        summary.add("GUARDIAN SLAIN at ${targetSys.name}: +${activeGuardian.rewardBc} BC salvage!$artifactNote")
                     } else {
                         logs.add("Turn $nextTurn [GUARDIAN]: The ${activeGuardian.name} at ${targetSys.name} obliterated a ${activeFleet.empireId} fleet (strength $strength < ${activeGuardian.power}).")
                         summary.add("Fleet lost to the ${activeGuardian.name} at ${targetSys.name}!")
@@ -1964,11 +2003,11 @@ object GameEngine {
         val govCombat = if (atkEmp?.government == GovernmentType.AUTOCRACY) 0.20 else 0.0
         val admiralBonus = (atkAdmiral?.bonusVal ?: 0.0) * (1.0 + ((atkAdmiral?.level ?: 1) - 1) * 0.2)
         val atkMod = 1.0 + (atkEmp?.bonuses?.combat ?: 0.0) + govCombat + admiralBonus + (if (atkFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (atkEmp?.antaresTech == true) 0.10 else 0.0) +
-            (atkEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 } ?: 0.0)
+            (atkEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 + (if (hasArtifact(it, "art_warcode")) 0.10 else 0.0) } ?: 0.0)
         val atkDefMod = 1.0 + (if (atkFormation == BattleFormation.PHALANX) 0.25 else 0.0)
         val atkSpdBonus = (if (atkFormation == BattleFormation.FLANK) 1 else 0) + (if (atkAdmiral != null) 1 else 0)
         val atkShieldMod = 1.0 + (atkEmp?.bonuses?.shieldBonus ?: 0.0) +
-            (atkEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 } ?: 0.0)
+            (atkEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0)
 
         val atkUnits = rawAtkShips.take(4).mapIndexed { idx, fs ->
             val custom = atkEmp?.customDesigns?.firstOrNull { it.id == fs.designId }
@@ -2032,7 +2071,7 @@ object GameEngine {
         }
         val defFormation = defFleet?.formation ?: BattleFormation.STANDARD
         val defMod = 1.0 + (defEmp?.bonuses?.combat ?: 0.0) + (if (defFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (defEmp?.antaresTech == true) 0.10 else 0.0) +
-            (defEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 } ?: 0.0)
+            (defEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 + (if (hasArtifact(it, "art_warcode")) 0.10 else 0.0) } ?: 0.0)
         val defDefMod = 1.0 + (if (defFormation == BattleFormation.PHALANX) 0.25 else 0.0)
         val rawDefShips = defFleet?.ships?.filter { isWarship(it.designId) }.orEmpty()
         rawDefShips.take(3).forEachIndexed { idx, fs ->
@@ -2054,7 +2093,7 @@ object GameEngine {
                     maxHp = custom?.hp ?: hullDef.hp,
                     shield = 120,
                     maxShield = 30,
-                    shieldFacings = spawnShieldFacings((30 * (1.0 + (defEmp?.bonuses?.shieldBonus ?: 0.0) + (defEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 } ?: 0.0))).roundToInt().coerceAtLeast(10), facing = 3),
+                    shieldFacings = spawnShieldFacings((30 * (1.0 + (defEmp?.bonuses?.shieldBonus ?: 0.0) + (defEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0))).roundToInt().coerceAtLeast(10), facing = 3),
                     facing = 3,
                     attack = (baseAtk * defMod).roundToInt(),
                     defense = (baseDef * defDefMod).roundToInt(),
@@ -2326,7 +2365,7 @@ object GameEngine {
             InvasionTactic.BLITZ -> engineRandom.nextInt(2, 5)
             InvasionTactic.SIEGE -> engineRandom.nextInt(1, 2)
             InvasionTactic.STANDARD -> engineRandom.nextInt(1, 4)
-        }
+        } - if (invasion.equipmentBc >= 400) 1 else 0
         val defendLoss = when (invasion.tactic) {
             InvasionTactic.BLITZ -> engineRandom.nextInt(3, 7)
             InvasionTactic.SIEGE -> engineRandom.nextInt(2, 4)

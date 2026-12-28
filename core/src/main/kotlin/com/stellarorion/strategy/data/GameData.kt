@@ -648,6 +648,15 @@ object GameData {
         )
     )
 
+    val ARTIFACTS: List<ArtifactDef> = listOf(
+        ArtifactDef("art_shieldgen", "Precursor Shield Matrix", "Vorlaeufer-Schildmatrix", "+15% shield capacity empire-wide.", "+15% Schildkapazitaet im ganzen Imperium."),
+        ArtifactDef("art_warcode", "War Chronicle of Khad", "Kriegschronik von Khad", "+10% weapon damage empire-wide.", "+10% Waffenschaden im ganzen Imperium."),
+        ArtifactDef("art_treasury", "Megacredit Hoard", "Megacredit-Hort", "Instant treasury windfall of +2000 BC.", "Sofortiger Schatz von +2000 BC."),
+        ArtifactDef("art_factory", "Fabricator Manual", "Fabrikanten-Handbuch", "+10% production empire-wide.", "+10% Produktion im ganzen Imperium."),
+        ArtifactDef("art_archive", "Archive of Ages", "Archiv der Zeitalter", "+10% research output empire-wide.", "+10% Forschungsertrag im ganzen Imperium."),
+        ArtifactDef("art_seed", "Genesis Seed", "Genesis-Saatgut", "+5% population growth empire-wide.", "+5% Bevoelkerungswachstum im ganzen Imperium.")
+    )
+
     val TECHNOLOGIES: List<TechItem> = listOf(
         TechItem("comp_1", "Positronic Computer", TechCategory.COMPUTERS, 1, 50, "Advanced processing cores for targeting and guidance.", emptyList(), TechUnlocks(shipComponent = "comp_basic")),
         TechItem("comp_2", "Subspace Scanner", TechCategory.COMPUTERS, 2, 120, "Long-range sensors revealing Fog of War & Spy Academies.", listOf("comp_1"), TechUnlocks(building = BuildingType.DEEP_SPACE_SCANNER, hull = HullSize.SCIENCE_VESSEL), exclusiveGroup = "comp_t2"),
@@ -866,6 +875,8 @@ object GameData {
             TechItem("prop_30", "Trans-Galactic Express", TechCategory.PROPULSION, 9, 9000, "Foundational science doctrine. Effect: +1 sensor range.", listOf("prop_29"), nameDe = "Trans-Galaktischer Express", descriptionDe = "Grundlagenwissenschaft. Wirkung: +1 Sensorreichweite."),
             TechItem("weap_28", "Nova Lance Array", TechCategory.WEAPONS, 9, 9000, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_27"), nameDe = "Nova-Lanzen-Array", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
             TechItem("weap_29", "Omega Warheads", TechCategory.WEAPONS, 9, 9000, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_28"), nameDe = "Omega-Sprengkoepfe", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("const_31", "War Academy Doctrine", TechCategory.CONSTRUCTION, 7, 3600, "Warfare and security doctrine. Unlocks the War Academy building (+25% garrison).", listOf("const_13"), nameDe = "Kriegsakademie-Doktrin", descriptionDe = "Kriegs- und Sicherheitslehre. Schaltet die Kriegsakademie frei (+25% Garnison)."),
+            TechItem("planet_31", "Trophy Gardens", "Trophaeen-Gaerten", TechCategory.PLANETOLOGY, 7, 3600, "Foundational science doctrine. Celebrates conquests, boosting colony morale.", listOf("planet_21"), nameDe = null, descriptionDe = "Grundlagenwissenschaft. Feiert Eroberungen und staerkt die Kolonialmoral."),
     )
 
     val BUILDINGS: Map<BuildingType, Building> = mapOf(
@@ -880,7 +891,8 @@ object GameData {
         BuildingType.MISSILE_BASE to Building(BuildingType.MISSILE_BASE, "Surface Missile Base", 140, 3, BuildingOutputBonus(shield = 30), "Automated ground-to-orbit defense missile battery."),
         BuildingType.HYDROPONICS_FARM to Building(BuildingType.HYDROPONICS_FARM, "Hydroponics Biodome", 80, 1, BuildingOutputBonus(food = 10), "Produces abundant sustenance to support biological growth."),
         BuildingType.ECOLOGY_PURIFIER to Building(BuildingType.ECOLOGY_PURIFIER, "Atmospheric Purifier", 120, 2, BuildingOutputBonus(cleanup = 12, food = 4), "Eliminates industrial pollution (-12 Pollution/turn) & boosts morale.", requiredTechId = "planet_2"),
-        BuildingType.SPY_ACADEMY to Building(BuildingType.SPY_ACADEMY, "Imperial Shadow Academy", 160, 3, BuildingOutputBonus(espionage = 12), "Trains covert operatives (+12 EP/turn) for espionage missions.", requiredTechId = "comp_3")
+        BuildingType.SPY_ACADEMY to Building(BuildingType.SPY_ACADEMY, "Imperial Shadow Academy", 160, 3, BuildingOutputBonus(espionage = 12), "Trains covert operatives (+12 EP/turn) for espionage missions.", requiredTechId = "comp_3"),
+        BuildingType.MILITARY_ACADEMY to Building(BuildingType.MILITARY_ACADEMY, "War Academy", 180, 2, BuildingOutputBonus(), "Elite drill instructors: +25% garrison troops on this colony (roadmap #11).", requiredTechId = "const_31")
     )
 
     val SHIP_HULLS: Map<HullSize, ShipHull> = mapOf(

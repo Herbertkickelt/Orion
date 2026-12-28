@@ -187,7 +187,7 @@ data class TechItem(
 enum class BuildingType {
     FACTORY, ORBITAL_SHIPYARD, RESEARCH_LAB, PLANETARY_SHIELD, MISSILE_BASE,
     HYDROPONICS_FARM, CULTURAL_CENTER, TRADE_EXCHANGE, DEEP_SPACE_SCANNER,
-    ECOLOGY_PURIFIER, SPY_ACADEMY, ALLOY_FOUNDRY
+    ECOLOGY_PURIFIER, SPY_ACADEMY, ALLOY_FOUNDRY, MILITARY_ACADEMY
 }
 
 @Serializable
@@ -590,6 +590,8 @@ data class Empire(
     val personality: AiPersonality = AiPersonality.DIPLOMAT,
     /** Antares salvage tech: +10% combat once a wave of the Antares incursion is beaten. */
     val antaresTech: Boolean = false,
+    /** Discovered ancient artifacts (roadmap #15) - each grants a permanent passive bonus. */
+    val artifacts: List<String> = emptyList(),
     val relations: Map<String, Int> = emptyMap(),
     val status: Map<String, DiplomaticStatus> = emptyMap(),
     val tradeRoutes: List<TradeRoute> = emptyList(),
@@ -673,6 +675,8 @@ data class InvasionState(
     val bombardmentAvailable: Boolean = false,
     // Transport hulls that carried the troops; they are consumed when the invasion concludes.
     val transportsCommitted: Int = 0,
+    /** Roadmap #11: BC-funded troop equipment already applied to [attackerTroops]. */
+    val equipmentBc: Int = 0,
     val log: List<String>,
     val isFinished: Boolean = false,
     val success: Boolean = false
@@ -787,6 +791,16 @@ data class GameState(
     val antares: AntaresState = AntaresState(),
     /** Per-turn empire snapshots for the statistics charts (roadmap #26). */
     val statsHistory: List<TurnStat> = emptyList()
+)
+
+/** Ancient artifact (roadmap #15): one-time unique empire bonus. */
+@Serializable
+data class ArtifactDef(
+    val id: String,
+    val name: String,
+    val nameDe: String,
+    val descEn: String,
+    val descDe: String
 )
 
 /** One snapshot row per empire per turn (capped by the engine). */
