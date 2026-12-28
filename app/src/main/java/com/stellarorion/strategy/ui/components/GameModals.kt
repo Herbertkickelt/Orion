@@ -438,6 +438,24 @@ fun TacticalCombatDialog(
                                 drawCircle(beamColor.copy(alpha = 0.45f), radius = 20f, center = to)
                             }
 
+                            // G3: Explosion markers for destroyed units (previous turn's positions)
+                            val prevUnits = combat.log.filter { it.contains("hits") || it.contains("fires") }
+                            if (prevUnits.isNotEmpty() && combat.lastBeamFromX != null) {
+                                // Shockwave ring at last beam target
+                                val ex = ((combat.lastBeamToX ?: 0) + 0.5f) * cellW
+                                val ey = ((combat.lastBeamToY ?: 0) + 0.5f) * cellH
+                                drawCircle(
+                                    color = Color(0xFFFF6600).copy(alpha = 0.4f),
+                                    radius = 22f, center = Offset(ex, ey),
+                                    style = Stroke(width = 3f)
+                                )
+                                drawCircle(
+                                    color = Color(0xFFFFAA00).copy(alpha = 0.2f),
+                                    radius = 30f, center = Offset(ex, ey),
+                                    style = Stroke(width = 1.5f)
+                                )
+                            }
+
                             combat.units.forEach { u ->
                                 val cx = (u.x + 0.5f) * cellW
                                 val cy = (u.y + 0.5f) * cellH
