@@ -292,7 +292,7 @@ object GameEngine {
             .forEach { f ->
                 val sys = state.systems.firstOrNull { it.id == f.originSystemId }
                 out += GameNotification("FLEET", "Idle fleet at ${sys?.name ?: f.originSystemId}",
-                    "${f.name} • strength ${warshipStrength(f)}", "FLEETS", f.originSystemId)
+                    "${f.ships.sumOf { it.count }} ships • strength ${warshipStrength(f)}", "FLEETS", f.originSystemId)
             }
         // Empty build queues
         state.systems.flatMap { s -> s.planets.filter { it.owner == pid } }.forEach { p ->
