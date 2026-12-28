@@ -872,6 +872,8 @@ object GameEngine {
             }
 
             // Colonies
+            val enslavementActive = emp.activePolicies.contains(PolicyEdict.ENSLAVEMENT)
+            var unrestProdMult = 1.0
             var colonyCount = 0
             systems = systems.map { sys ->
                 var changed = false
@@ -933,6 +935,7 @@ object GameEngine {
                     }
                     val bioAscend = if (emp.researchedTechs.contains("planet_4")) 15 else 0
                     val targetMorale = (100 - emp.taxRate / 2 - nextPollution / 3 + buildingCulture / 3 + govMorale + polMorale + bioAscend).coerceIn(25, 100)
+                    var nextMorale = targetMorale
 
                     val growthChance = when (emp.category) {
                         RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
@@ -1139,8 +1142,7 @@ object GameEngine {
             val updatedProgress = emp.techProgress.toMutableMap()
 
             val openSciBonus = if (openScienceActive) 0.15 else 0.0
-            val enslavementActive = emp.activePolicies.contains(PolicyEdict.ENSLAVEMENT)
-            var unrestProdMult = 1.0
+
             val rpMult = 1.0 + emp.bonuses.research + govRes + polRes + leadSciBonus + openSciBonus +
                 emp.researchPactPartners.size * 0.08 +
                 techCount(emp, "comp_5", "comp_9") * 0.10 + (if (hasArtifact(emp, "art_archive")) 0.10 else 0.0)
