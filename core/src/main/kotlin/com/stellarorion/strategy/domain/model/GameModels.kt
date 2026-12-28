@@ -111,7 +111,8 @@ enum class PolicyEdict(val title: String, val desc: String, val upkeepBc: Int) {
     WAR_ECONOMY("Total War Mobilization", "+25% Production, -10 Colony Morale", 15),
     SCIENCE_GRANTS("Federal Research Grants", "+25% Science output empire-wide", 20),
     ECO_SUBSIDIES("Biosphere Reclamation", "-40% Pollution, +15% Bio Growth", 12),
-    SHADOW_DECREE("Black-Ops Surveillance", "+35% Espionage Generation", 14)
+    SHADOW_DECREE("Black-Ops Surveillance", "+35% Espionage Generation", 14),
+    ENSLAVEMENT("Occupation Drills", "Occupied colonies: +20% production, -12 morale, unrest risk", 18)
 }
 
 @Serializable
@@ -306,7 +307,9 @@ data class Planet(
     val landmark: String? = null,
     val blockadedBy: String? = null,
     /** Economic focus chosen by the governor: boosts one output channel. */
-    val specialization: PlanetSpecialization = PlanetSpecialization.NONE
+    val specialization: PlanetSpecialization = PlanetSpecialization.NONE,
+    /** Roadmap #17: conquered by invasion - restless population, unrest events. */
+    val occupied: Boolean = false
 )
 
 /** Planet economic focus (roadmap #23). */

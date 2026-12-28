@@ -972,6 +972,29 @@ object GameEngine {
                         }
                     }
 
+                    // Occupation unrest (roadmap #17): conquered populations simmer.
+                    if (planet.occupied) {
+                        var unrestMorale = targetMorale - (if (enslavementActive) 12 else 0)
+                        if (enslavementActive) unrestProdMult += 0.20
+                        if (engineRandom.nextFloat() < 0.20f) {
+                            unrestMorale -= 8
+                            logs.add("Turn $nextTurn: Unrest on occupied ${planet.name} (-8 morale).")
+                        }
+                        if (unrestMorale < 25 && engineRandom.nextFloat() < 0.25f) {
+                            // Revolt: garrison crackdown or successful uprising
+                            if (planet.buildings.contains(BuildingType.MILITARY_ACADEMY) || planet.pops.count { it.job == PopJob.SOLDIER } >= 2) {
+                                unrestMorale = 30
+                                logs.add("Turn $nextTurn: Revolt crushed by the garrison on ${planet.name}.")
+                            } else {
+                                newPops = newPops.dropLast(max(0, newPops.size / 3))
+                                unrestMorale = 35
+                                summary.add("REVOLT on occupied ${planet.name}: a third of the population perished!")
+                                logs.add("Turn $nextTurn [REVOLT]: Uprising on occupied ${planet.name}! Population decimated.")
+                            }
+                        }
+                        nextMorale = unrestMorale.coerceIn(10, 100)
+                    }
+
                     var curBuild = planet.currentBuild
                     var nextQueue = planet.buildQueue
                     var updatedBuildings = planet.buildings
@@ -979,7 +1002,7 @@ object GameEngine {
                     var updatedMaxPop = planet.maxPopulation
 
                     if (curBuild != null) {
-                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10 + (if (hasArtifact(emp, "art_factory")) 0.10 else 0.0))).roundToInt())
+                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10 + (if (hasArtifact(emp, "art_factory")) 0.10 else 0.0) + (if (planet.occupied && enslavementActive) 0.20 else 0.0)) * unrestProdMult).roundToInt())
                         val nextProg = curBuild.progress + prodRaw
                         if (nextProg >= curBuild.cost) {
                             var completed = true
@@ -1059,7 +1082,7 @@ object GameEngine {
                         currentBuild = curBuild,
                         buildQueue = nextQueue,
                         pollution = nextPollution,
-                        morale = targetMorale,
+                        morale = if (planet.occupied) nextMorale else targetMorale,
                         blockadedBy = hostileBlockader
                     )
                 }
@@ -1116,6 +1139,8 @@ object GameEngine {
             val updatedProgress = emp.techProgress.toMutableMap()
 
             val openSciBonus = if (openScienceActive) 0.15 else 0.0
+            val enslavementActive = emp.activePolicies.contains(PolicyEdict.ENSLAVEMENT)
+            var unrestProdMult = 1.0
             val rpMult = 1.0 + emp.bonuses.research + govRes + polRes + leadSciBonus + openSciBonus +
                 emp.researchPactPartners.size * 0.08 +
                 techCount(emp, "comp_5", "comp_9") * 0.10 + (if (hasArtifact(emp, "art_archive")) 0.10 else 0.0)
@@ -1909,7 +1934,7 @@ object GameEngine {
                                     if (s.id == targetSys.id) {
                                         s.copy(planets = s.planets.map { p ->
                                             if (p.id == uncol.id) {
-                                                p.copy(owner = emp.id, pops = listOf(PopUnit("pop_${nextEngineId()}_${targetSys.id}", emp.race, PopJob.WORKER, 80)))
+                                                p.copy(owner = emp.id, occupied = true, pops = listOf(PopUnit("pop_${nextEngineId()}_${targetSys.id}", emp.race, PopJob.WORKER, 80)))
                                             } else p
                                         })
                                     } else s

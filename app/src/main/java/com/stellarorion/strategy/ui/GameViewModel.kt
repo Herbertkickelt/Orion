@@ -839,17 +839,26 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
             logMessage("Trade pact rejected by ${empireName(targetEmpireId)}.")
             return
         }
+        // Roadmap #7: trade capacity grows with the colonial base.
+        val colonies = state.systems.sumOf { s -> s.planets.count { it.owner == player.id } }
+        val routeCapacity = 2 + colonies / 3
+        if (player.tradeRoutes.size >= routeCapacity) {
+            _statusBanner.value = "Trade capacity reached: ${player.tradeRoutes.size}/$routeCapacity routes. Colonize more worlds to expand."
+            logMessage("Trade pact blocked: route capacity ${player.tradeRoutes.size}/$routeCapacity full.")
+            return
+        }
+        val routeValue = 25 + relation / 4
         val routeId = "tr_${UUID.randomUUID().toString().take(6)}"
         _gameState.value = state.copy(
             empires = state.empires.map { emp ->
                 when (emp.id) {
                     player.id -> emp.copy(
                         bc = emp.bc + 150,
-                        tradeRoutes = emp.tradeRoutes + TradeRoute(routeId, emp.id, targetEmpireId, 35),
+                        tradeRoutes = emp.tradeRoutes + TradeRoute(routeId, emp.id, targetEmpireId, routeValue),
                         relations = emp.relations + (targetEmpireId to max(player.relations[targetEmpireId] ?: 50, 40))
                     )
                     targetEmpireId -> emp.copy(
-                        tradeRoutes = emp.tradeRoutes + TradeRoute(routeId, emp.id, player.id, 35),
+                        tradeRoutes = emp.tradeRoutes + TradeRoute(routeId, emp.id, player.id, routeValue),
                         relations = emp.relations + (player.id to max(target.relations[player.id] ?: 50, 40))
                     )
                     else -> emp
@@ -857,8 +866,8 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
             }
         )
         syncMpState()
-        logMessage("Trade pact signed with ${empireName(targetEmpireId)} (+35 BC/turn).")
-        _statusBanner.value = "Trade pact with ${empireName(targetEmpireId)}: +35 BC/turn."
+        logMessage("Trade pact signed with ${empireName(targetEmpireId)} (+$routeValue BC/turn). Capacity ${player.tradeRoutes.size + 1}/$routeCapacity.")
+        _statusBanner.value = "Trade pact with ${empireName(targetEmpireId)}: +$routeValue BC/turn."
     }
 
     fun proposeResearchPact(targetEmpireId: String) {
