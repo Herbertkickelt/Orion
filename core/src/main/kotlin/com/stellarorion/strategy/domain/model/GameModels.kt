@@ -830,8 +830,6 @@ data class GameState(
     /** Per-turn empire snapshots for the statistics charts (roadmap #26). */
     val statsHistory: List<TurnStat> = emptyList(),
     /** Roadmap #31: imperial build queue - items auto-assign to idle colonies. */
-    val empireBuildQueue: List<BuildQueueItem> = emptyList(),
-    /** Roadmap #31: imperial build queue - items auto-assign to idle colonies. */
     val empireBuildQueue: List<BuildQueueItem> = emptyList()
 )
 
