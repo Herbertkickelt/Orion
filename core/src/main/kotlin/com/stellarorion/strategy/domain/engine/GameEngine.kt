@@ -227,6 +227,27 @@ object GameEngine {
         return unit.copy(shieldFacings = facings, shield = facings.sum())
     }
 
+    // ==================== HARD TROPHIES (roadmap #39) ====================
+
+    /** Engine-checked hard trophies earned by the current player this turn. */
+    fun evaluateHardTrophies(state: GameState): List<String> {
+        val earned = mutableListOf<String>()
+        val pid = state.playerEmpireId
+        val player = state.empires.firstOrNull { it.id == pid } ?: return earned
+        val colonies = state.systems.sumOf { s -> s.planets.count { it.owner == pid } }
+
+        if (state.settings.aiCount >= 7 && state.settings.difficulty == Difficulty.HARD &&
+            state.status == GameStateStatus.VICTORY
+        ) earned += "solo_seven"
+        if (state.systems.any { s -> s.isOrion && s.guardian?.defeated == true && s.guardian.defeatedBy == pid })
+            earned += "orion_guardian"
+        if (colonies >= 30) earned += "empire_30"
+        if (player.researchedTechs.size >= 40) earned += "tech_omniscience"
+        if (player.tradeRoutes.size >= 4) earned += "trade_web"
+        if (state.antares.wavesDefeated >= 4) earned += "antares_champion"
+        return earned
+    }
+
     // ==================== COALITION DYNAMICS (roadmap #6) ====================
 
     /**

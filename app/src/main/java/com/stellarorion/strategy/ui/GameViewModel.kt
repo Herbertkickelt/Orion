@@ -7,6 +7,7 @@ import com.stellarorion.strategy.audio.NativeSoundEngine
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.data.local.*
 import com.stellarorion.strategy.domain.engine.GameEngine
+import kotlin.math.roundToInt
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.theme.OrionColors
 import com.stellarorion.strategy.network.DiscoveredHost
@@ -20,6 +21,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
