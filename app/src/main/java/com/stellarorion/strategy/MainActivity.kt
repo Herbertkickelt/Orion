@@ -104,6 +104,7 @@ fun StellarOrionApp(vm: GameViewModel) {
     val mpState by vm.multiplayerState.collectAsState()
     val prefs by vm.appPreferences.collectAsState()
     val notifications by vm.notifications.collectAsState()
+    val turnTimeLeft by vm.turnTimeLeft.collectAsState()
     var combatPreview by remember { mutableStateOf<com.stellarorion.strategy.domain.engine.GameEngine.CombatPreview?>(null) }
     var pendingCombatTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
@@ -161,6 +162,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                     isWide = isWide,
                     alertCount = notifications.size,
                     onOpenNotifications = { showNotifications = true },
+                    turnTimeLeft = turnTimeLeft,
                     onNextTurn = {
                         if (prefs.confirmEndTurn) showEndTurnConfirm = true else vm.nextTurn()
                     },
@@ -596,6 +598,7 @@ private fun TopTelemetryBar(
     onOpenSettings: () -> Unit,
     onOpenNotifications: () -> Unit,
     alertCount: Int,
+    turnTimeLeft: Int?,
     onReturnTitle: () -> Unit
 ) {
     val accent = LocalHudAccent.current
@@ -614,6 +617,17 @@ private fun TopTelemetryBar(
                 Column {
                     Text(str.turn.uppercase(), style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)
                     Text("$turn", style = MonoNumericStyle.copy(fontSize = 15.sp), color = accent)
+                }
+                if (turnTimeLeft != null) {
+                    val urgent = turnTimeLeft <= 30
+                    Column {
+                        Text("⏱", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = if (urgent) OrionColors.CrimsonDanger else OrionColors.TextSecondary)
+                        Text(
+                            "%d:%02d".format(turnTimeLeft / 60, turnTimeLeft % 60),
+                            style = MonoNumericStyle.copy(fontSize = 13.sp),
+                            color = if (urgent) OrionColors.CrimsonDanger else OrionColors.AmberGold
+                        )
+                    }
                 }
                 Column {
                     Text("BC", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)

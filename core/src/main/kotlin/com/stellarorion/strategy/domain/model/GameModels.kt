@@ -248,7 +248,9 @@ data class Megastructure(
     val cost: Int,
     val progress: Int,
     val isComplete: Boolean,
-    val bonus: String
+    val bonus: String,
+    /** Roadmap #20: era upgrade stage - each stage multiplies the structure output. */
+    val stage: Int = 1
 )
 
 @Serializable
@@ -778,6 +780,8 @@ data class GameSettings(
     val researchMode: ResearchMode = ResearchMode.FULL_TREE,
     /** Galaxy generation options (roadmap #35). */
     val wormholesEnabled: Boolean = true,
+    /** Roadmap #43: MP turn timer in seconds (0 = off). */
+    val turnTimerSeconds: Int = 0,
     val guardiansEnabled: Boolean = true,
     val anomalyDensity: Int = 1,
     val maxTurnsScoreLimit: Int = 80,

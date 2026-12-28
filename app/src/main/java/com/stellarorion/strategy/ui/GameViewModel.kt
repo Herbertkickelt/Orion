@@ -73,6 +73,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     init {
         sound.soundEnabled = _appPreferences.value.soundEnabled
         OrionColors.colorblindMode = _appPreferences.value.colorblindMode
+        startTurnTimerLoop()
     }
 
     private val _showTurnSummary = MutableStateFlow(false)
@@ -89,6 +90,45 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _statusBanner.value = "Synced Online Turn ${remoteState.turn}"
     }
     val multiplayerState: StateFlow<MultiplayerUiState> = mpManager.uiState
+
+    private val _turnTimeLeft = MutableStateFlow<Int?>(null)
+    val turnTimeLeft: StateFlow<Int?> = _turnTimeLeft.asStateFlow()
+    private var timerTurn = -1
+
+    /** Roadmap #43: MP turn timer - auto-resolves the active seat on expiry. */
+    fun startTurnTimerLoop() {
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(1000)
+                val st = _gameState.value
+                val secs = st.settings.turnTimerSeconds
+                val mpOn = mpManager.uiState.value.isConnected
+                val busy = st.awaitingHotseatHandoff || st.pendingTalent != null ||
+                    st.activeCombat != null || st.activeInvasion != null || st.pendingProposal != null ||
+                    st.activeEvent != null
+                if (st.status != GameStateStatus.PLAYING || secs <= 0 || !mpOn || busy) {
+                    _turnTimeLeft.value = null
+                    continue
+                }
+                if (st.turn != timerTurn) {
+                    timerTurn = st.turn
+                    _turnTimeLeft.value = secs
+                    continue
+                }
+                val left = _turnTimeLeft.value
+                if (left != null && left > 0) {
+                    if (left == 1) {
+                        _turnTimeLeft.value = 0
+                        _statusBanner.value = "Turn timer expired - turn auto-resolved."
+                        logMessage("Turn timer expired: auto-resolved.")
+                        nextTurn()
+                    } else {
+                        _turnTimeLeft.value = left - 1
+                    }
+                }
+            }
+        }
+    }
 
     /** Roadmap #33: live alert feed derived from the game state. */
     val notifications: StateFlow<List<GameEngine.GameNotification>> =
@@ -649,6 +689,17 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
 
     fun queueMegastructure(planetId: String, type: MegastructureType) {
         sound.playVictory()
+        val state = _gameState.value
+        val planet = state.systems.flatMap { it.planets }.firstOrNull { it.id == planetId }
+        val existing = state.systems.map { it.megastructure }.firstOrNull { it != null && it.id == type && it.isComplete }
+        if (existing != null && existing.systemId == planet?.systemId) {
+            // Era upgrade (roadmap #20): next stage at escalated cost.
+            val nextStage = existing.stage + 1
+            val upgradeCost = type.cost * existing.stage
+            enqueueItem(planetId, BuildQueueItem(BuildItemType.MEGASTRUCTURE, type.name, 0, upgradeCost))
+            _statusBanner.value = "Era upgrade queued: ${type.name} -> stage $nextStage ($upgradeCost BC)."
+            return
+        }
         enqueueItem(planetId, BuildQueueItem(BuildItemType.MEGASTRUCTURE, type.name, 0, type.cost))
         unlockAchievement("megastructure_built")
     }

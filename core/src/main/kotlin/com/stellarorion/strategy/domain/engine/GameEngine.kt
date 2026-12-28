@@ -899,14 +899,17 @@ object GameEngine {
                 }
                 val ms = sys.megastructure
                 if (ms != null && ms.isComplete && sys.planets.any { it.owner == emp.id }) {
+                    // Era stages (roadmap #20): each stage multiplies the output.
+                    val stageMult = ms.stage
                     when (ms.id) {
                         MegastructureType.DYSON_SPHERE -> {
-                            totalBcDelta += 150
-                            totalAlloysGain += 30
+                            totalBcDelta += 150 * stageMult
+                            totalAlloysGain += 30 * stageMult
                         }
-                        MegastructureType.SCIENCE_NEXUS -> totalRpGain += 90
-                        MegastructureType.TITAN_SHIPYARD -> totalAlloysGain += 45
-                        MegastructureType.RING_WORLD -> totalBcDelta += 40
+                        MegastructureType.SCIENCE_NEXUS -> totalRpGain += 90 * stageMult
+                        MegastructureType.TITAN_SHIPYARD -> totalAlloysGain += 45 * stageMult
+                        MegastructureType.RING_WORLD -> totalBcDelta += 40 * stageMult
+                        else -> {}
                     }
                 }
             }
@@ -1094,7 +1097,14 @@ object GameEngine {
                                 }
                                 BuildItemType.MEGASTRUCTURE -> {
                                     val mType = MegastructureType.valueOf(curBuild.itemId)
-                                    nextMega = Megastructure(mType, mType.displayName, sys.id, mType.cost, mType.cost, true, mType.bonusDesc)
+                                    // Era upgrade (roadmap #20): if the structure already exists here, this completes the next stage.
+                                    val existingStage = nextMega?.takeIf { it.id == mType && it.isComplete }?.stage ?: 0
+                                    val newStage = (existingStage + 1).coerceAtLeast(1)
+                                    nextMega = Megastructure(mType, mType.displayName + (if (newStage > 1) " [Stage $newStage]" else ""), sys.id, mType.cost, mType.cost, true, mType.bonusDesc, stage = newStage)
+                                    if (newStage > 1) {
+                                        logs.add("Turn $nextTurn: ${mType.displayName} upgraded to stage $newStage!")
+                                        summary.add("${mType.displayName} -> Stage $newStage")
+                                    }
                                     if (mType == MegastructureType.RING_WORLD) {
                                         updatedType = PlanetType.GAIA
                                         updatedMaxPop = 30
