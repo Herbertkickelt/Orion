@@ -346,7 +346,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         _gameState.value = initial
-        sound.playRaceTheme(race.category.name)
+        sound.playRaceTheme(initial.empires.firstOrNull { it.id == initial.playerEmpireId }?.race?.category?.name ?: "BIOLOGICAL")
         _selectedSystemId.value = initial.systems.firstOrNull()?.id
         _activeTab.value = AppTab.STARMAP
         _showTurnSummary.value = false
