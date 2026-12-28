@@ -40,7 +40,13 @@ android {
                 "META-INF/*.version",
                 "META-INF/INDEX.LIST",
                 "META-INF/LICENSE*",
-                "META-INF/NOTICE*"
+                "META-INF/NOTICE*",
+                "META-INF/*.SF",
+                "META-INF/*.DSA",
+                "META-INF/*.RSA",
+                "META-INF/*.EC",
+                "META-INF/versions/**",
+                "OSGI-INF/**"
             )
         }
     }
@@ -83,4 +89,6 @@ dependencies {
     ksp("androidx.room:room-compiler:$roomVersion")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    testImplementation("junit:junit:4.13.2")
 }
