@@ -108,6 +108,7 @@ fun StellarOrionApp(vm: GameViewModel) {
     val eventLogs by vm.eventLogs.collectAsState()
     val savedCustomRaces by vm.savedCustomRaces.collectAsState()
     val achievements by vm.achievements.collectAsState()
+    val metaStats by vm.metaStats.collectAsState()
     val hudThemeMode by vm.hudThemeMode.collectAsState()
     val mapOverlayMode by vm.mapOverlayMode.collectAsState()
     val showTurnSummary by vm.showTurnSummary.collectAsState()
@@ -450,6 +451,17 @@ fun StellarOrionApp(vm: GameViewModel) {
             )
         }
 
+        val showTutorial = gameState.tutorialActive &&
+            gameState.tutorialAckStep < gameState.tutorialStep &&
+            gameState.tutorialStep <= 3
+        if (showTutorial) {
+            TutorialDialog(
+                step = gameState.tutorialStep,
+                onAcknowledge = { vm.ackTutorial(it) },
+                onDismiss = { vm.ackTutorial(gameState.tutorialStep) }
+            )
+        }
+
         gameState.pendingTalent?.let { choice ->
             TalentChoiceDialog(
                 choice = choice,
@@ -524,6 +536,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                 achievements = achievements,
                 currentTheme = hudThemeMode,
                 gameState = gameState,
+                metaStats = metaStats,
                 onSetTheme = { vm.setHudTheme(it) },
                 onDismiss = { showCodex = false }
             )

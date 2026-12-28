@@ -713,6 +713,33 @@ fun NotificationDialog(
 }
 
 @Composable
+fun TutorialDialog(
+    step: Int,
+    onAcknowledge: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
+    val lang = LocalAppLanguage.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = OrionColors.PanelSlate,
+        titleContentColor = accent,
+        textContentColor = OrionColors.TextPrimary,
+        title = { Text(str.tutorialTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${str.tutorialObjective} ${step + 1}/4", color = OrionColors.AmberGold, fontWeight = FontWeight.Bold)
+                Text(com.stellarorion.strategy.ui.tutorialObjectiveText(step, lang), color = OrionColors.TextPrimary)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onAcknowledge(step); onDismiss() }) { Text(str.tutorialAck) }
+        }
+    )
+}
+
+@Composable
 fun BattlePreviewDialog(
     preview: com.stellarorion.strategy.domain.engine.GameEngine.CombatPreview,
     onConfirm: () -> Unit,
@@ -1106,6 +1133,7 @@ fun CodexDialog(
     achievements: List<AchievementEntity>,
     currentTheme: HudThemeMode,
     gameState: GameState,
+    metaStats: List<com.stellarorion.strategy.data.local.MetaStatEntity>,
     onSetTheme: (HudThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1148,7 +1176,7 @@ fun CodexDialog(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Races (28)", "Hulls (8)", "Tech", "Trophies", "Charts").forEachIndexed { idx, title ->
+                    listOf("Races (28)", "Hulls (8)", "Tech", "Trophies", "Charts", "Meta").forEachIndexed { idx, title ->
                         OutlinedButton(
                             onClick = { tab = idx },
                             modifier = Modifier.weight(1f).heightIn(min = 42.dp),
@@ -1190,6 +1218,24 @@ fun CodexDialog(
                                     }
                                 }
                                 Text("Score per turn — empire colors", style = MaterialTheme.typography.labelSmall, color = OrionColors.TextSecondary)
+                            }
+                        }
+                        5 -> {
+                            val gamesPlayed = metaStats.firstOrNull { it.id == "games_played" }?.value ?: 0
+                            val gamesWon = metaStats.firstOrNull { it.id == "games_won" }?.value ?: 0
+                            item {
+                                Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(8.dp)) {
+                                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("CAMPAIGN HISTORY", fontWeight = FontWeight.Bold, color = accent)
+                                        Text("Campaigns played: $gamesPlayed", fontSize = 13.sp, color = OrionColors.TextPrimary)
+                                        Text("Campaigns won: $gamesWon", fontSize = 13.sp, color = OrionColors.EmeraldSuccess)
+                                        Text(
+                                            if (gamesPlayed > 0) "Win rate: ${(gamesWon * 100 / gamesPlayed)}%" else "Win rate: —",
+                                            fontSize = 13.sp, color = OrionColors.AmberGold
+                                        )
+                                        Text("Trophies: ${achievements.size}", fontSize = 13.sp, color = OrionColors.TextSecondary)
+                                    }
+                                }
                             }
                         }
                         0 -> items(RaceId.entries.filter { it != RaceId.CUSTOM }) { rId ->

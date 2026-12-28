@@ -35,7 +35,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 
 | # | Thema | Maßstab | Status |
 |---|---|---|---|
-| 16 | **Helden/Admiral-Talente mit Meta-Progression** über Kampagnen (Rogue-like) | ES2, ISG | ✅ Kern implementiert: 6 Talente (Gunnery/Schildgitter/Taktik/Raider/Logistik/Entern, DE/EN), Level-Up → Auswahl-Dialog aus 3 Zufalls-Talenten, wirksam in Kampf/Tempo/Unterhalt; fehlt: Rogue-like Meta über Kampagnen hinweg |
+| 16 | **Helden/Admiral-Talente mit Meta-Progression** über Kampagnen (Rogue-like) | ES2, ISG | ✅ Kern implementiert: Admiral-Talente (Batch K) + **Meta-Progression**: Room-Tabelle meta_stats (Migration v2→v3, Saves bleiben), Codex-Tab „Meta" mit Kampagnen gesamt/gewonnen/Win-Rate/Trophäen; Tutorial aktiv bei erster Kampagne |
 | 17 | **Moral/Unruhe & Sklaverei**: eroberte Pops rebellieren, Polizei-Edikte | MoO2 | ✅ Kern implementiert: Occupied-Flag bei Eroberung, Unruhe-Events (20%/Runde −8 Moral), Aufstände bei Moral < 25 (Garnison unterdrückt oder Pop-Verluste), Occupation-Drills-Edikt (+20% Prod, −12 Moral auf besetzten Welten) |
 | 18 | **Flottenkommando-Punkte & Führungslimit**: verhindert Flotten-Spam | MoO2 | ✅ implementiert: Kapazität 20 + 5/Kolonie, Kriegsschiffe darüber kosten +3 BC Unterhalt each, Fleet-Screen zeigt KOMMANDO x/y mit Over-Limit-Warnung |
 | 19 | **Strategische Ressourcen**: Exotic Materials schalten Schiffskomponenten frei | Stellaris, GC4 | ✅ Kern implementiert: Neutronium/Xenon/Antimatter-Vorkommen auf Planeten (Trickle 2/Runde, +1 auf ULTRA_RICH), UI in Kolonie/Inspector; fehlt: Komponenten-Gates an Vorkommen koppeln |
@@ -49,7 +49,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 25 | **Victory-Refinement**: Diplomatie-Sieg per Rat, Wissens-Sieg, Besitz-Sieg mit Anteils-% | MoO2, Stellaris | ✅ mehrere Pfade vorhanden |
 | 26 | **Replay & Statistik-Grafiken**: Pop/Forschung/Produktion-Verlauf pro Imperium | Stellaris, GC4 | ✅ Kern implementiert: Score-Verlaufskurven aller Imperien pro Runde (bis 240 Runden History) im Codex-Tab „Charts"; fehlt: Replay-Playback |
 | 27 | **Datgetriebene Moddbarkeit**: Engine datenbasiert, kein Mod-Ordner | Stellaris (Kläranlage der Genrefähigkeit) | ✅ Kern implementiert: Mod-Ordner `<externalFiles>/mods/*.json` — ModPacks überschreiben Techs/Gebäude per ID oder hängen neue Techs an (techs/buildings Schema, DE-Felder unterstützt), geladen beim App-Start mit Banner; fehlt: UI-Mod-Manager, eigene Events |
-| 28 | **Tutorial-Kampagne** (geführte 10 Runden) + Kontext-Hilfe überall | Stellaris, ES2 | ❌ fehlend |
+| 28 | **Tutorial-Kampagne** (geführte 10 Runden) + Kontext-Hilfe überall | Stellaris, ES2 | ✅ Kern implementiert: First-Steps-Tutorial (auto bei erster Kampagne, 4 Ziele: 2. Kolonie → Forschung (+200 BC) → Fabrik → Flotten-Entsendung (+300 BC)), Ziele-Dialog DE/EN mit Bestätigung, Fortschritt im State (MP-synced); fehlt: kontextuelle Hilfe-Tooltips überall |
 | 29 | **In-Game-Enzyklopädie mit Querverweisen** (Codex vertiefen: „Wer hat X?") | MoO2, Stellaris Wiki-Ersatz | 🔶 Codex vorhanden, Querverweise fehlen |
 | 30 | **Leistungs-Schutz für Spätspiel**: 200-Runden-Perf-Test im CI | DW2-Kritikpunkt | ✅ implementiert: LateGameBenchmarkTest — 200 Runden grosse Galaxie mit 7 KI (Seed), Zeitbudget 120s, + Save-Roundtrip-Checksum-Test; läuft automatisch im :core:test CI-Job |
 

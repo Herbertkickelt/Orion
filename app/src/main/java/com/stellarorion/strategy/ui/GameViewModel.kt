@@ -79,6 +79,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         OrionColors.colorblindMode = _appPreferences.value.colorblindMode
         loadModsFromFolder()
         startTurnTimerLoop()
+        viewModelScope.launch {
+            metaStats.collect { stats ->
+                hasAnyCampaign = stats.any { it.id == "games_played" && it.value > 0 }
+            }
+        }
     }
 
     /** Roadmap #27: load *.json mod packs from the external files /mods folder. */
@@ -193,6 +198,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val metaStats: StateFlow<List<MetaStatEntity>> = dao.observeMetaStats()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private var hasAnyCampaign = false
+
+    /** Roadmap #28: guided tutorial activates for a commander's first campaign. */
+    fun ackTutorial(step: Int) {
+        val state = _gameState.value
+        _gameState.value = state.copy(tutorialAckStep = step)
+        syncMpState()
+    }
 
     val achievements: StateFlow<List<AchievementEntity>> = dao.observeAchievements()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -310,7 +327,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             max(settings.humanPlayerCount, mpManager.uiState.value.lobbyPlayers.size).coerceIn(1, 4)
         } else settings.humanPlayerCount
 
-        val initial = GameEngine.createNewGame(raceId, settings.copy(humanPlayerCount = effectiveHumans))
+        val withTutorial = settings.copy()
+        var initial = GameEngine.createNewGame(raceId, settings.copy(humanPlayerCount = effectiveHumans))
+        if (!hasAnyCampaign && mpManager.uiState.value.lobbyPlayers.size <= 1) {
+            initial = initial.copy(tutorialActive = true)
+        }
         _gameState.value = initial
         _selectedSystemId.value = initial.systems.firstOrNull()?.id
         _activeTab.value = AppTab.STARMAP
@@ -380,6 +401,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }?.id
         } else if (result.nextState.turn > prevTurn && !result.nextState.awaitingHotseatHandoff) {
             _showTurnSummary.value = true
+        }
+
+        // Meta progression (roadmap #16/#39): campaign end recording.
+        if (state.status == GameStateStatus.PLAYING &&
+            result.nextState.status != GameStateStatus.PLAYING
+        ) {
+            viewModelScope.launch {
+                val played = dao.getMetaStat("games_played")
+                val won = dao.getMetaStat("games_won")
+                dao.upsertMetaStat(MetaStatEntity("games_played", "Campaigns played", (played?.value ?: 0) + 1))
+                if (result.nextState.status == GameStateStatus.VICTORY) {
+                    dao.upsertMetaStat(MetaStatEntity("games_won", "Campaigns won", (won?.value ?: 0) + 1))
+                }
+            }
         }
 
         // Hard trophies (roadmap #39): engine-checked conditions, first-time unlock with banner.

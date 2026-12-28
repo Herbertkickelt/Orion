@@ -840,6 +840,12 @@ data class GameState(
     val pendingTalent: PendingTalentChoice? = null,
     /** Roadmap #33: snoozed alerts resurface when turn >= untilTurn. */
     val snoozedAlerts: List<SnoozedAlert> = emptyList(),
+    /** Roadmap #28: guided first-campaign tutorial (auto on first campaign). */
+    val tutorialActive: Boolean = false,
+    /** Highest tutorial step reached. */
+    val tutorialStep: Int = 0,
+    /** Highest step the player acknowledged. */
+    val tutorialAckStep: Int = -1,
     /** Per-turn empire snapshots for the statistics charts (roadmap #26). */
     val statsHistory: List<TurnStat> = emptyList(),
     /** Roadmap #31: imperial build queue - items auto-assign to idle colonies. */

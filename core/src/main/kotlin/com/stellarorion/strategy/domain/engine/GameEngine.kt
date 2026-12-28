@@ -869,6 +869,7 @@ object GameEngine {
         var storyArc = state.storyArc
         var antares = state.antares
         var pendingTalent = state.pendingTalent
+        var pendingTutorial = state.tutorialStep
         var crisis = state.crisis
 
         val freeTradeActive = senate.enactedLaws.contains("res_free_trade")
@@ -1782,6 +1783,30 @@ object GameEngine {
             }
         }.let { if (it.size > 240 * max(1, empires.size)) it.takeLast(240 * empires.size) else it }
 
+        // 9. Tutorial progression (roadmap #28): guided first-campaign objectives.
+        if (state.tutorialActive && state.tutorialStep < 4) {
+            val pid = firstPlayerId
+            val tutorialColonies = systems.sumOf { s -> s.planets.count { it.owner == pid } }
+            val tutorialTechs = empires.firstOrNull { it.id == pid }?.researchedTechs?.size ?: 0
+            val tutorialFactory = systems.any { s ->
+                s.planets.any { p -> p.owner == pid && p.buildings.contains(BuildingType.FACTORY) }
+            }
+            val tutorialDispatch = fleets.any { f -> f.empireId == pid && f.targetSystemId != null }
+            var step = state.tutorialStep
+            when (state.tutorialStep) {
+                0 -> if (tutorialColonies >= 2) { step = 1; logs.add("Turn $nextTurn [TUTORIAL]: Colony founded! Next: complete a research project."); summary.add("Tutorial: research objective unlocked") }
+                1 -> if (tutorialTechs >= 1) { step = 2; empires.replaceAll { if (it.id == pid) it.copy(bc = it.bc + 200) else it }; logs.add("Turn $nextTurn [TUTORIAL]: Research done! (+200 BC) Next: build a Factory."); summary.add("Tutorial: build objective unlocked (+200 BC)") }
+                2 -> if (tutorialFactory) { step = 3; logs.add("Turn $nextTurn [TUTORIAL]: Factory built! Next: dispatch a fleet to explore."); summary.add("Tutorial: explore objective unlocked") }
+                3 -> if (tutorialDispatch) {
+                    step = 4
+                    empires.replaceAll { if (it.id == pid) it.copy(bc = it.bc + 300) else it }
+                    logs.add("Turn $nextTurn [TUTORIAL COMPLETE]: The galaxy is yours to command! (+300 BC)")
+                    summary.add("TUTORIAL COMPLETE: +300 BC")
+                }
+            }
+            pendingTutorial = step
+        }
+
         val nextState = state.copy(
             turn = nextTurn,
             playerEmpireId = firstPlayerId,
@@ -1796,6 +1821,9 @@ object GameEngine {
             activeCombat = activeCombat,
             pendingProposal = aiOutcome.proposal,
             pendingTalent = pendingTalent,
+            tutorialActive = state.tutorialActive,
+            tutorialStep = pendingTutorial,
+            tutorialAckStep = state.tutorialAckStep,
             empireBuildQueue = empireQueue,
             senate = senate,
             crisis = crisis,

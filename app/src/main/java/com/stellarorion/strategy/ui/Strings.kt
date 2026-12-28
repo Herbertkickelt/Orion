@@ -189,6 +189,9 @@ data class AppStrings(
     val talentPick: String,
     val resyncAwaiting: String,
     val resyncRequests: String,
+    val tutorialTitle: String,
+    val tutorialObjective: String,
+    val tutorialAck: String,
     val photoMode: String,
     val photoModeDesc: String,
     val photoExit: String,
@@ -302,6 +305,10 @@ val EnglishStrings = AppStrings(
     previewBegin = "Open Fire", previewCancel = "Hold Position", noAlerts = "All quiet across the empire.",
     resyncAwaiting = "Awaiting host approval for rejoin/resync...",
     resyncRequests = "RESYNC REQUESTS - APPROVE TO RESTORE THE PLAYER",
+    tutorialTitle = "FIRST STEPS TUTORIAL",
+    tutorialObjective = "OBJECTIVE",
+    tutorialAck = "On it!",
+
     photoMode = "Photo mode", photoModeDesc = "Hide all HUD chrome for clean screenshots (P or settings)",
     photoExit = "Exit photo mode",
     hotkeysDesc = "Hardware keys: N turn • 1-6 tabs • M net • C codex • P photo • S settings",
@@ -392,6 +399,10 @@ val GermanStrings = AppStrings(
     previewBegin = "Feuer eröffnen", previewCancel = "Position halten", noAlerts = "Im Imperium herrscht Ruhe.",
     resyncAwaiting = "Warte auf Freigabe des Hosts für Rejoin/Resync...",
     resyncRequests = "RESYNC-ANFRAGEN - FREIGEBEN, UM DEN SPIELER WIEDERHERZUSTELLEN",
+    tutorialTitle = "ERSTE-SCHRITTE-TUTORIAL",
+    tutorialObjective = "ZIEL",
+    tutorialAck = "Verstanden!",
+
     photoMode = "Fotomodus", photoModeDesc = "Blendet die gesamte Oberfläche für saubere Screenshots aus (Taste P)",
     photoExit = "Fotomodus beenden",
     hotkeysDesc = "Hardwaretasten: N Runde • 1-6 Tabs • M Netz • C Codex • P Foto • S Optionen",
@@ -428,6 +439,23 @@ fun com.stellarorion.strategy.domain.model.TechItem.techName(l: AppLanguage): St
 
 fun com.stellarorion.strategy.domain.model.BuildFocus.localized(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) de else en
+
+fun tutorialObjectiveText(step: Int, l: AppLanguage): String = when (l) {
+    AppLanguage.GERMAN -> when (step) {
+        0 -> "Kolonisiere eine zweite Welt"
+        1 -> "Schliesse ein Forschungsprojekt ab (+200 BC)"
+        2 -> "Baue eine Fabrik auf einer Kolonie"
+        3 -> "Entsende eine Flotte zur Erkundung (+300 BC)"
+        else -> "Tutorial abgeschlossen — die Galaxis gehört dir!"
+    }
+    AppLanguage.ENGLISH -> when (step) {
+        0 -> "Colonize a second world"
+        1 -> "Complete a research project (+200 BC)"
+        2 -> "Build a Factory on a colony"
+        3 -> "Dispatch a fleet to explore (+300 BC)"
+        else -> "Tutorial complete — the galaxy is yours!"
+    }
+}
 
 fun com.stellarorion.strategy.domain.model.LeaderTalent.localizedTitle(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) de else en
