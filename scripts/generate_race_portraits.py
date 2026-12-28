@@ -100,7 +100,7 @@ def motif_layers(race,col,bright,G,GB,S):
         m+=arc_ring(cx,cy,58,G,segs=2,w=2)+arc_ring(cx,cy,46,G,segs=2,w=2)
     elif race=="ORION_SYNDICATE":
         for oy in [0,-12,-24]:
-            m+=beam(cx-42,cy+oy,cx+10,cy+oy,"#E6"+col,6)
+            m.append(beam(cx-42,cy+oy,cx+10,cy+oy,"#E6"+col,6))
             m.append(dot(cx+10,cy+oy,6,S))
         m+=[tri(cx+52,cy-10,20,GB,-math.pi/2),tri(cx+52,cy+14,20,G,-math.pi/2)]
         m+=[dot(cx-52,cy-40,5,S),dot(cx+30,cy-44,5,S)]
@@ -113,7 +113,7 @@ def motif_layers(race,col,bright,G,GB,S):
     elif race=="AETHERION":
         m+=glow_circle(cx,cy-16,30,col,layers=3)
         m.append(dot(cx,cy-16,26,"#B3"+col))
-        m+=dot(cx-10,cy-22,5,S)
+        m.append(dot(cx-10,cy-22,5,S))
         m.append(dot(cx+10,cy-22,5,S))
         for k in range(5): m.append(tentacle(cx,cy,58,G,math.pi*0.55+k*0.5))
         st=991
@@ -164,14 +164,15 @@ def motif_layers(race,col,bright,G,GB,S):
         m+=glow_circle(cx,cy,14,col,layers=3)
         m.append(dot(cx,cy,7,S))
     elif race=="VALHALLA_ENGINES":
-        m+=beam(cx-64,cy,cx+40,cy,"#D9"+col,10)
-        m+=tri(cx+56,cy,20,G,-math.pi/2)
+        m.append(beam(cx-64,cy,cx+40,cy,"#D9"+col,10))
+        m.append(tri(cx+56,cy,20,G,-math.pi/2))
         m+=[beam(cx+30,cy-10,cx+70,cy-10,S,3),beam(cx+30,cy+10,cx+70,cy+10,S,3)]
         m+=arc_ring(cx,cy,44,"#66"+col,segs=2,w=2)
     elif race=="ARCHIVIST_ZERO":
-        for oy in [36,22,8,-6]: m+=beam(cx-40,cy+oy,cx+40,cy+oy,GB,8)
+        for oy in [36,22,8,-6]:
+            m.append(beam(cx-40,cy+oy,cx+40,cy+oy,GB,8))
         for k in range(4): m.append(dot(cx-30+k*20,cy-20,4,S))
-        m+=beam(cx-40,cy-32,cx+40,cy-32,S,2)
+        m.append(beam(cx-40,cy-32,cx+40,cy-32,S,2))
     elif race=="HELIOS_AUTOMATA":
         m+=glow_circle(cx,cy,22,"FFD166",layers=3)
         m.append(dot(cx,cy,18,S))
@@ -196,8 +197,8 @@ def motif_layers(race,col,bright,G,GB,S):
         m+=[tri(cx,cy-30,40,"#B3"+col,math.pi),tri(cx,cy-30,26,"#E6"+col,math.pi)]
         for k in range(3):
             y=cy+8+k*12
-            m+=beam(cx-52+k*8,y,cx-20+k*8,y,"#77FFFFFF",2)
-            m+=beam(cx+20-k*8,y,cx+52-k*8,y,"#77FFFFFF",2)
+            m.append(beam(cx-52+k*8,y,cx-20+k*8,y,"#77FFFFFF",2))
+            m.append(beam(cx+20-k*8,y,cx+52-k*8,y,"#77FFFFFF",2))
         m.append(dot(cx,cy-36,5,S))
     elif race=="XENO_GRAFT":
         m+=glow_circle(cx,cy+8,20,col,layers=2)
@@ -207,7 +208,7 @@ def motif_layers(race,col,bright,G,GB,S):
         m+=[dot(cx+30,cy-54,5,S),dot(cx-30,cy-54,5,S)]
     elif race=="AURELIA_ARISTOCRACY":
         m+=[tri(cx-34,cy-18,22,G,-math.pi/2),tri(cx,cy-34,26,G,-math.pi/2),tri(cx+34,cy-18,22,G,-math.pi/2)]
-        m+=beam(cx-44,cy,cx+44,cy,S,3)
+        m.append(beam(cx-44,cy,cx+44,cy,S,3))
         m+=arc_ring(cx,cy+16,22,GB,segs=4,w=3)
         m.append(dot(cx,cy-44,6,S))
     elif race=="OBSIDIAN_WALKERS":
