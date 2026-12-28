@@ -75,13 +75,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val mapOverlayMode: StateFlow<MapOverlayMode> = _mapOverlayMode.asStateFlow()
 
     init {
-        sound.soundEnabled = _appPreferences.value.soundEnabled
-        OrionColors.colorblindMode = _appPreferences.value.colorblindMode
-        loadModsFromFolder()
-        startTurnTimerLoop()
+        try {
+            sound.soundEnabled = _appPreferences.value.soundEnabled
+            OrionColors.colorblindMode = _appPreferences.value.colorblindMode
+        } catch (e: Exception) {
+            android.util.Log.e("OrionVM", "Init sound/theme failed: ${e.message}")
+        }
+        runCatching { loadModsFromFolder() }
+        runCatching { startTurnTimerLoop() }
         viewModelScope.launch {
-            metaStats.collect { stats ->
-                hasAnyCampaign = stats.any { it.id == "games_played" && it.value > 0 }
+            try {
+                metaStats.collect { stats ->
+                    hasAnyCampaign = stats.any { it.id == "games_played" && it.value > 0 }
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("OrionVM", "Meta collect failed: ${e.message}")
             }
         }
     }

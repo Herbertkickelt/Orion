@@ -58,12 +58,21 @@ class AppPreferencesStore(context: Context) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     fun load(): AppPreferences {
-        val raw = prefs.getString(KEY, null) ?: return AppPreferences()
-        return runCatching { json.decodeFromString<AppPreferences>(raw) }.getOrDefault(AppPreferences())
+        return try {
+            val raw = prefs.getString(KEY, null) ?: return AppPreferences()
+            runCatching { json.decodeFromString<AppPreferences>(raw) }.getOrDefault(AppPreferences())
+        } catch (e: Exception) {
+            android.util.Log.e("OrionPrefs", "Failed to load prefs: ${e.message}")
+            AppPreferences()
+        }
     }
 
     fun save(preferences: AppPreferences) {
-        prefs.edit().putString(KEY, json.encodeToString(preferences)).apply()
+        try {
+            prefs.edit().putString(KEY, json.encodeToString(preferences)).apply()
+        } catch (e: Exception) {
+            android.util.Log.e("OrionPrefs", "Failed to save prefs: ${e.message}")
+        }
     }
 
     companion object {

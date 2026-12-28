@@ -124,19 +124,30 @@ abstract class OrionDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): OrionDatabase {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    OrionDatabase::class.java,
-                    "stellar_orion_native.db"
-                )
-                    // Roadmap #16 + #46: v3 adds meta_stats (explicit migration,
-                    // saves and trophies survive the upgrade untouched).
-                    .addMigrations(MIGRATION_2_3)
-                    // Roadmap #46: never wipe user saves on upgrade. Schema bumps MUST
-                    // ship a Migration; only downgrades may rebuild from scratch.
-                    .fallbackToDestructiveMigrationOnDowngrade()
-                    .build()
-                    .also { INSTANCE = it }
+                INSTANCE ?: try {
+                    Room.databaseBuilder(
+                        context.applicationContext,
+                        OrionDatabase::class.java,
+                        "stellar_orion_native.db"
+                    )
+                        .addMigrations(MIGRATION_2_3)
+                        .fallbackToDestructiveMigrationOnDowngrade()
+                        .build()
+                        .also {
+                            INSTANCE = it
+                            println("[OrionDB] Database initialized successfully (v3)")
+                        }
+                } catch (e: Exception) {
+                    // Crash-safe fallback: if migration fails, use in-memory DB
+                    // so the app can still start (user loses saved games but not the app).
+                    println("[OrionDB] Database init FAILED: ${e.message}. Using in-memory fallback.")
+                    android.util.Log.e("OrionDB", "DB init failed", e)
+                    Room.inMemoryDatabaseBuilder(
+                        context.applicationContext,
+                        OrionDatabase::class.java
+                    ).allowMainThreadQueries().build()
+                        .also { INSTANCE = it }
+                }
             }
         }
     }
