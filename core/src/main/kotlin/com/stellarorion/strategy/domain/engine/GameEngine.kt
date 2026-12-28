@@ -393,8 +393,10 @@ object GameEngine {
                 "Troops are fighting at the landing zone.", "STARMAP", state.activeInvasion.systemId)
         }
         if (state.crisis.isActive) {
+            val crisisFleetLoc = state.fleets.firstOrNull { it.empireId == "emp_crisis" }
+                ?.let { f -> state.systems.firstOrNull { it.id == (f.targetSystemId ?: f.originSystemId) }?.name }
             out += GameNotification("WAR", "CRISIS: ${state.crisis.name}",
-                "Wave ${state.crisis.waveCount} - rally coalition forces!", "STARMAP", state.crisis.targetSystemId)
+                "Wave ${state.crisis.waveCount} - strike at ${crisisFleetLoc ?: "the outer rim"}!", "STARMAP", state.crisis.targetSystemId)
         }
         // Snooze-Filter: Meldungen mit aktiver Snooze ausblenden (abgelaufene wirken nicht mehr).
         return out.filter { n -> (n.kind + "|" + n.title) !in activeSnoozeKeys }
@@ -998,6 +1000,8 @@ object GameEngine {
                     if (emp.race == RaceId.FERRUM_SWARM && sys.hasAsteroidBelt) totalAlloysGain += 5
                     // IGNIS doctrine (roadmap #3): volcanic foundries add +1 alloy per colony.
                     if (emp.race == RaceId.IGNIS) totalAlloysGain += 1
+                    // SILICOID doctrine (roadmap #3): lithovore converts minerals at +25%.
+                    if (emp.race == RaceId.SILICOID) totalAlloysGain = (totalAlloysGain * 1.25).roundToInt()
                     // HELIOS doctrine (roadmap #3): photovoltaic skin adds +1 BC per colony.
                     if (emp.race == RaceId.HELIOS_AUTOMATA) totalBcDelta += colonyCount
                     when (planet.rarityYield) {
@@ -1953,6 +1957,11 @@ object GameEngine {
         val humanIds = humans.map { it.id }.toSet()
         var proposal: DiplomaticProposal? = null
 
+        // Coalition coordination (roadmap #6): crisis fleet position for swarm tactics.
+        val crisisFleetSystem = fleets.firstOrNull { f -> f.empireId == "emp_crisis" }?.let { f ->
+            f.targetSystemId?.let { tid -> systems.firstOrNull { it.id == tid } }
+                ?: systems.firstOrNull { it.id == f.originSystemId }
+        }
         for (i in empires.indices) {
             val emp = empires[i]
             if (emp.isPlayer) continue
@@ -2153,11 +2162,11 @@ object GameEngine {
                     val enemies = humans.filter { status[it.id] == DiplomaticStatus.WAR }.map { it.id }.toSet()
                     val aiFleetPower = warshipStrength(fleet)
                     val guardianBlocks = { s: StarSystem -> s.guardian != null && !s.guardian.defeated && aiFleetPower < s.guardian.power }
-                    // Coalition warfare (roadmap #6): crisis fleets are priority targets.
-                    val crisisSys = if (isCrisis) null else systems.firstOrNull { s ->
-                        fleets.any { f -> f.empireId == "emp_crisis" && f.originSystemId == s.id && f.targetSystemId == null } ||
-                            s.planets.any { p -> p.owner == "emp_crisis" }
-                    }
+                    // Coalition warfare (roadmap #6): ALL coalition fleets converge on the
+                    // SAME crisis fleet location (swarm tactics) before other targets.
+                    val crisisSys = if (!isCrisis && crisisFleetSystem != null &&
+                        status["emp_crisis"] == DiplomaticStatus.WAR
+                    ) crisisFleetSystem else null
                     val enemyColony = if (enemies.isEmpty()) null else systems
                         .filter { s -> s.planets.any { p -> p.owner != null && enemies.contains(p.owner) } && !guardianBlocks(s) }
                         .minByOrNull { hypot(it.x - fleet.x, it.y - fleet.y) }
