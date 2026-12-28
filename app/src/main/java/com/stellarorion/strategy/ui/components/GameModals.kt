@@ -1223,6 +1223,22 @@ fun CodexDialog(
                                 Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
                                     Text("${t.name} (${t.category.displayName})", fontWeight = FontWeight.Bold, color = accent)
                                     Text(t.description, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                    // Querverweis (roadmap #29): was diese Technologie freischaltet.
+                                    val xrefs = listOfNotNull(
+                                        t.unlocks.building?.let { GameData.BUILDINGS[it]?.name ?: it.name },
+                                        t.unlocks.hull?.let { it.name },
+                                        t.unlocks.shipComponent,
+                                        t.unlocks.megastructure?.let { it.name }
+                                    )
+                                    if (xrefs.isNotEmpty()) {
+                                        Text(
+                                            ">> " + xrefs.joinToString(" • "),
+                                            fontSize = 10.sp,
+                                            color = OrionColors.AmberGold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }

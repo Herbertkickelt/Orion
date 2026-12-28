@@ -624,6 +624,56 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = "Formation set: ${formation.displayName}"
     }
 
+    /** Roadmap #32: scrap a fleet - hulls return to the alloy stockpile. */
+    fun scrapFleet(fleetId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        val fleet = state.fleets.firstOrNull { it.id == fleetId } ?: return
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val ships = fleet.ships.sumOf { it.count }
+        val scrapAlloys = (ships * 4 + GameEngine.warshipStrength(fleet) / 12).coerceAtLeast(5)
+        if (fleet.ships.any { it.designId == "colony_ship" } && ships <= 1) {
+            _statusBanner.value = "Cannot scrap: this task force carries the last colony ship."
+            return
+        }
+        _gameState.value = state.copy(
+            fleets = state.fleets.filterNot { it.id == fleetId },
+            empires = state.empires.map { if (it.id == player.id) it.copy(alloys = it.alloys + scrapAlloys) else it }
+        )
+        syncMpState()
+        logMessage("Scrapped task force at ${systemName(fleet.originSystemId)}: +$scrapAlloys alloys.")
+        _statusBanner.value = "Task force scrapped: +$scrapAlloys alloys."
+    }
+
+    /** Roadmap #32: dispatch an idle fleet to the most threatened own colony. */
+    fun rallyFleetToThreat(fleetId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        val fleet = state.fleets.firstOrNull { it.id == fleetId } ?: return
+        if (fleet.targetSystemId != null) {
+            _statusBanner.value = "Task force is already underway."
+            return
+        }
+        val pid = state.playerEmpireId
+        val origin = state.systems.firstOrNull { it.id == fleet.originSystemId }
+        val threats = state.systems.filter { s ->
+            s.planets.any { it.owner == pid } &&
+                (s.planets.any { it.blockadedBy != null && it.owner == pid } ||
+                    state.fleets.any { f ->
+                        f.empireId != pid && f.originSystemId == s.id && f.targetSystemId == null &&
+                            state.empires.firstOrNull { it.id == pid }?.let { pl -> GameEngine.isAtWar(pl, f.empireId) } == true &&
+                            GameEngine.warshipStrength(f) > 0
+                    })
+        }
+        val target = threats.minByOrNull { sys -> origin?.let { hypot(it.x - sys.x, it.y - sys.y) } ?: 99f }
+        if (target == null) {
+            _statusBanner.value = "No threatened colonies - empire borders are secure."
+            return
+        }
+        dispatchFleet(fleetId, target.id)
+        _statusBanner.value = "Task force rallied to defend ${systemName(target.id)}!"
+    }
+
     fun toggleFleetAutoExplore(fleetId: String) {
         sound.playClick()
         val state = _gameState.value

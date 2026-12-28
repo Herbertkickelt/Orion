@@ -395,7 +395,9 @@ fun FleetScreen(
     onJumpToSystemOnStarmap: (String) -> Unit,
     onSetFleetFormation: (String, BattleFormation) -> Unit,
     onToggleAutoExplore: (String) -> Unit,
-    onMergeSystemFleets: (String) -> Unit
+    onMergeSystemFleets: (String) -> Unit,
+    onScrapFleet: (String) -> Unit,
+    onRallyFleetToThreat: (String) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
@@ -458,7 +460,28 @@ fun FleetScreen(
                             Text("Task Force ${fleet.id.takeLast(4).uppercase()}", fontWeight = FontWeight.Bold, color = accent)
                             if (admiral != null) {
                                 Text("${admiral.name} (Lv.${admiral.level})", style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
-                            }
+ // Fleet manager quick actions (roadmap #32)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(
+                                    onClick = { onRallyFleetToThreat(fleet.id) },
+                                    enabled = fleet.targetSystemId == null,
+                                    modifier = Modifier.heightIn(min = 36.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                ) {
+                                    Icon(Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.EmeraldSuccess)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Rally: Defend", fontSize = 10.sp, color = OrionColors.EmeraldSuccess)
+                                }
+                                OutlinedButton(
+                                    onClick = { onScrapFleet(fleet.id) },
+                                    modifier = Modifier.heightIn(min = 36.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.CrimsonDanger)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Scrap (+Alloys)", fontSize = 10.sp, color = OrionColors.CrimsonDanger)
+                                }
+                            }                            }
                             Text(
                                 text = if (targetName != null) "En route: $originName -> $targetName (${fleet.progress}%)" else "Orbiting $originName Sector",
                                 style = MaterialTheme.typography.bodyMedium,

@@ -556,7 +556,9 @@ private fun ActiveTabViewport(
             },
             onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
             onToggleAutoExplore = { vm.toggleFleetAutoExplore(it) },
-            onMergeSystemFleets = { vm.mergeFleetsInSystem(it) }
+            onMergeSystemFleets = { vm.mergeFleetsInSystem(it) },
+            onScrapFleet = { vm.scrapFleet(it) },
+            onRallyFleetToThreat = { vm.rallyFleetToThreat(it) }
         )
         AppTab.DIPLOMACY -> DiplomacyScreen(
             gameState = gameState,
