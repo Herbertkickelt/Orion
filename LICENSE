@@ -1,0 +1,21 @@
+Stellar Orion 4X Strategy — License Notice
+
+Copyright (c) 2026 Herbertkickelt (Hannes)
+
+The upstream project ("Stellar Orion 4X Strategy") was published without
+any license declaration. All rights in the upstream work remain with its
+original author(s).
+
+Modifications, additions and tooling introduced in this fork — including
+but not limited to multiplayer protocol hardening, release signing and
+installation security, localization layers, campaign systems, and build
+automation — are dedicated to the public domain (CC0 1.0 Universal).
+
+In short:
+- Upstream content: no license granted; all rights reserved by author(s).
+- Fork modifications: CC0 / public domain.
+
+Signed release artifacts are distributed exclusively through the
+protected release channel of this repository. Any APK that does not
+verify against the pinned signing certificate is not an authentic
+Stellar Orion build.
