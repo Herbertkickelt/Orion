@@ -956,12 +956,15 @@ object GameEngine {
 
                     val tradeMult = (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0)) * blockadeMult
                     // Unrest shrinks output: morale 100 keeps it whole, morale 25 costs about a third.
-                    val moraleFactor = 0.7 + 0.3 * (planet.morale / 100.0)
+                    // Asymmetric doctrines (roadmap #3): machines ignore morale, Silicoids ignore pollution.
+                    val moraleFactor = if (emp.category == RaceCategory.MECHANICAL) 1.0 else 0.7 + 0.3 * (planet.morale / 100.0)
                     val taxGain = (((popCount * (emp.taxRate / 4.0)) + buildingTrade * tradeMult) * moraleFactor).roundToInt()
                     val upkeepCost = (buildingUpkeep * (1.0 + emp.bonuses.upkeepMod + govUpkeep)).roundToInt().coerceAtLeast(0)
                     totalBcDelta += (taxGain - upkeepCost)
 
                     totalAlloysGain += buildingAlloys + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 6 else 3)
+                    // FERRUM doctrine (roadmap #3): nanites strip asteroid belts for alloys.
+                    if (emp.race == RaceId.FERRUM_SWARM && sys.hasAsteroidBelt) totalAlloysGain += 5
                     when (planet.rarityYield) {
                         "Neutronium" -> totalNeutroniumGain += 2 + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 1 else 0)
                         "Xenon" -> totalXenonGain += 2 + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 1 else 0)
@@ -970,7 +973,7 @@ object GameEngine {
                     totalEpGain += buildingEp
                     totalRpGain += ((buildingRes + (planet.pops.count { it.job == PopJob.SCIENTIST } * 10) + (planet.researchAlloc / 2)) * (1.0 + landmarkBonus) * (if (planet.specialization == PlanetSpecialization.RESEARCH) 1.25 else 1.0)).roundToInt()
 
-                    val rawPollution = ((popCount * 2 + buildingProd / 2) * (if (ecoAccordActive) 0.65 else 1.0) * (1.0 - polEco)).roundToInt()
+                    val rawPollution = if (emp.race == RaceId.SILICOID) 0 else ((popCount * 2 + buildingProd / 2) * (if (ecoAccordActive) 0.65 else 1.0) * (1.0 - polEco)).roundToInt()
                     val nextPollution = if (emp.category == RaceCategory.MECHANICAL || emp.race == RaceId.SILICOID) {
                         0
                     } else {
@@ -984,7 +987,12 @@ object GameEngine {
                         RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
                         RaceCategory.MECHANICAL -> (0.16f + (planet.prodAlloc + buildingProd) / 240f + emp.bonuses.growth.toFloat())
                         RaceCategory.SEMI_MECHANICAL -> (0.15f + (planet.foodAlloc + planet.prodAlloc) / 420f + emp.bonuses.growth.toFloat() - nextPollution / 400f)
-                    } .let { (it + techCount(emp, "planet_5", "planet_6") * 0.05f + (if (hasArtifact(emp, "art_seed")) 0.05f else 0f)).coerceIn(0.05f, 0.78f) }
+                    } .let {
+                        (it + techCount(emp, "planet_5", "planet_6") * 0.05f +
+                            (if (hasArtifact(emp, "art_seed")) 0.05f else 0f) +
+                            (if (emp.race == RaceId.KLACKON) 0.08f else 0f)
+                        ).coerceIn(0.05f, 0.78f)
+                    }
 
                     var newPops = if (popCount < planet.maxPopulation && engineRandom.nextFloat() < growthChance) {
                         planet.pops + PopUnit(
@@ -1053,7 +1061,9 @@ object GameEngine {
                     var nextQueue = planet.buildQueue
                     var updatedBuildings = planet.buildings
                     var updatedType = planet.type
-                    var updatedMaxPop = planet.maxPopulation
+                    var updatedMaxPop = planet.maxPopulation +
+                        // SYLVARI doctrine (roadmap #3): lush worlds grow beyond normal limits.
+                        (if (emp.race == RaceId.SYLVARI && (planet.type == PlanetType.TERRAN || planet.type == PlanetType.GAIA)) 2 else 0)
 
                     if (curBuild != null) {
                         val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10 + (if (hasArtifact(emp, "art_factory")) 0.10 else 0.0) + (if (planet.occupied && enslavementActive) 0.20 else 0.0)) * unrestProdMult).roundToInt())
@@ -1267,7 +1277,8 @@ object GameEngine {
             }
             summary.addAll(stalledShips)
 
-            val epGain = (totalEpGain * (1.0 + emp.bonuses.espionageBonus + polShadow + techCount(emp, "comp_16") * 0.15)).roundToInt()
+            val epGain = (totalEpGain * (1.0 + emp.bonuses.espionageBonus + polShadow + techCount(emp, "comp_16") * 0.15 +
+                (if (emp.race == RaceId.ZEEDIAN) 0.35 else 0.0))).roundToInt()
             val netBc = totalBcDelta + tradeRouteIncome + colonialFundIncome + (tradeRouteIncome * alliedTradeBonus).roundToInt() - fleetUpkeep
             val nextScore = (colonyCount * 50) + (updatedResearched.size * 35) + (empFleets.sumOf { f -> f.ships.sumOf { it.count } } * 15) + ((emp.bc + netBc) / 25)
 
@@ -2291,6 +2302,11 @@ object GameEngine {
                     maxHp = 140 + sys.starbase.level * 50,
                     shield = sys.starbase.shieldStrength * 4,
                     maxShield = sys.starbase.shieldStrength,
+                    shieldFacings = spawnShieldFacings(
+                        (sys.starbase.shieldStrength * (1.0 + (defEmp?.takeIf { it.race == RaceId.AEGIS_BASTION }?.bonuses?.shieldBonus ?: 0.0) +
+                            (if (defEmp?.race == RaceId.AEGIS_BASTION) 0.40 else 0.0))).roundToInt().coerceAtLeast(10),
+                        facing = 3
+                    ),
                     shieldFacings = List(4) { sys.starbase.shieldStrength },
                     shieldRegen = 15,
                     attack = sys.starbase.weaponPower,

@@ -344,6 +344,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _showTurnSummary.value = true
         }
 
+        // Hard trophies (roadmap #39): engine-checked conditions, first-time unlock with banner.
+        val newTrophies = GameEngine.evaluateHardTrophies(result.nextState)
+        for (tid in newTrophies) {
+            val def = GameData.ACHIEVEMENTS_CATALOG.firstOrNull { it.id == tid } ?: continue
+            unlockAchievement(tid)
+            logMessage("TROPHY EARNED: ${def.title} — ${def.description}")
+        }
+        if (newTrophies.isNotEmpty()) {
+            _statusBanner.value = "Trophy earned: " + newTrophies.joinToString { tid ->
+                GameData.ACHIEVEMENTS_CATALOG.firstOrNull { it.id == tid }?.title ?: tid
+            }
+        }
+
         viewModelScope.launch {
             val entities = result.generatedLogs.map { msg ->
                 EventLogEntity(
@@ -1497,12 +1510,18 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         }
         sound.playClick()
         val shieldStrength = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.shield ?: 0 }
+        // DRACONIS doctrine (roadmap #3) + BOARDING admiral talent (roadmap #16)
+        val boardingAdmirals = orbiting.count { f ->
+            val adm = player.leaders.firstOrNull { it.id == f.admiralId }
+            adm?.talents?.contains(LeaderTalent.BOARDING) == true
+        }
+        val troopMult = (if (player.race == RaceId.DRACONIS) 1.25 else 1.0) + boardingAdmirals * 0.25
         val invasion = InvasionState(
             systemId = systemId,
             planetId = planetId,
             attackerEmpireId = player.id,
             defenderEmpireId = enemyEmpireId,
-            attackerTroops = transports * GameData.TROOPS_PER_TRANSPORT,
+            attackerTroops = (transports * GameData.TROOPS_PER_TRANSPORT * troopMult).roundToInt(),
             defenderTroops = GameEngine.garrisonTroops(planet),
             shieldRemaining = shieldStrength,
             bombardmentAvailable = orbiting.any { GameEngine.warshipStrength(it) > 0 },

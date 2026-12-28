@@ -229,7 +229,10 @@ data class Building(
     val maintenance: Int,
     val outputBonus: BuildingOutputBonus,
     val description: String,
-    val requiredTechId: String? = null
+    val requiredTechId: String? = null,
+    /** German localization (roadmap #49). */
+    val nameDe: String? = null,
+    val descriptionDe: String? = null
 )
 
 @Serializable

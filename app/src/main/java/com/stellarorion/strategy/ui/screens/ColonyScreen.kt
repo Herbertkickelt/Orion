@@ -37,6 +37,7 @@ import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.components.AnimatedPlanetOrb
 import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
+import com.stellarorion.strategy.ui.localizedName
 import com.stellarorion.strategy.ui.localized
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
@@ -425,7 +426,7 @@ private fun ColonyDetailHub(
                     ) {
                         Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                                Text(building.name, fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
+                                Text(building.localizedName(lang), fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
                                 Text(building.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                                 Text("Cost: ${building.cost} PROD • Upkeep: ${building.maintenance} BC", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)
                             }
