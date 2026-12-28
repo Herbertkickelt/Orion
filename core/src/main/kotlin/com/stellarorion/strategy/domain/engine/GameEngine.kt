@@ -2661,22 +2661,6 @@ object GameEngine {
                 else -> u
             }
         }
-        // Explosive (batch S): splash damage to adjacent units at 50%.
-        if (attacker.damageType == DamageType.EXPLOSIVE) {
-            val splashDmg = (dmg * 0.5).roundToInt()
-            updatedUnits = updatedUnits.map { u ->
-                if (u.id == targetUnitId || u.empireId == attacker.empireId) u
-                else {
-                    val dist = max(abs(u.x - defender.x), abs(u.y - defender.y))
-                    if (dist == 1) {
-                        val splDmg = absorbFacingDamage(u, defender.x, defender.y, splashDmg)
-                        val splHp = max(0, splDmg.hp - splashDmg.hp) // this is wrong, needs proper calc
-                        if (splDmg.hp > 0) splDmg else null
-                    } else u
-                }
-            }
-        }
-
         val pdTag = if (defender.pointDefense > 0) " [PD Flak]" else ""
         val stunTxt = if (stunApplied && remainingHp > 0) " [EMP STUNNED!]" else ""
         val newLog = combat.log + "T${combat.turn}: ${attacker.name} hits ${defender.name} ($absorbed SHD ${facingName(hitFacing)}, $hullDmg HP)$pdTag$stunTxt."
