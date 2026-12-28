@@ -94,13 +94,13 @@ fun main(args: Array<String>) {
     }
 
     while (true) {
+        val client = server.accept()
         // Release-security: bound the relay (max 32 concurrent sessions).
         if (sessions.size >= 32) {
             runCatching { client.close() }
             println("[!] Connection rejected: relay at capacity")
             continue
         }
-        val client = server.accept()
         val sid = "peer_${UUID.randomUUID().toString().take(6)}"
         thread(isDaemon = true) {
             val writer = PrintWriter(client.getOutputStream(), true)
