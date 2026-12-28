@@ -87,6 +87,8 @@ fun MultiplayerDialog(
     onScanStart: () -> Unit,
     onScanStop: () -> Unit,
     onSendChat: (String) -> Unit,
+    onApproveResync: (String) -> Unit,
+    onDenyResync: (String) -> Unit,
     onDisconnect: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -127,6 +129,9 @@ fun MultiplayerDialog(
                     Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, OrionColors.BorderSubtle)) {
                         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("${str.status}: ${mpState.statusNote}", color = if (mpState.isConnected) OrionColors.EmeraldSuccess else OrionColors.AmberGold, fontWeight = FontWeight.Bold)
+                            if (mpState.awaitingResyncApproval) {
+                                Text("\u21bb ${str.resyncAwaiting}", color = OrionColors.AmberGold, fontSize = 12.sp)
+                            }
                             if (!mpState.isConnected) {
                                 OutlinedTextField(value = nameInput, onValueChange = { nameInput = it }, label = { Text(str.commanderName) }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
@@ -232,6 +237,27 @@ fun MultiplayerDialog(
                                     border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
                                 ) {
                                     Text(str.disconnectSession, color = OrionColors.CrimsonDanger)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (mpState.pendingResyncRequests.isNotEmpty() && mpState.isHost) {
+                    item {
+                        Surface(color = OrionColors.SpaceBlack, shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, OrionColors.AmberGold)) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(str.resyncRequests, color = OrionColors.AmberGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                mpState.pendingResyncRequests.forEach { req ->
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(req.name, modifier = Modifier.weight(1f), color = OrionColors.TextPrimary, fontSize = 12.sp)
+                                        Button(onClick = { onApproveResync(req.playerId) }, modifier = Modifier.heightIn(min = 36.dp)) {
+                                            Text("Approve", fontSize = 11.sp)
+                                        }
+                                        OutlinedButton(onClick = { onDenyResync(req.playerId) }, modifier = Modifier.heightIn(min = 36.dp)) {
+                                            Text("Deny", fontSize = 11.sp)
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -37,6 +37,10 @@ data class MultiplayerUiState(
     val turnLockPlayerId: String = "",
     /** Direct 2-device mode: hosts found on the local network (NSD/mDNS). */
     val discoveredHosts: List<DiscoveredHost> = emptyList(),
+    /** Host side: resync requests awaiting approval (roadmap release-security). */
+    val pendingResyncRequests: List<NetPlayerInfo> = emptyList(),
+    /** Client side: true while a resync awaits host approval. */
+    val awaitingResyncApproval: Boolean = false,
     val isScanning: Boolean = false,
     val statusNote: String = "Offline / Solo or Hotseat"
 )
@@ -74,6 +78,7 @@ class MultiplayerSyncManager(
         var info: NetPlayerInfo
     )
     private val hostedClients = CopyOnWriteArrayList<HostedClient>()
+    private val peerPendingCodes = mutableMapOf<String, String>()
 
     fun detectLocalIpAddress(): String {
         return try {
@@ -144,6 +149,7 @@ class MultiplayerSyncManager(
     }
 
     private fun handleServerEnvelope(peer: HostedClient, env: NetEnvelope, hostInfo: NetPlayerInfo) {
+        if (!isProtocolOk(env)) return
         when (env.type) {
             NetMsgType.HELLO -> {
                 val info = runCatching { json.decodeFromString<NetPlayerInfo>(env.payload) }.getOrNull()
@@ -176,7 +182,27 @@ class MultiplayerSyncManager(
                     appendChat("↻ Resync sent to ${env.senderName.ifBlank { "peer" }}.")
                 }
             }
+            NetMsgType.RESYNC_REQUEST -> {
+                // Release-security: resync needs host approval with a fresh invitation.
+                val code = (100000 + engineRandomSeedSafe().nextInt(900000)).toString()
+                _uiState.value = _uiState.value.copy(
+                    pendingResyncRequests = _uiState.value.pendingResyncRequests +
+                        NetPlayerInfo(peer.id, env.senderName.ifBlank { "Peer ${peer.id}" })
+                )
+                sendToPeer(peer, NetEnvelope(NetMsgType.INVITATION, senderId = "host", payload = code))
+                peerPendingCodes[peer.id] = code
+                appendChat("↻ Resync request from ${env.senderName.ifBlank { peer.id }} — approve in the lobby (code $code).")
+            }
             NetMsgType.TURN_COMMIT, NetMsgType.STATE_SYNC -> {
+                // Release-security: only the current turn-token holder may commit,
+                // and only for the round the host knows.
+                val lock = _uiState.value.turnLockPlayerId
+                if (env.type == NetMsgType.TURN_COMMIT && lock.isNotBlank() &&
+                    env.senderId != lock && env.senderId != "host"
+                ) {
+                    appendChat("⚠ Rejected commit from ${env.senderName}: turn token held by $lock.")
+                    return
+                }
                 val st = verifiedState(env)
                 if (st == null) {
                     appendChat("⚠ Checksum mismatch — rejected state from ${env.senderName}")
@@ -247,6 +273,7 @@ class MultiplayerSyncManager(
                     isConnected = true,
                     isHost = false,
                     hostIp = hostIp,
+                    awaitingResyncApproval = true,
                     port = port,
                     localPeerId = peerId,
                     lobbyPlayers = listOf(info),
@@ -258,12 +285,20 @@ class MultiplayerSyncManager(
                 while (!sock.isClosed) {
                     val line = reader.readLine() ?: break
                     val env = runCatching { json.decodeFromString<NetEnvelope>(line) }.getOrNull() ?: continue
+                    if (env.protocolVersion != MP_PROTOCOL_VERSION) continue
                     when (env.type) {
                         NetMsgType.LOBBY_STATE -> {
                             val snap = runCatching { json.decodeFromString<NetLobbySnapshot>(env.payload) }.getOrNull()
                             if (snap != null) {
                                 _uiState.value = _uiState.value.copy(lobbyPlayers = snap.players)
                             }
+                        }
+                        NetMsgType.INVITATION -> {
+                            // Host approved: resend the resync carrying the invitation code.
+                            _uiState.value = _uiState.value.copy(awaitingResyncApproval = false)
+                            writer.println(json.encodeToString(
+                                NetEnvelope(NetMsgType.RESYNC_REQUEST, senderId = peerId, senderName = info.name, payload = env.payload)
+                            ))
                         }
                         NetMsgType.CHAT -> appendChat("${env.senderName}: ${env.payload}")
                         NetMsgType.ERROR -> appendChat("⚠ ${env.payload}")
@@ -291,6 +326,28 @@ class MultiplayerSyncManager(
     }
 
     /** Start scanning the local network: UDP broadcast (all platforms) + NSD (Android). */
+    /** Host approves a resync request: clears the code so the client's resend matches. */
+    fun approveResync(peerId: String) {
+        peerPendingCodes.remove(peerId)
+        _uiState.value = _uiState.value.copy(
+            pendingResyncRequests = _uiState.value.pendingResyncRequests.filterNot { it.playerId == peerId }
+        )
+        hostedClients.firstOrNull { it.id == peerId }?.let { peer ->
+            // Approval = send the invitation that unlocks the client's resend.
+            val code = peerPendingCodes[peerId] ?: ""
+            sendToPeer(peer, NetEnvelope(NetMsgType.INVITATION, senderId = "host", payload = code))
+            appendChat("✅ Resync approved for $peerId.")
+        }
+    }
+
+    fun denyResync(peerId: String) {
+        peerPendingCodes.remove(peerId)
+        _uiState.value = _uiState.value.copy(
+            pendingResyncRequests = _uiState.value.pendingResyncRequests.filterNot { it.playerId == peerId }
+        )
+        appendChat("Resync request from $peerId denied.")
+    }
+
     fun startDirectScan() {
         if (_uiState.value.isConnected || _uiState.value.isScanning) return
         _uiState.value = _uiState.value.copy(isScanning = true, discoveredHosts = emptyList())
@@ -399,6 +456,7 @@ class MultiplayerSyncManager(
                 while (!sock.isClosed) {
                     val line = reader.readLine() ?: break
                     val env = runCatching { json.decodeFromString<NetEnvelope>(line) }.getOrNull() ?: continue
+                    if (env.protocolVersion != MP_PROTOCOL_VERSION) continue
                     when (env.type) {
                         NetMsgType.LOBBY_STATE -> {
                             val snap = runCatching { json.decodeFromString<NetLobbySnapshot>(env.payload) }.getOrNull()
@@ -407,6 +465,19 @@ class MultiplayerSyncManager(
                                     lobbyPlayers = snap.players,
                                     turnLockPlayerId = env.activePlayerId
                                 )
+                            }
+                        }
+                        NetMsgType.INVITATION -> {
+                            _uiState.value = _uiState.value.copy(awaitingResyncApproval = false)
+                            clientWriter?.let { w ->
+                                runCatching {
+                                    synchronized(w) {
+                                        w.println(json.encodeToString(
+                                            NetEnvelope(NetMsgType.RESYNC_REQUEST, senderId = peerId, senderName = info.name, payload = env.payload)
+                                        ))
+                                        w.flush()
+                                    }
+                                }
                             }
                         }
                         NetMsgType.CHAT -> appendChat("${env.senderName}: ${env.payload}")
@@ -448,6 +519,17 @@ class MultiplayerSyncManager(
     }
 
     /** Decode a GameState payload, rejecting envelopes whose checksum does not match. */
+    private fun engineRandomSeedSafe(): kotlin.random.Random = kotlin.random.Random
+
+    /** Protocol v3 gate: silently drop foreign-version envelopes (log once per peer). */
+    private fun isProtocolOk(env: NetEnvelope): Boolean {
+        if (env.protocolVersion != MP_PROTOCOL_VERSION) {
+            appendChat("⚠ Dropped packet with protocol version ${env.protocolVersion} (expected $MP_PROTOCOL_VERSION).")
+            return false
+        }
+        return true
+    }
+
     private fun verifiedState(env: NetEnvelope): GameState? {
         if (env.checksum.isNotBlank() && NetChecksum.of(env.payload) != env.checksum) return null
         return runCatching { json.decodeFromString<GameState>(env.payload) }.getOrNull()

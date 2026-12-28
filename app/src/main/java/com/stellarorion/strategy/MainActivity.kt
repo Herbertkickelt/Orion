@@ -383,6 +383,8 @@ fun StellarOrionApp(vm: GameViewModel) {
                 onScanStart = { vm.startDirectScan() },
                 onScanStop = { vm.stopDirectScan() },
                 onSendChat = { vm.sendMultiplayerChat(it) },
+                onApproveResync = { vm.approveResync(it) },
+                onDenyResync = { vm.denyResync(it) },
                 onDisconnect = { vm.disconnectMultiplayer() },
                 onDismiss = { showMultiplayer = false; vm.stopDirectScan() }
             )

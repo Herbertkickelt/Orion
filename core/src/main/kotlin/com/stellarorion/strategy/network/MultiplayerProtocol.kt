@@ -21,8 +21,12 @@ enum class NetMsgType {
     STATE_SYNC,
     RELAY_JOIN,
     RESYNC_REQUEST,
+    INVITATION,
     ERROR
 }
+
+/** Roadmap release-security: multiplayer wire protocol version (breaking changes bump this). */
+const val MP_PROTOCOL_VERSION = 3
 
 @Serializable
 data class NetPlayerInfo(
@@ -44,6 +48,7 @@ data class NetLobbySnapshot(
 @Serializable
 data class NetEnvelope(
     val type: NetMsgType,
+    val protocolVersion: Int = MP_PROTOCOL_VERSION,
     val senderId: String = "",
     val senderName: String = "",
     val payload: String = "",

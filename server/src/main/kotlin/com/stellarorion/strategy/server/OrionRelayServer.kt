@@ -94,6 +94,12 @@ fun main(args: Array<String>) {
     }
 
     while (true) {
+        // Release-security: bound the relay (max 32 concurrent sessions).
+        if (sessions.size >= 32) {
+            runCatching { client.close() }
+            println("[!] Connection rejected: relay at capacity")
+            continue
+        }
         val client = server.accept()
         val sid = "peer_${UUID.randomUUID().toString().take(6)}"
         thread(isDaemon = true) {
@@ -105,7 +111,13 @@ fun main(args: Array<String>) {
             try {
                 while (true) {
                     val line = reader.readLine() ?: break
+                    // Release-security: bounded frames only.
+                    if (line.length > 65536) {
+                        println("[!] Oversized frame from $sid - connection dropped")
+                        break
+                    }
                     val env = runCatching { json.decodeFromString<NetEnvelope>(line) }.getOrNull() ?: continue
+                    if (env.protocolVersion != com.stellarorion.strategy.network.MP_PROTOCOL_VERSION) continue
                     when (env.type) {
                         NetMsgType.HELLO -> {
                             val info = runCatching { json.decodeFromString<NetPlayerInfo>(env.payload) }.getOrNull()
@@ -139,7 +151,7 @@ fun main(args: Array<String>) {
                             )
                             broadcastRoomLobby(room)
                         }
-                        NetMsgType.CHAT, NetMsgType.RESYNC_REQUEST -> {
+                        NetMsgType.CHAT, NetMsgType.INVITATION, NetMsgType.RESYNC_REQUEST -> {
                             val room = roomOf(session) ?: continue
                             broadcastRoom(room, env.copy(senderId = sid))
                         }

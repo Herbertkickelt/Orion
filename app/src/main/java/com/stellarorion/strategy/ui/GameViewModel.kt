@@ -229,6 +229,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         mpManager.joinRelay(serverIp, port, roomCode, name, raceId)
     }
 
+    fun approveResync(peerId: String) = mpManager.approveResync(peerId)
+    fun denyResync(peerId: String) = mpManager.denyResync(peerId)
+
     fun startDirectScan() {
         sound.playClick()
         mpManager.startDirectScan()

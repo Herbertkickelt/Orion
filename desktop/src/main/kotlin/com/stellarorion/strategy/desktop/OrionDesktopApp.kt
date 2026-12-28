@@ -299,6 +299,7 @@ class OrionDesktopFrame : JFrame("Stellar Orion 4X — Cross-Platform Desktop Ed
                 while (true) {
                     val line = reader.readLine() ?: break
                     val env = runCatching { json.decodeFromString<NetEnvelope>(line) }.getOrNull() ?: continue
+                    if (env.protocolVersion != com.stellarorion.strategy.network.MP_PROTOCOL_VERSION) continue
                     when (env.type) {
                         NetMsgType.START_CAMPAIGN, NetMsgType.STATE_SYNC, NetMsgType.TURN_COMMIT -> {
                             if (env.checksum.isNotBlank() && NetChecksum.of(env.payload) != env.checksum) continue

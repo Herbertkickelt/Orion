@@ -186,7 +186,9 @@ data class AppStrings(
     val previewCancel: String,
     val noAlerts: String,
     val talentTitle: String,
-    val talentPick: String
+    val talentPick: String,
+    val resyncAwaiting: String,
+    val resyncRequests: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -294,6 +296,8 @@ val EnglishStrings = AppStrings(
     previewTitle = "BATTLE PREVIEW", previewYourStrength = "Your strength", previewEnemyStrength = "Enemy strength",
     previewFavorable = "FAVORABLE", previewRisky = "CONTESTED", previewSuicide = "SUICIDAL",
     previewBegin = "Open Fire", previewCancel = "Hold Position", noAlerts = "All quiet across the empire.",
+    resyncAwaiting = "Awaiting host approval for rejoin/resync...",
+    resyncRequests = "RESYNC REQUESTS - APPROVE TO RESTORE THE PLAYER",
     talentTitle = "ADMIRAL PROMOTION", talentPick = "Learn"
 )
 
@@ -379,6 +383,8 @@ val GermanStrings = AppStrings(
     previewTitle = "GEFECHTS-VORSCHAU", previewYourStrength = "Deine Stärke", previewEnemyStrength = "Feindstärke",
     previewFavorable = "GÜNSTIG", previewRisky = "UMKÄMPFT", previewSuicide = "SELBSTMORD",
     previewBegin = "Feuer eröffnen", previewCancel = "Position halten", noAlerts = "Im Imperium herrscht Ruhe.",
+    resyncAwaiting = "Warte auf Freigabe des Hosts für Rejoin/Resync...",
+    resyncRequests = "RESYNC-ANFRAGEN - FREIGEBEN, UM DEN SPIELER WIEDERHERZUSTELLEN",
     talentTitle = "ADMIRALSBEFÖRDERUNG", talentPick = "Lernen"
 )
 
