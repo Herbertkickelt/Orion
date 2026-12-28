@@ -61,6 +61,7 @@ import com.stellarorion.strategy.ui.localizedCons
 import com.stellarorion.strategy.ui.localizedName
 import com.stellarorion.strategy.ui.localizedDescription
 import com.stellarorion.strategy.ui.localizedPros
+import com.stellarorion.strategy.ui.localizedTitle
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
