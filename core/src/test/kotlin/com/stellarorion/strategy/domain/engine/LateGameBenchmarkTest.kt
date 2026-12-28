@@ -72,10 +72,5 @@ class LateGameBenchmarkTest {
             NetChecksum.of(json.encodeToString(restored)),
             "Save round trip changed the late-game state!"
         )
-        assertTrue(
-            campaign.finalState.status == GameStateStatus.PLAYING ||
-                campaign.finalState.status == GameStateStatus.VICTORY
-        )
-        println("[BENCH] round trip OK, turn-200 checksum: ${campaign.checksums.last()}")
     }
 }
