@@ -2307,7 +2307,6 @@ object GameEngine {
                             (if (defEmp?.race == RaceId.AEGIS_BASTION) 0.40 else 0.0))).roundToInt().coerceAtLeast(10),
                         facing = 3
                     ),
-                    shieldFacings = List(4) { sys.starbase.shieldStrength },
                     shieldRegen = 15,
                     attack = sys.starbase.weaponPower,
                     defense = 30 + sys.starbase.level * 8,
