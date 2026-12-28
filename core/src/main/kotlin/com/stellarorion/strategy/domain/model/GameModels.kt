@@ -838,6 +838,8 @@ data class GameState(
     val antares: AntaresState = AntaresState(),
     /** Roadmap #16: an admiral leveled up - the player picks a talent. */
     val pendingTalent: PendingTalentChoice? = null,
+    /** Roadmap #33: snoozed alerts resurface when turn >= untilTurn. */
+    val snoozedAlerts: List<SnoozedAlert> = emptyList(),
     /** Per-turn empire snapshots for the statistics charts (roadmap #26). */
     val statsHistory: List<TurnStat> = emptyList(),
     /** Roadmap #31: imperial build queue - items auto-assign to idle colonies. */
@@ -875,6 +877,17 @@ data class TurnStat(
     val pops: Int,
     val techs: Int,
     val score: Int
+)
+
+/** Roadmap #33: a snoozed alert resurfaces automatically after the hide period. */
+@Serializable
+data class SnoozedAlert(
+    val kind: String,
+    val title: String,
+    val detail: String,
+    val tab: String,
+    val systemId: String? = null,
+    val untilTurn: Int
 )
 
 /** Staged quest chain: "The Antares Key". */

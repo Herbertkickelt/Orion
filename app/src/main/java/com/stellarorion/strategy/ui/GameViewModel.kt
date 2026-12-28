@@ -350,6 +350,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun nextTurn() {
         sound.playTurnEnd()
+        // Audio-Tiefe (roadmap #37): ereignisbezogene Signatur-Klaenge.
+        if (_gameState.value.crisis.isActive || _gameState.value.antares.active) sound.playAlarm()
         val prevTurn = _gameState.value.turn
         val result = GameEngine.processNextTurn(_gameState.value)
         _gameState.value = result.nextState
@@ -1109,6 +1111,20 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = "Build focus: ${focus.en}."
     }
 
+    /** Roadmap #33: snooze an alert for N turns (resurfaces automatically). */
+    fun snoozeAlert(kind: String, title: String, detail: String, tab: String, systemId: String?, turns: Int = 5) {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            snoozedAlerts = state.snoozedAlerts + SnoozedAlert(
+                kind = kind, title = title, detail = detail, tab = tab,
+                systemId = systemId, untilTurn = state.turn + turns
+            )
+        )
+        syncMpState()
+        _statusBanner.value = "Alert snoozed for $turns turns."
+    }
+
     /** Roadmap #31: imperial build queue operations. */
     fun queueImperialBuild(type: BuildItemType, itemId: String, cost: Int) {
         sound.playClick()
@@ -1738,7 +1754,7 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
     }
 
     fun resolveEventChoice(choiceId: String) {
-        sound.playVictory()
+        sound.playSenate()
         _gameState.value = GameEngine.applyEventChoice(_gameState.value, choiceId)
     }
 

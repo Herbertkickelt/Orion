@@ -473,6 +473,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                         }
                     }
                 },
+                onSnooze = { n -> vm.snoozeAlert(n.kind, n.title, n.detail, n.tab, n.systemId, 5) },
                 onDismiss = { showNotifications = false }
             )
         }

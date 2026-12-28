@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -656,6 +657,7 @@ fun TalentChoiceDialog(
 fun NotificationDialog(
     notifications: List<com.stellarorion.strategy.domain.engine.GameEngine.GameNotification>,
     onOpenNotification: (com.stellarorion.strategy.domain.engine.GameEngine.GameNotification) -> Unit,
+    onSnooze: (com.stellarorion.strategy.domain.engine.GameEngine.GameNotification) -> Unit,
     onDismiss: () -> Unit
 ) {
     val accent = LocalHudAccent.current
@@ -693,10 +695,13 @@ fun NotificationDialog(
                                 }),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
+                                Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
                                     Text(n.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = OrionColors.TextPrimary)
                                     Text(n.detail, fontSize = 11.sp, color = OrionColors.TextSecondary)
                                     Text(n.tab, style = MonoNumericStyle.copy(fontSize = 9.sp), color = accent)
+                                }
+                                IconButton(onClick = { onSnooze(n) }, modifier = Modifier.size(36.dp)) {
+                                    Icon(Icons.Default.Alarm, contentDescription = "Snooze 5 turns", tint = OrionColors.TextSecondary, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }

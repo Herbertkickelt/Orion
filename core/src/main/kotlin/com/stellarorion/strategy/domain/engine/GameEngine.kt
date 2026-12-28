@@ -346,6 +346,10 @@ object GameEngine {
         val out = mutableListOf<GameNotification>()
         val pid = state.playerEmpireId
         val player = state.empires.firstOrNull { it.id == pid } ?: return out
+        // Roadmap #33: gesnoozte Meldungen ausblenden; abgelaufene aufräumen.
+        val activeSnoozeKeys = state.snoozedAlerts.filter { it.untilTurn > state.turn }
+            .map { it.kind + "|" + it.title }.toSet()
+        val snoozeTurnByKey = state.snoozedAlerts.associate { it.kind + "|" + it.title to it.untilTurn }
 
         // Idle warship fleets
         state.fleets.filter { it.empireId == pid && it.targetSystemId == null && warshipStrength(it) > 0 }
@@ -392,7 +396,8 @@ object GameEngine {
             out += GameNotification("WAR", "CRISIS: ${state.crisis.name}",
                 "Wave ${state.crisis.waveCount} - rally coalition forces!", "STARMAP", state.crisis.targetSystemId)
         }
-        return out
+        // Snooze-Filter: Meldungen mit aktiver Snooze ausblenden (abgelaufene wirken nicht mehr).
+        return out.filter { n -> (n.kind + "|" + n.title) !in activeSnoozeKeys }
     }
 
     // ==================== RESEARCH PASSIVE BONUSES (roadmap #6: tech tree depth) ====================
