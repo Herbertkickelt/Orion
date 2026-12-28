@@ -431,7 +431,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             artifactFound = GameEngine.grantNextArtifact(state, player.id)
         }
 
-        val updatedEmpires = state.empires.map { emp ->
+        var updatedEmpires = state.empires.map { emp ->
             if (emp.id != player.id) emp else when (anomaly) {
                 AnomalyType.PRECURSOR_RUINS -> {
                     val tid = emp.currentTechId

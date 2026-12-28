@@ -943,6 +943,7 @@ fun CodexDialog(
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
+    val lang = LocalAppLanguage.current
     var tab by remember { mutableIntStateOf(0) }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -1063,7 +1064,6 @@ fun CodexDialog(
                             }
                         }
                         3 -> {
-                            val lang = LocalAppLanguage.current
                             val playerEmp = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
                             item {
                                 Text("Ancient Artifacts", style = MaterialTheme.typography.titleMedium, color = OrionColors.AmberGold)
