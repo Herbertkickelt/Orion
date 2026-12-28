@@ -42,12 +42,22 @@ import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.domain.order.MarketSide
+import com.stellarorion.strategy.domain.order.TechQuote
 import com.stellarorion.strategy.domain.view.mapSystemId
 import com.stellarorion.strategy.domain.view.mergeableSystems
 import com.stellarorion.strategy.domain.view.statusText
+import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.LocalBoardInteraction
+import com.stellarorion.strategy.ui.aiDoctrine
+import com.stellarorion.strategy.ui.commandPoints
+import com.stellarorion.strategy.ui.localizedDesc
+import com.stellarorion.strategy.ui.localizedTitle
 import com.stellarorion.strategy.ui.playerFleets
+import com.stellarorion.strategy.ui.techDescription
+import com.stellarorion.strategy.ui.techName
+import com.stellarorion.strategy.ui.techQuotes
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -64,6 +74,7 @@ fun TechTreeScreen(
     val actionsEnabled = LocalBoardInteraction.current?.canOrder != false
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId } ?: return
     var selectedCategory by remember { mutableStateOf<TechCategory?>(null) }
+    val lang = LocalAppLanguage.current
 
     val techs = remember(selectedCategory) {
         if (selectedCategory == null) GameData.TECHNOLOGIES
@@ -112,7 +123,7 @@ fun TechTreeScreen(
                     val curProg = player.techProgress[activeTech.id] ?: 0
                     val frac = (curProg.toFloat() / activeTech.cost.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(activeTech.name, fontWeight = FontWeight.Bold)
+                        Text(activeTech.techName(lang), fontWeight = FontWeight.Bold)
                         Text("$curProg / ${activeTech.cost} RP", style = MonoNumericStyle, color = accent)
                     }
                     LinearProgressIndicator(
@@ -190,13 +201,13 @@ fun TechTreeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("[T${tech.tier}] ${tech.name}", fontWeight = FontWeight.Bold, color = if (lockedOut) OrionColors.TextSecondary else OrionColors.TextPrimary)
+                            Text("[T${tech.tier}] ${tech.techName(lang)}", fontWeight = FontWeight.Bold, color = if (lockedOut) OrionColors.TextSecondary else OrionColors.TextPrimary)
                             Text(
                                 text = tech.category.displayName + (tech.exclusiveGroup?.let { " • Pair: $it" } ?: ""),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = OrionColors.AmberGold
                             )
-                            Text(tech.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                            Text(tech.techDescription(lang), style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                             Text("Cost: ${tech.cost} RP  •  Progress: $progress RP", style = MonoNumericStyle.copy(fontSize = 11.sp), color = accent)
                         }
 
@@ -240,7 +251,7 @@ private fun FilterTabButton(label: String, selected: Boolean, enabled: Boolean =
 @Composable
 fun ShipDesignerScreen(
     gameState: GameState,
-    onSaveDesign: (String, HullSize, List<String>, Int, Int, Int, Int) -> Unit
+    onSaveDesign: (String, HullSize, List<String>) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
@@ -283,7 +294,7 @@ fun ShipDesignerScreen(
                             Text(hull.name, style = MaterialTheme.typography.headlineMedium)
                         }
                         Text(
-                            text = "ATK $attack • DEF $defense • HP $totalHp • SPC $usedSpace/${hull.space} • ${specialEquipped.name}",
+                            text = "ATK $attack • DEF $defense • HP $totalHp • SPC $usedSpace/${hull.space} • $totalCost BC • ${specialEquipped.name}",
                             style = MonoNumericStyle.copy(fontSize = 11.sp),
                             color = if (usedSpace > hull.space) OrionColors.CrimsonDanger else OrionColors.AmberGold
                         )
@@ -311,7 +322,7 @@ fun ShipDesignerScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Button(
-                    onClick = { onSaveDesign(designName, selectedHullSize, equippedIds, attack, defense, totalHp, totalCost) },
+                    onClick = { onSaveDesign(designName, selectedHullSize, equippedIds) },
                     enabled = actionsEnabled && usedSpace <= hull.space && equippedIds.isNotEmpty(),
                     modifier = Modifier.heightIn(min = 54.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF021017))
@@ -419,6 +430,16 @@ fun FleetScreen(
     ) {
         item {
             Text("${str.activeArmadas} (${playerFleets.size})", style = MaterialTheme.typography.labelMedium, color = accent)
+            val cpUsed = playerFleets.commandPoints()
+            val cpCap = GameEngine.commandCapacity(
+                gameState.systems.sumOf { s -> s.planets.count { it.owner == gameState.playerEmpireId } }
+            )
+            val overCommand = cpUsed > cpCap
+            Text(
+                "${str.commandPoints}: $cpUsed/$cpCap${if (overCommand) " — OVER LIMIT (+3 BC/ship)" else ""}",
+                style = MonoNumericStyle.copy(fontSize = 11.sp),
+                color = if (overCommand) OrionColors.CrimsonDanger else OrionColors.TextSecondary
+            )
         }
         if (mergeableSystems.isNotEmpty()) {
             item {
@@ -514,6 +535,9 @@ fun DiplomacyScreen(
     onSignTradeTreaty: (String) -> Unit,
     onProposeResearchPact: (String) -> Unit,
     onBreakTreaty: (String) -> Unit,
+    onBuyTech: (String, TechQuote) -> Unit,
+    onSellTech: (String, TechQuote) -> Unit,
+    onTrainAgent: () -> Unit,
     onExecuteEspionage: (String, EspionageMission) -> Unit,
     onVoteSenate: (Boolean) -> Unit,
     onTradeMarket: (String, Boolean) -> Unit,
@@ -736,8 +760,9 @@ fun DiplomacyScreen(
             val status = player.status[rival.id] ?: DiplomaticStatus.PEACE
             val relation = player.relations[rival.id] ?: 0
             val hasTrade = player.tradeRoutes.any { it.partnerEmpireId == rival.id }
-            val systemsCount = gameState.systems.count { s -> s.planets.any { it.owner == rival.id } }
-            val systemsLabel = if (online) "System count unavailable" else "$systemsCount Systems"
+            val systemsLabel = if (online) "System count unavailable" else {
+                "${gameState.systems.count { sys -> sys.planets.any { it.owner == rival.id } }} Systems"
+            }
 
             Surface(
                 color = OrionColors.PanelSlate,
@@ -746,9 +771,17 @@ fun DiplomacyScreen(
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        val lang = LocalAppLanguage.current
                         Column(modifier = Modifier.weight(1f)) {
                             Text(rival.name, style = MaterialTheme.typography.titleMedium, color = empColor)
                             Text("${rival.category.displayName} • Leader: ${rival.leader} • $systemsLabel", style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                            interaction.aiDoctrine(rival)?.let { doctrine ->
+                                Text(
+                                    "${doctrine.localizedTitle(lang)}: ${doctrine.localizedDesc(lang)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (doctrine == AiPersonality.AGGRESSOR) OrionColors.CrimsonDanger else OrionColors.IndigoAccent
+                                )
+                            }
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(status.name, style = MaterialTheme.typography.labelMedium, color = if (status == DiplomaticStatus.WAR) OrionColors.CrimsonDanger else OrionColors.EmeraldSuccess)
@@ -846,8 +879,23 @@ fun DiplomacyScreen(
                         }
                     }
 
-                    // Covert Espionage Row
+                    Text(
+                        "Spy Network: ${player.spyAgents}/5 agents",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OrionColors.IndigoAccent
+                    )
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = onTrainAgent,
+                            enabled = actionsEnabled && player.spyAgents < 5 && player.bc >= 300,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            border = BorderStroke(1.dp, OrionColors.IndigoAccent),
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.IndigoAccent)
+                            Spacer(Modifier.width(4.dp))
+                            Text(str.trainAgent, fontSize = 10.sp, color = OrionColors.IndigoAccent)
+                        }
                         EspionageMission.entries.forEach { mission ->
                             OutlinedButton(
                                 onClick = { onExecuteEspionage(rival.id, mission) },
@@ -858,6 +906,30 @@ fun DiplomacyScreen(
                                 Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.IndigoAccent)
                                 Spacer(Modifier.width(4.dp))
                                 Text("${mission.title} (${mission.costEp} EP)", fontSize = 10.sp)
+                            }
+                        }
+                    }
+
+                    val offers = remember(gameState, interaction, rival.id) {
+                        MarketSide.entries.flatMap { side -> interaction.techQuotes(gameState, rival, side).map { side to it } }
+                    }
+                    if (offers.isNotEmpty()) {
+                        val language = LocalAppLanguage.current
+                        Text(str.techMarket, style = MaterialTheme.typography.labelSmall, color = OrionColors.AmberGold)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            offers.forEach { (side, quote) ->
+                                val tech = GameData.TECHNOLOGIES.firstOrNull { it.id == quote.tech.value } ?: return@forEach
+                                val buy = side == MarketSide.BUY
+                                val color = if (buy) OrionColors.EmeraldSuccess else OrionColors.AmberGold
+                                OutlinedButton(
+                                    onClick = { if (buy) onBuyTech(rival.id, quote) else onSellTech(rival.id, quote) },
+                                    enabled = actionsEnabled,
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    border = BorderStroke(1.dp, color),
+                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                ) {
+                                    Text("${if (buy) str.buyLabel else str.sellLabel}: ${tech.techName(language)} (${quote.priceBc} BC)", fontSize = 10.sp, color = color, maxLines = 1)
+                                }
                             }
                         }
                     }

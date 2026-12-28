@@ -1,6 +1,7 @@
 package com.stellarorion.strategy.domain.order
 
 import com.stellarorion.strategy.data.GameData
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import kotlinx.serialization.SerializationException
@@ -10,6 +11,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OrderRulesTest {
+    private val runtime = EngineRuntime.seeded(19)
 
     private val strictJson = Json {
         ignoreUnknownKeys = false
@@ -26,7 +28,7 @@ class OrderRulesTest {
                 aiCount = 2,
                 randomEventsEnabled = false,
                 enableCrisis = false
-            )
+            ), runtime
         )
         return base.copy(awaitingHotseatHandoff = false)
     }
@@ -51,6 +53,58 @@ class OrderRulesTest {
         world.fleets.first { it.empireId == empireId }
 
     @Test
+    fun eachHumanBallotCastsOneVoteAndTheLastCommanderResolvesTheSession() {
+        val world = twoHumanWorld()
+        val p1 = world.playerEmpireId
+        val p2 = world.empires.first { it.isPlayer && it.id != p1 }.id
+        val ai = world.empires.first { !it.isPlayer }.id
+        val resolution = SenateResolution("res_free_trade", "Free Trade", "Trade boost", "res_free_trade", sessionTurn = 1)
+        val open = world.copy(senate = world.senate.copy(activeResolution = resolution, humanVotes = emptyMap()))
+        val ballot = Order.Ballot(ResolutionId("res_free_trade"), aye = true)
+        val weight = GameEngine.senateVoteWeight(open.empires.single { it.id == p1 }, open.systems, open.senate.presidentEmpireId)
+
+        assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(open, ai, ballot, runtime))
+        assertEquals(
+            RuleResult.Rejected(Reason.UNAVAILABLE),
+            OrderRules.apply(open, p1, Order.Ballot(ResolutionId("res_peace_summit"), true), runtime)
+        )
+
+        val first = OrderRules.apply(open, p1, ballot, runtime) as RuleResult.Accepted
+        val stillOpen = first.next.senate.activeResolution!!
+        assertEquals(mapOf(p1 to true), first.next.senate.humanVotes)
+        assertEquals(weight, stillOpen.votesFor)
+        assertEquals(0, stillOpen.votesAgainst)
+        assertFalse(p2 in first.next.senate.humanVotes)
+        assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(first.next, p1, ballot, runtime))
+
+        assertEquals(RuleResult.Rejected(Reason.WRONG_PHASE), OrderRules.apply(first.next, p2, ballot, runtime))
+        val p2Turn = first.next.copy(playerEmpireId = p2, activeHumanIndex = 1)
+        val second = OrderRules.apply(p2Turn, p2, ballot, runtime) as RuleResult.Accepted
+        assertNull(second.next.senate.activeResolution)
+        assertTrue(second.next.senate.humanVotes.isEmpty())
+        assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(second.next, p2, ballot, runtime))
+    }
+
+    @Test
+    fun onlyLiveHumanBallotsCountEvenWithAnEmptyTally() {
+        val world = twoHumanWorld()
+        val p1 = world.playerEmpireId
+        val ai = world.empires.first { !it.isPlayer }.id
+        val resolution = SenateResolution("res_free_trade", "Free Trade", "Trade boost", "res_free_trade", sessionTurn = 7)
+        val open = world.copy(
+            senate = world.senate.copy(activeResolution = resolution, humanVotes = mapOf(ai to true, "departed" to false))
+        )
+        val ballot = Order.Ballot(ResolutionId(resolution.id), aye = true)
+        val first = OrderRules.apply(open, p1, ballot, runtime) as RuleResult.Accepted
+        assertNotNull(first.next.senate.activeResolution)
+        assertEquals(mapOf(p1 to true), first.next.senate.humanVotes)
+
+        val zeroTally = open.copy(senate = open.senate.copy(humanVotes = mapOf(p1 to true)))
+        val repeat = OrderRules.apply(zeroTally, p1, ballot, runtime)
+        assertEquals(Reason.UNAVAILABLE, (repeat as? RuleResult.Rejected)?.reason)
+    }
+
+    @Test
     fun orderSerializationRoundTripsAllElevenFamiliesAndRejectsBadBounds() {
         val orders: List<Order> = listOf(
             Order.Empire(EmpireOp.Government(GovernmentType.TECHNOCRACY)),
@@ -59,6 +113,7 @@ class OrderRulesTest {
             Order.Empire(EmpireOp.Directive(ResearchDirective.WEAPONS_FOCUS)),
             Order.Empire(EmpireOp.Research(TechId("comp_1"))),
             Order.Empire(EmpireOp.Recruit(LeaderId("ldr_adm_vance"))),
+            Order.Empire(EmpireOp.TrainSpy),
             Order.Empire(EmpireOp.Market(Resource.ALLOYS, MarketSide.BUY)),
             Order.Empire(
                 EmpireOp.Blueprint(
@@ -71,6 +126,7 @@ class OrderRulesTest {
             ),
             Order.Colony(PlanetId("planet_0_1"), ColonyOp.Allocate(Weight.from(20), Weight.from(50), Weight.from(30))),
             Order.Colony(PlanetId("planet_0_1"), ColonyOp.Governor(on = true)),
+            Order.Colony(PlanetId("planet_0_1"), ColonyOp.Specialize(PlanetSpecialization.RESEARCH)),
             Order.Colony(PlanetId("planet_0_1"), ColonyOp.Enqueue(Project.Building(BuildingType.RESEARCH_LAB))),
             Order.Colony(PlanetId("planet_0_1"), ColonyOp.Enqueue(Project.Hull(HullSize.SCOUT))),
             Order.Colony(PlanetId("planet_0_1"), ColonyOp.Enqueue(Project.Blueprint(DesignId("design_1")))),
@@ -81,6 +137,7 @@ class OrderRulesTest {
             Order.System(BeaconId("sys_0"), SystemOp.MINE),
             Order.System(BeaconId("sys_0"), SystemOp.STARBASE),
             Order.System(BeaconId("sys_0"), SystemOp.MERGE),
+            Order.System(BeaconId("sys_0"), SystemOp.OUTPOST),
             Order.AtPlanet(PlanetId("planet_1_1"), OrbitOp.SETTLE),
             Order.AtPlanet(PlanetId("planet_1_1"), OrbitOp.ENGAGE),
             Order.AtPlanet(PlanetId("planet_1_1"), OrbitOp.LAND),
@@ -89,6 +146,8 @@ class OrderRulesTest {
             Order.Fleet(FleetId("fleet_1"), FleetOp.Explore(on = true)),
             Order.Contact(EmpireId("emp_ai_1"), ForeignOp.Treaty(TreatyIntent.DECLARE_WAR)),
             Order.Contact(EmpireId("emp_ai_1"), ForeignOp.Spy(EspionageMission.STEAL_TECH)),
+            Order.Contact(EmpireId("emp_ai_1"), ForeignOp.BuyTech(TechId("comp_1"))),
+            Order.Contact(EmpireId("emp_ai_1"), ForeignOp.SellTech(TechId("prop_1"))),
             Order.Ballot(ResolutionId("res_free_trade"), aye = true),
             Order.Battle(BattleOp.Move(UnitId("atk_1"), Cell.at(2, 2))),
             Order.Battle(BattleOp.Boost(UnitId("atk_1"))),
@@ -132,44 +191,44 @@ class OrderRulesTest {
         var world = twoHumanWorld()
         val p1 = world.playerEmpireId
 
-        val gov = OrderRules.apply(world, p1, Order.Empire(EmpireOp.Government(GovernmentType.AUTOCRACY)))
+        val gov = OrderRules.apply(world, p1, Order.Empire(EmpireOp.Government(GovernmentType.AUTOCRACY)), runtime)
         assertTrue(gov is RuleResult.Accepted)
         world = (gov as RuleResult.Accepted).next
         assertEquals(GovernmentType.AUTOCRACY, world.empires.first { it.id == p1 }.government)
 
         val p2 = world.empires.first { it.isPlayer && it.id != p1 }.id
-        val wrongTurn = OrderRules.apply(world, p2, Order.Empire(EmpireOp.Government(GovernmentType.DEMOCRACY)))
+        val wrongTurn = OrderRules.apply(world, p2, Order.Empire(EmpireOp.Government(GovernmentType.DEMOCRACY)), runtime)
         assertEquals(RuleResult.Rejected(Reason.WRONG_PHASE), wrongTurn)
 
         for (edict in listOf(PolicyEdict.FREE_MARKET, PolicyEdict.SCIENCE_GRANTS, PolicyEdict.ECO_SUBSIDIES)) {
-            world = (OrderRules.apply(world, p1, Order.Empire(EmpireOp.Policy(edict, true))) as RuleResult.Accepted).next
+            world = (OrderRules.apply(world, p1, Order.Empire(EmpireOp.Policy(edict, true)), runtime) as RuleResult.Accepted).next
         }
-        val fourthPolicy = OrderRules.apply(world, p1, Order.Empire(EmpireOp.Policy(PolicyEdict.WAR_ECONOMY, true)))
+        val fourthPolicy = OrderRules.apply(world, p1, Order.Empire(EmpireOp.Policy(PolicyEdict.WAR_ECONOMY, true)), runtime)
         assertEquals(RuleResult.Rejected(Reason.LIMIT), fourthPolicy)
 
-        world = (OrderRules.apply(world, p1, Order.Empire(EmpireOp.Tax(TaxPercent.from(30)))) as RuleResult.Accepted).next
-        world = (OrderRules.apply(world, p1, Order.Empire(EmpireOp.Directive(ResearchDirective.PROPULSION_FOCUS))) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Empire(EmpireOp.Tax(TaxPercent.from(30))), runtime) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Empire(EmpireOp.Directive(ResearchDirective.PROPULSION_FOCUS)), runtime) as RuleResult.Accepted).next
         assertEquals(30, world.empires.first { it.id == p1 }.taxRate)
         assertEquals(ResearchDirective.PROPULSION_FOCUS, world.empires.first { it.id == p1 }.researchDirective)
 
         val bcBefore = world.empires.first { it.id == p1 }.bc
-        world = (OrderRules.apply(world, p1, Order.Empire(EmpireOp.Market(Resource.ALLOYS, MarketSide.BUY))) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Empire(EmpireOp.Market(Resource.ALLOYS, MarketSide.BUY)), runtime) as RuleResult.Accepted).next
         assertEquals(bcBefore - 80, world.empires.first { it.id == p1 }.bc)
 
         val brokeWorld = world.copy(empires = world.empires.map { if (it.id == p1) it.copy(bc = 10) else it })
         assertEquals(
             RuleResult.Rejected(Reason.INSUFFICIENT),
-            OrderRules.apply(brokeWorld, p1, Order.Empire(EmpireOp.Market(Resource.ALLOYS, MarketSide.BUY)))
+            OrderRules.apply(brokeWorld, p1, Order.Empire(EmpireOp.Market(Resource.ALLOYS, MarketSide.BUY)), runtime)
         )
 
         val candidate = world.empires.first { it.id == p1 }.availableLeaders.first()
-        val recruited = OrderRules.apply(world, p1, Order.Empire(EmpireOp.Recruit(LeaderId(candidate.id))))
+        val recruited = OrderRules.apply(world, p1, Order.Empire(EmpireOp.Recruit(LeaderId(candidate.id))), runtime)
         assertTrue(recruited is RuleResult.Accepted)
         val afterRecruit = (recruited as RuleResult.Accepted).next
         assertTrue(afterRecruit.empires.first { it.id == p1 }.leaders.any { it.id == candidate.id })
         assertEquals(
             RuleResult.Rejected(Reason.UNAVAILABLE),
-            OrderRules.apply(afterRecruit, p1, Order.Empire(EmpireOp.Recruit(LeaderId(candidate.id))))
+            OrderRules.apply(afterRecruit, p1, Order.Empire(EmpireOp.Recruit(LeaderId(candidate.id))), runtime)
         )
     }
 
@@ -184,7 +243,7 @@ class OrderRulesTest {
             activeHumanIndex = 1,
             empires = base.empires.map { if (it.id == p2) it.copy(researchPoints = 60, currentTechId = null) else it }
         )
-        val res = OrderRules.apply(p2Ready, p2, Order.Empire(EmpireOp.Research(TechId("comp_1"))))
+        val res = OrderRules.apply(p2Ready, p2, Order.Empire(EmpireOp.Research(TechId("comp_1"))), runtime)
         assertTrue(res is RuleResult.Accepted)
         val afterRes = (res as RuleResult.Accepted).next
         assertEquals(p2, afterRes.playerEmpireId)
@@ -203,14 +262,14 @@ class OrderRulesTest {
             }
         )
         fun research(id: String) = Order.Empire(EmpireOp.Research(TechId(id)))
-        val funded = (OrderRules.apply(exclusive, p2, research("comp_2")) as RuleResult.Accepted).next
+        val funded = (OrderRules.apply(exclusive, p2, research("comp_2"), runtime) as RuleResult.Accepted).next
         val guest = funded.empires.single { it.id == p2 }
         assertEquals(120, guest.techProgress["comp_2"])
         assertEquals(0, guest.researchPoints)
         assertNull(guest.currentTechId)
         assertTrue("comp_2" in guest.researchedTechs && "comp_2b" in guest.lockedTechIds)
         for (closed in listOf("comp_2", "comp_2b")) {
-            assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(funded, p2, research(closed)))
+            assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(funded, p2, research(closed), runtime))
         }
         assertEquals(base.empires.filterNot { it.id == p2 }, funded.empires.filterNot { it.id == p2 })
         assertEquals(p2, funded.playerEmpireId)
@@ -225,9 +284,9 @@ class OrderRulesTest {
         )
         assertEquals(
             RuleResult.Rejected(Reason.WRONG_PHASE),
-            OrderRules.apply(eventWorld, p2, Order.Event(EventId(dilemma.id), EventOp.Choose(ChoiceId(choice.id))))
+            OrderRules.apply(eventWorld, p2, Order.Event(EventId(dilemma.id), EventOp.Choose(ChoiceId(choice.id))), runtime)
         )
-        val evRes = OrderRules.apply(eventWorld, p1, Order.Event(EventId(dilemma.id), EventOp.Choose(ChoiceId(choice.id))))
+        val evRes = OrderRules.apply(eventWorld, p1, Order.Event(EventId(dilemma.id), EventOp.Choose(ChoiceId(choice.id))), runtime)
         assertTrue(evRes is RuleResult.Accepted)
         val afterEv = (evRes as RuleResult.Accepted).next
         assertNull(afterEv.activeEvent)
@@ -249,7 +308,7 @@ class OrderRulesTest {
         )
         assertEquals(
             RuleResult.Rejected(Reason.UNAVAILABLE),
-            OrderRules.apply(world, p1, Order.Empire(EmpireOp.Blueprint(lockedSpec)))
+            OrderRules.apply(world, p1, Order.Empire(EmpireOp.Blueprint(lockedSpec)), runtime)
         )
 
         val fatSpec = BlueprintSpec.from(
@@ -259,7 +318,7 @@ class OrderRulesTest {
         )
         assertEquals(
             RuleResult.Rejected(Reason.LIMIT),
-            OrderRules.apply(world, p1, Order.Empire(EmpireOp.Blueprint(fatSpec)))
+            OrderRules.apply(world, p1, Order.Empire(EmpireOp.Blueprint(fatSpec)), runtime)
         )
 
         val validSpec = BlueprintSpec.from(
@@ -278,7 +337,7 @@ class OrderRulesTest {
             special = SpecialModule.NONE
         )
         assertEquals(expectedQuote, Shipyard.quote(validSpec, emptySet()))
-        val created = OrderRules.apply(world, p1, Order.Empire(EmpireOp.Blueprint(validSpec)))
+        val created = OrderRules.apply(world, p1, Order.Empire(EmpireOp.Blueprint(validSpec)), runtime)
         assertTrue(created is RuleResult.Accepted)
         world = (created as RuleResult.Accepted).next
 
@@ -295,7 +354,7 @@ class OrderRulesTest {
         val queued = OrderRules.apply(
             world,
             p1,
-            Order.Colony(PlanetId(p1Planet.id), ColonyOp.Enqueue(Project.Blueprint(DesignId(design.id))))
+            Order.Colony(PlanetId(p1Planet.id), ColonyOp.Enqueue(Project.Blueprint(DesignId(design.id)))), runtime
         )
         assertTrue(queued is RuleResult.Accepted)
         val afterQueue = (queued as RuleResult.Accepted).next
@@ -310,7 +369,7 @@ class OrderRulesTest {
             OrderRules.apply(
                 p2Turn,
                 p2,
-                Order.Colony(PlanetId(p2Planet.id), ColonyOp.Enqueue(Project.Blueprint(DesignId(design.id))))
+                Order.Colony(PlanetId(p2Planet.id), ColonyOp.Enqueue(Project.Blueprint(DesignId(design.id)))), runtime
             )
         )
     }
@@ -327,26 +386,26 @@ class OrderRulesTest {
 
         assertEquals(
             RuleResult.Rejected(Reason.UNAVAILABLE),
-            OrderRules.apply(world, p1, Order.Colony(PlanetId(p2Planet.id), ColonyOp.Governor(true)))
+            OrderRules.apply(world, p1, Order.Colony(PlanetId(p2Planet.id), ColonyOp.Governor(true)), runtime)
         )
-        world = (OrderRules.apply(world, p1, Order.Colony(PlanetId(p1Planet.id), ColonyOp.Allocate(Weight.from(10), Weight.from(60), Weight.from(30)))) as RuleResult.Accepted).next
-        world = (OrderRules.apply(world, p1, Order.Colony(PlanetId(p1Planet.id), ColonyOp.Governor(true))) as RuleResult.Accepted).next
-        world = (OrderRules.apply(world, p1, Order.Colony(PlanetId(p1Planet.id), ColonyOp.Enqueue(Project.Hull(HullSize.SCOUT)))) as RuleResult.Accepted).next
-        world = (OrderRules.apply(world, p1, Order.Colony(PlanetId(p1Planet.id), ColonyOp.Rush)) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Colony(PlanetId(p1Planet.id), ColonyOp.Allocate(Weight.from(10), Weight.from(60), Weight.from(30))), runtime) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Colony(PlanetId(p1Planet.id), ColonyOp.Governor(true)), runtime) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Colony(PlanetId(p1Planet.id), ColonyOp.Enqueue(Project.Hull(HullSize.SCOUT))), runtime) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Colony(PlanetId(p1Planet.id), ColonyOp.Rush), runtime) as RuleResult.Accepted).next
 
         val (p2Sys, _) = firstOwnedPlanet(world, p2)
-        assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(world, p1, Order.System(BeaconId(p2Sys.id), SystemOp.STARBASE)))
-        world = (OrderRules.apply(world, p1, Order.System(BeaconId(p1Sys.id), SystemOp.STARBASE)) as RuleResult.Accepted).next
+        assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(world, p1, Order.System(BeaconId(p2Sys.id), SystemOp.STARBASE), runtime))
+        world = (OrderRules.apply(world, p1, Order.System(BeaconId(p1Sys.id), SystemOp.STARBASE), runtime) as RuleResult.Accepted).next
 
         val destSys = world.systems.first { it.id != p1Sys.id }
-        assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(world, p1, Order.Fleet(FleetId(p2Fleet.id), FleetOp.Formation(BattleFormation.WEDGE))))
-        assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(world, p1, Order.Fleet(FleetId(p2Fleet.id), FleetOp.Send(BeaconId(destSys.id)))))
+        assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(world, p1, Order.Fleet(FleetId(p2Fleet.id), FleetOp.Formation(BattleFormation.WEDGE)), runtime))
+        assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), OrderRules.apply(world, p1, Order.Fleet(FleetId(p2Fleet.id), FleetOp.Send(BeaconId(destSys.id))), runtime))
 
-        world = (OrderRules.apply(world, p1, Order.Fleet(FleetId(p1Fleet.id), FleetOp.Formation(BattleFormation.PHALANX))) as RuleResult.Accepted).next
-        world = (OrderRules.apply(world, p1, Order.Fleet(FleetId(p1Fleet.id), FleetOp.Explore(true))) as RuleResult.Accepted).next
-        world = (OrderRules.apply(world, p1, Order.Fleet(FleetId(p1Fleet.id), FleetOp.Send(BeaconId(destSys.id)))) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Fleet(FleetId(p1Fleet.id), FleetOp.Formation(BattleFormation.PHALANX)), runtime) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Fleet(FleetId(p1Fleet.id), FleetOp.Explore(true)), runtime) as RuleResult.Accepted).next
+        world = (OrderRules.apply(world, p1, Order.Fleet(FleetId(p1Fleet.id), FleetOp.Send(BeaconId(destSys.id))), runtime) as RuleResult.Accepted).next
 
-        val mergeFail = OrderRules.apply(world, p1, Order.System(BeaconId(p1Sys.id), SystemOp.MERGE))
+        val mergeFail = OrderRules.apply(world, p1, Order.System(BeaconId(p1Sys.id), SystemOp.MERGE), runtime)
         assertEquals(RuleResult.Rejected(Reason.UNAVAILABLE), mergeFail)
 
         val (unownedSys, unownedPlanet) = firstUnownedPlanet(world)
@@ -357,7 +416,7 @@ class OrderRulesTest {
                 else it
             }
         )
-        val settled = OrderRules.apply(settleWorld, p1, Order.AtPlanet(PlanetId(unownedPlanet.id), OrbitOp.SETTLE))
+        val settled = OrderRules.apply(settleWorld, p1, Order.AtPlanet(PlanetId(unownedPlanet.id), OrbitOp.SETTLE), runtime)
         assertTrue(settled is RuleResult.Accepted)
         val afterSettle = (settled as RuleResult.Accepted).next
         assertEquals(p1, afterSettle.systems.flatMap { it.planets }.first { it.id == unownedPlanet.id }.owner)
@@ -370,7 +429,7 @@ class OrderRulesTest {
         val p2 = world.empires.first { it.isPlayer && it.id != p1 }.id
         val ai = world.empires.first { !it.isPlayer }.id
 
-        val war = OrderRules.apply(world, p1, Order.Contact(EmpireId(ai), ForeignOp.Treaty(TreatyIntent.DECLARE_WAR)))
+        val war = OrderRules.apply(world, p1, Order.Contact(EmpireId(ai), ForeignOp.Treaty(TreatyIntent.DECLARE_WAR)), runtime)
         assertTrue(war is RuleResult.Accepted)
         world = (war as RuleResult.Accepted).next
         assertEquals(DiplomaticStatus.WAR, world.empires.first { it.id == p1 }.status[ai])
@@ -378,19 +437,20 @@ class OrderRulesTest {
         val noEp = world.copy(empires = world.empires.map { if (it.id == p1) it.copy(espionagePoints = 0) else it })
         assertEquals(
             RuleResult.Rejected(Reason.INSUFFICIENT),
-            OrderRules.apply(noEp, p1, Order.Contact(EmpireId(ai), ForeignOp.Spy(EspionageMission.STEAL_TECH)))
+            OrderRules.apply(noEp, p1, Order.Contact(EmpireId(ai), ForeignOp.Spy(EspionageMission.STEAL_TECH)), runtime)
         )
         val withEp = world.copy(empires = world.empires.map { if (it.id == p1) it.copy(espionagePoints = 100) else it })
-        val spy = OrderRules.apply(withEp, p1, Order.Contact(EmpireId(ai), ForeignOp.Spy(EspionageMission.STEAL_TECH)))
+        val spy = OrderRules.apply(withEp, p1, Order.Contact(EmpireId(ai), ForeignOp.Spy(EspionageMission.STEAL_TECH)), runtime)
         assertTrue(spy is RuleResult.Accepted)
         world = (spy as RuleResult.Accepted).next
         assertEquals(100 - EspionageMission.STEAL_TECH.costEp, world.empires.first { it.id == p1 }.espionagePoints)
 
         val resDef = SenateResolution("res_free_trade", "Free Trade", "Trade boost", "res_free_trade", sessionTurn = 1)
         val ballotWorld = world.copy(senate = world.senate.copy(activeResolution = resDef))
-        val voted = OrderRules.apply(ballotWorld, p1, Order.Ballot(ResolutionId("res_free_trade"), aye = true))
+        val voted = OrderRules.apply(ballotWorld, p1, Order.Ballot(ResolutionId("res_free_trade"), aye = true), runtime)
         assertTrue(voted is RuleResult.Accepted)
-        assertNull((voted as RuleResult.Accepted).next.senate.activeResolution)
+        assertEquals(mapOf(p1 to true), (voted as RuleResult.Accepted).next.senate.humanVotes)
+        assertEquals(resDef.id, voted.next.senate.activeResolution?.id)
 
         val (p2Sys, p2Planet) = firstOwnedPlanet(world, p2)
         val battleWorld = world.copy(
@@ -406,21 +466,21 @@ class OrderRulesTest {
                 }
             }
         )
-        val engaged = OrderRules.apply(battleWorld, p1, Order.AtPlanet(PlanetId(p2Planet.id), OrbitOp.ENGAGE))
+        val engaged = OrderRules.apply(battleWorld, p1, Order.AtPlanet(PlanetId(p2Planet.id), OrbitOp.ENGAGE), runtime)
         assertTrue(engaged is RuleResult.Accepted)
         var combatWorld = (engaged as RuleResult.Accepted).next
         assertNotNull(combatWorld.activeCombat)
-        assertEquals(RuleResult.Rejected(Reason.WRONG_PHASE), OrderRules.apply(combatWorld, p1, Order.EndStrategyTurn))
+        assertEquals(RuleResult.Rejected(Reason.WRONG_PHASE), OrderRules.apply(combatWorld, p1, Order.EndStrategyTurn, runtime))
         val enemyUnit = combatWorld.activeCombat!!.units.first { it.empireId == p2 }
         assertEquals(
             RuleResult.Rejected(Reason.UNAVAILABLE),
-            OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.Move(UnitId(enemyUnit.id), Cell.at(5, 3))))
+            OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.Move(UnitId(enemyUnit.id), Cell.at(5, 3))), runtime)
         )
         val ownUnit = combatWorld.activeCombat!!.units.first { it.empireId == p1 }
-        combatWorld = (OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.Boost(UnitId(ownUnit.id)))) as RuleResult.Accepted).next
-        combatWorld = (OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.Rotate(UnitId(ownUnit.id), true))) as RuleResult.Accepted).next
-        combatWorld = (OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.EndRound)) as RuleResult.Accepted).next
-        combatWorld = (OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.Close)) as RuleResult.Accepted).next
+        combatWorld = (OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.Boost(UnitId(ownUnit.id))), runtime) as RuleResult.Accepted).next
+        combatWorld = (OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.Rotate(UnitId(ownUnit.id), true)), runtime) as RuleResult.Accepted).next
+        combatWorld = (OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.EndRound), runtime) as RuleResult.Accepted).next
+        combatWorld = (OrderRules.apply(combatWorld, p1, Order.Battle(BattleOp.Close), runtime) as RuleResult.Accepted).next
         assertNull(combatWorld.activeCombat)
 
         val landingWorld = battleWorld.copy(
@@ -428,18 +488,18 @@ class OrderRulesTest {
                 if (f.empireId == p1) f.copy(ships = f.ships + FleetShip("transport_ship", 2)) else f
             }
         )
-        val landed = OrderRules.apply(landingWorld, p1, Order.AtPlanet(PlanetId(p2Planet.id), OrbitOp.LAND))
+        val landed = OrderRules.apply(landingWorld, p1, Order.AtPlanet(PlanetId(p2Planet.id), OrbitOp.LAND), runtime)
         assertTrue(landed is RuleResult.Accepted)
         var invWorld = (landed as RuleResult.Accepted).next
         assertNotNull(invWorld.activeInvasion)
-        assertEquals(RuleResult.Rejected(Reason.WRONG_PHASE), OrderRules.apply(invWorld, p2, Order.Landing(LandingOp.Wave)))
-        invWorld = (OrderRules.apply(invWorld, p1, Order.Landing(LandingOp.Tactic(InvasionTactic.SIEGE))) as RuleResult.Accepted).next
-        invWorld = (OrderRules.apply(invWorld, p1, Order.Landing(LandingOp.Bombard)) as RuleResult.Accepted).next
-        invWorld = (OrderRules.apply(invWorld, p1, Order.Landing(LandingOp.Wave)) as RuleResult.Accepted).next
-        invWorld = (OrderRules.apply(invWorld, p1, Order.Landing(LandingOp.Close)) as RuleResult.Accepted).next
+        assertEquals(RuleResult.Rejected(Reason.WRONG_PHASE), OrderRules.apply(invWorld, p2, Order.Landing(LandingOp.Wave), runtime))
+        invWorld = (OrderRules.apply(invWorld, p1, Order.Landing(LandingOp.Tactic(InvasionTactic.SIEGE)), runtime) as RuleResult.Accepted).next
+        invWorld = (OrderRules.apply(invWorld, p1, Order.Landing(LandingOp.Bombard), runtime) as RuleResult.Accepted).next
+        invWorld = (OrderRules.apply(invWorld, p1, Order.Landing(LandingOp.Wave), runtime) as RuleResult.Accepted).next
+        invWorld = (OrderRules.apply(invWorld, p1, Order.Landing(LandingOp.Close), runtime) as RuleResult.Accepted).next
         assertNull(invWorld.activeInvasion)
 
-        val ended = OrderRules.apply(world, p1, Order.EndStrategyTurn)
+        val ended = OrderRules.apply(world, p1, Order.EndStrategyTurn, runtime)
         assertTrue(ended is RuleResult.Accepted)
         val nextWorld = (ended as RuleResult.Accepted).next
         assertEquals(p2, nextWorld.playerEmpireId)
@@ -468,15 +528,15 @@ class OrderRulesTest {
         )
         assertEquals(
             RuleResult.Rejected(Reason.UNAVAILABLE),
-            OrderRules.apply(civilianWorld, p1, Order.AtPlanet(PlanetId(targetPlanet.id), OrbitOp.ENGAGE))
+            OrderRules.apply(civilianWorld, p1, Order.AtPlanet(PlanetId(targetPlanet.id), OrbitOp.ENGAGE), runtime)
         )
         val civilianView = com.stellarorion.strategy.domain.view.SeatProjector.project(
             civilianWorld, com.stellarorion.strategy.domain.view.Seat.HOST,
             mapOf(com.stellarorion.strategy.domain.view.Seat.HOST to p1), emptyMap()
         )
         assertFalse(civilianView.ownFleets.single { it.id.value == civilianFleet.id }.canFightInOrbit)
-        val atWar = (OrderRules.apply(civilianWorld, p1, Order.Contact(EmpireId(p2), ForeignOp.Treaty(TreatyIntent.DECLARE_WAR))) as RuleResult.Accepted).next
-        val landing = OrderRules.apply(atWar, p1, Order.AtPlanet(PlanetId(targetPlanet.id), OrbitOp.LAND))
+        val atWar = (OrderRules.apply(civilianWorld, p1, Order.Contact(EmpireId(p2), ForeignOp.Treaty(TreatyIntent.DECLARE_WAR)), runtime) as RuleResult.Accepted).next
+        val landing = OrderRules.apply(atWar, p1, Order.AtPlanet(PlanetId(targetPlanet.id), OrbitOp.LAND), runtime)
         assertTrue(landing is RuleResult.Accepted)
         assertEquals(1, (landing as RuleResult.Accepted).next.activeInvasion?.transportsCommitted)
 
@@ -485,7 +545,7 @@ class OrderRulesTest {
             empires = civilianWorld.empires.map { if (it.id == p1) it.copy(customDesigns = listOf(warship)) else it },
             fleets = civilianWorld.fleets.map { if (it.id == civilianFleet.id) it.copy(ships = listOf(FleetShip(warship.id, 1))) else it }
         )
-        val accepted = OrderRules.apply(militaryWorld, p1, Order.AtPlanet(PlanetId(targetPlanet.id), OrbitOp.ENGAGE))
+        val accepted = OrderRules.apply(militaryWorld, p1, Order.AtPlanet(PlanetId(targetPlanet.id), OrbitOp.ENGAGE), runtime)
         assertTrue(accepted is RuleResult.Accepted)
         assertNotNull((accepted as RuleResult.Accepted).next.activeCombat)
     }
@@ -510,7 +570,7 @@ class OrderRulesTest {
             fleets = world.fleets.filter { it.empireId != p1 } + carrier
         )
 
-        val settled = OrderRules.apply(ready, p1, Order.AtPlanet(PlanetId(targetPlanet.id), OrbitOp.SETTLE))
+        val settled = OrderRules.apply(ready, p1, Order.AtPlanet(PlanetId(targetPlanet.id), OrbitOp.SETTLE), runtime)
 
         assertTrue(settled is RuleResult.Accepted)
         val next = (settled as RuleResult.Accepted).next

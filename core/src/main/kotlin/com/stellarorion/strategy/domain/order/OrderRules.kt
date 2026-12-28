@@ -1,16 +1,16 @@
 package com.stellarorion.strategy.domain.order
 
 import com.stellarorion.strategy.data.GameData
+import com.stellarorion.strategy.domain.engine.EngineRuntime
+import com.stellarorion.strategy.domain.engine.EspionageRules
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.engine.SystemVisibility
 import com.stellarorion.strategy.domain.engine.TurnResult
 import com.stellarorion.strategy.domain.model.*
 import kotlinx.serialization.Serializable
-import java.util.UUID
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.random.Random
 
 @Serializable
 enum class Reason {
@@ -42,6 +42,10 @@ object OrderRules {
     const val MAX_BUILD_QUEUE = 5
     const val MAX_CUSTOM_DESIGNS = 32
     const val MAX_HULLS = 256
+    const val MAX_TECH_QUOTES = 4
+    const val MAX_TECH_PRICE_BC = 1_000_000
+    const val MAX_SPY_AGENTS = 5
+    private const val SPY_COST_BC = 300
     internal const val MAX_AI_COUNT = 4
     internal const val MAX_TURN_LIMIT = 80
     private const val STARBASE_COST_BC = 150
@@ -64,7 +68,7 @@ object OrderRules {
         }
         val invasion = world.activeInvasion
         if (invasion != null) return ActivePhase.LANDING to invasion.attackerEmpireId
-        if (world.activeEvent != null) return ActivePhase.EVENT to world.playerEmpireId
+        if (world.activeEvent != null) return ActivePhase.EVENT to world.eventDecisionEmpireId
         return ActivePhase.STRATEGY to world.playerEmpireId
     }
 
@@ -72,6 +76,7 @@ object OrderRules {
         world: GameState,
         actorEmpireId: String,
         order: Order,
+        runtime: EngineRuntime,
         rememberedPlanets: Set<String> = emptySet()
     ): RuleResult {
         val actor = world.empires.firstOrNull { it.id == actorEmpireId && it.isPlayer }
@@ -83,32 +88,32 @@ object OrderRules {
         return when (phase) {
             ActivePhase.BATTLE -> {
                 if (order !is Order.Battle) RuleResult.Rejected(Reason.WRONG_PHASE)
-                else applyBattle(world, actor, order.op)
+                else applyBattle(world, actor, order.op, runtime)
             }
             ActivePhase.LANDING -> {
                 if (order !is Order.Landing) RuleResult.Rejected(Reason.WRONG_PHASE)
-                else applyLanding(world, actor, order.op)
+                else applyLanding(world, actor, order.op, runtime)
             }
             ActivePhase.EVENT -> {
                 if (order !is Order.Event) RuleResult.Rejected(Reason.WRONG_PHASE)
                 else applyEvent(world, actor, order.event, order.op)
             }
             ActivePhase.STRATEGY -> when (order) {
-                is Order.Empire -> applyEmpire(world, actor, order.op)
+                is Order.Empire -> applyEmpire(world, actor, order.op, runtime)
                 is Order.Colony -> applyColony(world, actor, order.id, order.op)
-                is Order.System -> applySystem(world, actor, order.id, order.op)
-                is Order.AtPlanet -> applyAtPlanet(world, actor, order.id, order.op)
+                is Order.System -> applySystem(world, actor, order.id, order.op, runtime)
+                is Order.AtPlanet -> applyAtPlanet(world, actor, order.id, order.op, runtime)
                 is Order.Fleet -> applyFleet(world, actor, order.id, order.op, rememberedPlanets)
-                is Order.Contact -> applyContact(world, actor, order.other, order.op)
-                is Order.Ballot -> applyBallot(world, actor, order.resolution, order.aye)
-                Order.EndStrategyTurn -> applyEndStrategyTurn(world)
+                is Order.Contact -> applyContact(world, actor, order.other, order.op, runtime)
+                is Order.Ballot -> applyBallot(world, actor, order.resolution, order.aye, runtime)
+                Order.EndStrategyTurn -> applyEndStrategyTurn(world, runtime)
                 is Order.Battle, is Order.Landing, is Order.Event -> RuleResult.Rejected(Reason.WRONG_PHASE)
             }
             ActivePhase.FINISHED -> RuleResult.Rejected(Reason.CLOSED)
         }
     }
 
-    private fun applyEmpire(world: GameState, actor: Empire, op: EmpireOp): RuleResult {
+    private fun applyEmpire(world: GameState, actor: Empire, op: EmpireOp, runtime: EngineRuntime): RuleResult {
         return when (op) {
         is EmpireOp.Government -> acceptEmpire(
             world,
@@ -146,6 +151,12 @@ object OrderRules {
             val restored = if (updated.playerEmpireId == priorCursor) updated else updated.copy(playerEmpireId = priorCursor)
             val notice = if (bank > 0) "Researching ${tech.name} (+$bank banked RP applied)." else "Now researching ${tech.name}."
             RuleResult.Accepted(restored, OwnNotice(notice))
+        }
+        EmpireOp.TrainSpy -> {
+            if (actor.spyAgents >= MAX_SPY_AGENTS) return RuleResult.Rejected(Reason.LIMIT)
+            if (actor.bc < SPY_COST_BC) return RuleResult.Rejected(Reason.INSUFFICIENT)
+            acceptEmpire(world, actor.copy(bc = actor.bc - SPY_COST_BC, spyAgents = actor.spyAgents + 1),
+                OwnNotice("Spy trained for $SPY_COST_BC BC."))
         }
         is EmpireOp.Recruit -> {
             val candidate = actor.availableLeaders.firstOrNull { it.id == op.candidate.value }
@@ -195,10 +206,8 @@ object OrderRules {
             val knownTechs = actor.researchedTechs.map(::TechId).toSet()
             Shipyard.validateReason(op.spec, knownTechs)?.let { return RuleResult.Rejected(it) }
             val quote = Shipyard.quote(op.spec, knownTechs) ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
-            val existingIds = actor.customDesigns.map { it.id }.toSet()
-            val derivedId = generateUniqueId("design", existingIds)
             val design = ShipDesign(
-                id = derivedId,
+                id = runtime.entityId("design"),
                 empireId = actor.id,
                 name = op.spec.name.text,
                 hull = op.spec.hull,
@@ -235,6 +244,7 @@ object OrderRules {
                 )
             }
             is ColonyOp.Governor -> RuleResult.Accepted(replacePlanet(world, planet.copy(autoGovernor = op.on)))
+            is ColonyOp.Specialize -> RuleResult.Accepted(replacePlanet(world, planet.copy(specialization = op.value)))
             is ColonyOp.Enqueue -> {
                 if (planet.currentBuild != null && planet.buildQueue.size >= MAX_BUILD_QUEUE) {
                     return RuleResult.Rejected(Reason.LIMIT)
@@ -325,7 +335,7 @@ object OrderRules {
         }
     }
 
-    private fun applySystem(world: GameState, actor: Empire, beaconId: BeaconId, op: SystemOp): RuleResult {
+    private fun applySystem(world: GameState, actor: Empire, beaconId: BeaconId, op: SystemOp, runtime: EngineRuntime): RuleResult {
         val sys = world.systems.firstOrNull { it.id == beaconId.value }
             ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
         val hasColony = sys.planets.any { it.owner == actor.id }
@@ -363,6 +373,21 @@ object OrderRules {
                     listOf("Scanned ${anomaly.title} in ${sys.name}: ${anomaly.rewardDesc}.")
                 )
             }
+            SystemOp.OUTPOST -> {
+                if (sys.outpostOwnerId != null || sys.planets.any { it.owner != null } || sys.guardian?.defeated == false) {
+                    return RuleResult.Rejected(Reason.UNAVAILABLE)
+                }
+                val fleets = consumeColonyHull(world, sys, actor) ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
+                val outpost = sys.copy(
+                    outpostOwnerId = actor.id,
+                    exploredBy = (sys.exploredBy + actor.id).distinct(),
+                    culturalInfluence = sys.culturalInfluence + (actor.id to ((sys.culturalInfluence[actor.id] ?: 0) + 50))
+                )
+                RuleResult.Accepted(
+                    world.copy(systems = world.systems.map { if (it.id == sys.id) outpost else it }, fleets = fleets),
+                    OwnNotice("Outpost founded at ${sys.name}.")
+                )
+            }
             SystemOp.MINE -> {
                 if (!hasColony && !hasStationaryFleet) return RuleResult.Rejected(Reason.UNAVAILABLE)
                 if (!sys.hasAsteroidBelt || sys.miningStationOwner != null) return RuleResult.Rejected(Reason.UNAVAILABLE)
@@ -380,7 +405,7 @@ object OrderRules {
                 if (curSb != null && curSb.level >= STARBASE_MAX_LEVEL) return RuleResult.Rejected(Reason.LIMIT)
                 if (actor.bc < STARBASE_COST_BC) return RuleResult.Rejected(Reason.INSUFFICIENT)
                 val nextSb = if (curSb == null) {
-                    Starbase("sb_${UUID.randomUUID().toString().take(8)}", sys.id, "${sys.name} Starbase", 1, 100, 40)
+                    Starbase(runtime.entityId("sb"), sys.id, "${sys.name} Starbase", 1, 100, 40)
                 } else {
                     curSb.copy(
                         level = min(STARBASE_MAX_LEVEL, curSb.level + 1),
@@ -426,19 +451,29 @@ object OrderRules {
         }
     }
 
-    private fun applyAtPlanet(world: GameState, actor: Empire, planetId: PlanetId, op: OrbitOp): RuleResult {
-        val (sys, planet) = findPlanet(world, planetId.value) ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
-        val orbiting = world.fleets.filter {
-            it.empireId == actor.id && it.originSystemId == sys.id && it.targetSystemId == null
+    private fun consumeColonyHull(world: GameState, system: StarSystem, actor: Empire): List<Fleet>? {
+        for ((fleetIndex, fleet) in world.fleets.withIndex()) {
+            if (fleet.empireId != actor.id || fleet.originSystemId != system.id || fleet.targetSystemId != null) continue
+            val shipIndex = fleet.ships.indexOfFirst { it.count > 0 && GameEngine.hullOf(it.designId, actor) == HullSize.COLONY_SHIP }
+            if (shipIndex < 0) continue
+            val ships = fleet.ships.toMutableList()
+            val stack = ships[shipIndex]
+            if (stack.count == 1) ships.removeAt(shipIndex) else ships[shipIndex] = stack.copy(count = stack.count - 1)
+            return world.fleets.toMutableList().apply {
+                if (ships.isEmpty()) removeAt(fleetIndex) else this[fleetIndex] = fleet.copy(ships = ships)
+            }
         }
+        return null
+    }
+
+    private fun applyAtPlanet(world: GameState, actor: Empire, planetId: PlanetId, op: OrbitOp, runtime: EngineRuntime): RuleResult {
+        val (sys, planet) = findPlanet(world, planetId.value) ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
 
         return when (op) {
             OrbitOp.SETTLE -> {
                 if (planet.owner != null) return RuleResult.Rejected(Reason.UNAVAILABLE)
                 if (sys.guardian != null && !sys.guardian.defeated) return RuleResult.Rejected(Reason.UNAVAILABLE)
-                val carrier = orbiting.firstOrNull { f ->
-                    f.ships.any { GameEngine.hullOf(it.designId, actor) == HullSize.COLONY_SHIP && it.count > 0 }
-                } ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
+                val nextFleets = consumeColonyHull(world, sys, actor) ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
 
                 val nextSystems = world.systems.map { s ->
                     if (s.id != sys.id) s
@@ -448,23 +483,12 @@ object OrderRules {
                             if (p.id != planet.id) p else p.copy(
                                 owner = actor.id,
                                 pops = listOf(
-                                    PopUnit("pop_${UUID.randomUUID().toString().take(8)}", actor.race, PopJob.WORKER, 85),
-                                    PopUnit("pop_${UUID.randomUUID().toString().take(8)}", actor.race, PopJob.SCIENTIST, 85)
+                                    PopUnit(runtime.entityId("pop"), actor.race, PopJob.WORKER, 85),
+                                    PopUnit(runtime.entityId("pop"), actor.race, PopJob.SCIENTIST, 85)
                                 )
                             )
                         }
                     )
-                }
-                var consumed = false
-                val nextFleets = world.fleets.mapNotNull { f ->
-                    if (f.id != carrier.id) return@mapNotNull f
-                    val ships = f.ships.mapNotNull { s ->
-                        if (!consumed && GameEngine.hullOf(s.designId, actor) == HullSize.COLONY_SHIP && s.count > 0) {
-                            consumed = true
-                            if (s.count > 1) s.copy(count = s.count - 1) else null
-                        } else s
-                    }
-                    if (ships.isEmpty()) null else f.copy(ships = ships)
                 }
                 RuleResult.Accepted(
                     world.copy(systems = nextSystems, fleets = nextFleets),
@@ -492,6 +516,7 @@ object OrderRules {
                 val defender = world.empires.firstOrNull { it.id == defenderId } ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
                 if (!GameEngine.isAtWar(actor, defender)) return RuleResult.Rejected(Reason.UNAVAILABLE)
                 if (sys.guardian != null && !sys.guardian.defeated) return RuleResult.Rejected(Reason.UNAVAILABLE)
+                val orbiting = world.fleets.filter { it.empireId == actor.id && it.originSystemId == sys.id && it.targetSystemId == null }
                 val transports = orbiting.sumOf { GameEngine.transportCount(it, actor) }
                 if (transports <= 0) return RuleResult.Rejected(Reason.UNAVAILABLE)
 
@@ -502,7 +527,7 @@ object OrderRules {
                     attackerEmpireId = actor.id,
                     defenderEmpireId = defenderId,
                     attackerTroops = transports * GameData.TROOPS_PER_TRANSPORT,
-                    defenderTroops = GameEngine.garrisonTroops(planet),
+                    defenderTroops = GameEngine.garrisonTroops(planet, defender),
                     shieldRemaining = shieldStrength,
                     bombardmentAvailable = orbiting.any { GameEngine.warshipStrength(it, actor) > 0 },
                     transportsCommitted = transports,
@@ -558,17 +583,27 @@ object OrderRules {
         }
     }
 
-    private fun applyContact(world: GameState, actor: Empire, otherId: EmpireId, op: ForeignOp): RuleResult {
+    fun buyWindow(world: GameState, actor: Empire, ai: Empire): List<TechQuote> =
+        TechMarket(world, actor, ai, MarketSide.BUY).window()
+
+    fun sellWindow(world: GameState, actor: Empire, ai: Empire): List<TechQuote> =
+        TechMarket(world, actor, ai, MarketSide.SELL).window()
+
+    private fun applyContact(world: GameState, actor: Empire, otherId: EmpireId, op: ForeignOp, runtime: EngineRuntime): RuleResult {
         if (otherId.value == actor.id) return RuleResult.Rejected(Reason.UNAVAILABLE)
         val target = world.empires.firstOrNull { it.id == otherId.value }
             ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
 
         return when (op) {
-            is ForeignOp.Treaty -> applyTreaty(world, actor, target, op.intent)
+            is ForeignOp.BuyTech -> TechMarket(world, actor, target, MarketSide.BUY).tradeListed(op.tech)
+            is ForeignOp.SellTech -> TechMarket(world, actor, target, MarketSide.SELL).tradeListed(op.tech)
+            is ForeignOp.Treaty -> applyTreaty(world, actor, target, op.intent, runtime)
             is ForeignOp.Spy -> {
                 if (actor.espionagePoints < op.mission.costEp) return RuleResult.Rejected(Reason.INSUFFICIENT)
-                val successChance = (0.70 + actor.bonuses.espionageBonus).coerceIn(0.3, 0.95)
-                val success = Random.nextDouble() < successChance
+                val successChance = EspionageRules.missionSuccessChance(actor.spyAgents, actor.bonuses.espionageBonus)
+                val success = runtime.random.nextDouble() < successChance
+                val exposed = !success &&
+                    runtime.random.nextDouble() < EspionageRules.counterEspionageChance(target.spyAgents)
 
                 var updatedEmpires = world.empires.map { emp ->
                     if (emp.id != actor.id) emp else emp.copy(espionagePoints = emp.espionagePoints - op.mission.costEp)
@@ -615,18 +650,31 @@ object OrderRules {
                     notice = OwnNotice("Espionage success: ${op.mission.title} against ${target.name}!", achievement = "espionage_op")
                 } else {
                     updatedEmpires = updatedEmpires.map { emp ->
-                        if (emp.id == target.id) {
-                            emp.copy(relations = emp.relations + (actor.id to ((emp.relations[actor.id] ?: 0) - 15)))
-                        } else emp
+                        when {
+                            emp.id == target.id -> {
+                                val afterFailure = (emp.relations[actor.id] ?: 0) - 15
+                                val relation = if (exposed) (afterFailure + 5).coerceIn(0, 100) else afterFailure
+                                emp.copy(relations = emp.relations + (actor.id to relation))
+                            }
+                            emp.id == actor.id && exposed -> {
+                                val relation = ((emp.relations[target.id] ?: 50) - 10).coerceIn(0, 100)
+                                emp.copy(relations = emp.relations + (target.id to relation))
+                            }
+                            else -> emp
+                        }
                     }
-                    notice = OwnNotice("Agent compromised! ${op.mission.title} failed (-15 relations).")
+                    notice = if (exposed) {
+                        OwnNotice("Spy network exposed by ${target.name}! ${op.mission.title} failed.")
+                    } else {
+                        OwnNotice("Agent compromised! ${op.mission.title} failed (-15 relations).")
+                    }
                 }
                 RuleResult.Accepted(world.copy(empires = updatedEmpires, systems = updatedSystems), notice)
             }
         }
     }
 
-    private fun applyTreaty(world: GameState, actor: Empire, target: Empire, intent: TreatyIntent): RuleResult {
+    private fun applyTreaty(world: GameState, actor: Empire, target: Empire, intent: TreatyIntent, runtime: EngineRuntime): RuleResult {
         val status = actor.status[target.id] ?: DiplomaticStatus.PEACE
         val relation = actor.relations[target.id] ?: 50
         return when (intent) {
@@ -641,7 +689,7 @@ object OrderRules {
                 if (!GameEngine.isAtWar(actor, target)) return RuleResult.Rejected(Reason.UNAVAILABLE)
                 val aiStrength = GameEngine.empireWarshipStrength(world.fleets, target)
                 val ownStrength = GameEngine.empireWarshipStrength(world.fleets, actor)
-                if (!target.isPlayer && aiStrength >= ownStrength * 1.25 && Random.nextFloat() >= 0.3f) {
+                if (!target.isPlayer && aiStrength >= ownStrength * 1.25 && runtime.random.nextFloat() >= 0.3f) {
                     return RuleResult.Accepted(
                         world,
                         OwnNotice("${target.name} rejects peace: their fleets hold the upper hand.")
@@ -652,10 +700,10 @@ object OrderRules {
                     OwnNotice("Peace treaty signed with ${target.name}.")
                 )
             }
-            TreatyIntent.ALLY -> requestTreaty(world, actor, target, TreatyKind.ALLIANCE, 55)
-            TreatyIntent.NON_AGGRESSION -> requestTreaty(world, actor, target, TreatyKind.NON_AGGRESSION, 30)
-            TreatyIntent.TRADE -> requestTreaty(world, actor, target, TreatyKind.TRADE, 25)
-            TreatyIntent.RESEARCH_PACT -> requestTreaty(world, actor, target, TreatyKind.RESEARCH, 40)
+            TreatyIntent.ALLY -> requestTreaty(world, actor, target, TreatyKind.ALLIANCE, 55, runtime)
+            TreatyIntent.NON_AGGRESSION -> requestTreaty(world, actor, target, TreatyKind.NON_AGGRESSION, 30, runtime)
+            TreatyIntent.TRADE -> requestTreaty(world, actor, target, TreatyKind.TRADE, 25, runtime)
+            TreatyIntent.RESEARCH_PACT -> requestTreaty(world, actor, target, TreatyKind.RESEARCH, 40, runtime)
             TreatyIntent.BREAK_TREATY -> {
                 val hadTreaties = actor.tradeRoutes.any { it.partnerEmpireId == target.id } ||
                     actor.researchPactPartners.contains(target.id) ||
@@ -691,22 +739,23 @@ object OrderRules {
                 if (target.isPlayer || proposal.fromEmpireId != target.id || proposal.targetEmpireId != actor.id) {
                     return RuleResult.Rejected(Reason.UNAVAILABLE)
                 }
-                val cleared = world.copy(pendingProposal = null)
                 if (intent == TreatyIntent.DECLINE_PROPOSAL) {
-                    val next = updateDiplomacy(cleared, actor.id, target.id, status, relation - 8)
+                    val next = updateDiplomacy(world.copy(pendingProposal = null), actor.id, target.id, status, relation - 8)
                     return RuleResult.Accepted(next, OwnNotice("${target.name} notes your refusal."))
                 }
-                signTreaty(cleared, actor, target, proposal.kind)
+                if (proposal.kind == TreatyKind.TECH_TRADE) {
+                    TechMarket(world, actor, target, MarketSide.BUY).acceptOffer(proposal)
+                } else signTreaty(world.copy(pendingProposal = null), actor, target, proposal.kind, runtime)
             }
         }
     }
 
-    private fun requestTreaty(world: GameState, actor: Empire, target: Empire, kind: TreatyKind, minRelation: Int): RuleResult {
+    private fun requestTreaty(world: GameState, actor: Empire, target: Empire, kind: TreatyKind, minRelation: Int, runtime: EngineRuntime): RuleResult {
         if (!target.isPlayer && (actor.relations[target.id] ?: 50) < minRelation) return RuleResult.Rejected(Reason.UNAVAILABLE)
-        return signTreaty(world, actor, target, kind)
+        return signTreaty(world, actor, target, kind, runtime)
     }
 
-    private fun signTreaty(world: GameState, actor: Empire, target: Empire, kind: TreatyKind): RuleResult {
+    private fun signTreaty(world: GameState, actor: Empire, target: Empire, kind: TreatyKind, runtime: EngineRuntime): RuleResult {
         val unavailable = RuleResult.Rejected(Reason.UNAVAILABLE)
         if (GameEngine.isAtWar(actor, target)) return unavailable
         val relation = actor.relations[target.id] ?: 50
@@ -726,9 +775,10 @@ object OrderRules {
                     OwnNotice("Non-Aggression Pact signed with ${target.name}.")
                 )
             }
+            TreatyKind.TECH_TRADE -> unavailable
             TreatyKind.TRADE -> {
                 if (actor.tradeRoutes.any { it.partnerEmpireId == target.id } || target.tradeRoutes.any { it.partnerEmpireId == actor.id }) return unavailable
-                RuleResult.Accepted(signTradeTreaty(world, actor, target), OwnNotice("Trade pact signed with ${target.name} (+35 BC/turn)."))
+                RuleResult.Accepted(signTradeTreaty(world, actor, target, runtime), OwnNotice("Trade pact signed with ${target.name} (+35 BC/turn)."))
             }
             TreatyKind.RESEARCH -> {
                 if (target.id in actor.researchPactPartners || actor.id in target.researchPactPartners) return unavailable
@@ -737,8 +787,8 @@ object OrderRules {
         }
     }
 
-    private fun signTradeTreaty(world: GameState, actor: Empire, target: Empire): GameState {
-        val routeId = "tr_${UUID.randomUUID().toString().take(8)}"
+    private fun signTradeTreaty(world: GameState, actor: Empire, target: Empire, runtime: EngineRuntime): GameState {
+        val routeId = runtime.entityId("tr")
         val updated = world.empires.map { emp ->
             when (emp.id) {
                 actor.id -> emp.copy(
@@ -772,44 +822,54 @@ object OrderRules {
         return world.copy(empires = updated)
     }
 
-    private fun applyBallot(world: GameState, actor: Empire, resolutionId: ResolutionId, aye: Boolean): RuleResult {
+    private fun applyBallot(world: GameState, actor: Empire, resolutionId: ResolutionId, aye: Boolean, runtime: EngineRuntime): RuleResult {
         val res = world.senate.activeResolution ?: return RuleResult.Rejected(Reason.UNAVAILABLE)
         if (res.id != resolutionId.value) return RuleResult.Rejected(Reason.UNAVAILABLE)
+        val humanIds = world.empires.filter { it.isPlayer }.map { it.id }
+        val humanVotes = world.senate.humanVotes.filterKeys { it in humanIds }
+        if (actor.id in humanVotes) return RuleResult.Rejected(Reason.UNAVAILABLE)
 
         val president = world.senate.presidentEmpireId
-        val topMilitaryId = world.empires.maxByOrNull { GameEngine.empireWarshipStrength(world.fleets, it) }?.id
-
-        var votesFor = res.votesFor
-        var votesAgainst = res.votesAgainst
         val myWeight = GameEngine.senateVoteWeight(actor, world.systems, president)
-        if (aye) votesFor += myWeight else votesAgainst += myWeight
+        val votesFor = res.votesFor + if (aye) myWeight else 0
+        val votesAgainst = res.votesAgainst + if (aye) 0 else myWeight
+        val recorded = humanVotes + (actor.id to aye)
 
-        world.empires.filter { it.id != actor.id }.forEach { other ->
-            val weight = GameEngine.senateVoteWeight(other, world.systems, president)
-            val atWar = GameEngine.isAtWar(other, actor) || world.empires.any { it.id != other.id && GameEngine.isAtWar(other, it) }
-            if (GameEngine.aiSenateVote(res.effectCode, atWar, other.id == topMilitaryId)) {
-                votesFor += weight
+        if (humanIds.any { it !in recorded }) {
+            return RuleResult.Accepted(
+                world.copy(
+                    senate = world.senate.copy(
+                        activeResolution = res.copy(votesFor = votesFor, votesAgainst = votesAgainst),
+                        humanVotes = recorded
+                    )
+                ),
+                OwnNotice("Vote recorded for '${res.title}'. Awaiting the remaining commanders.")
+            )
+        }
+
+        val topMilitaryId = world.empires.maxByOrNull { GameEngine.empireWarshipStrength(world.fleets, it) }?.id
+        var resolvedFor = votesFor
+        var resolvedAgainst = votesAgainst
+        world.empires.filter { !it.isPlayer }.forEach { ai ->
+            val weight = GameEngine.senateVoteWeight(ai, world.systems, president)
+            val atWar = world.empires.any { it.id != ai.id && GameEngine.isAtWar(ai, it) }
+            if (GameEngine.aiSenateVote(res.effectCode, atWar, ai.id == topMilitaryId, runtime)) {
+                resolvedFor += weight
             } else {
-                votesAgainst += weight
+                resolvedAgainst += weight
             }
         }
 
-        val passed = votesFor > votesAgainst
-        val nextLaws = if (passed) (world.senate.enactedLaws + res.effectCode).distinct() else world.senate.enactedLaws
-        var nextState = world.copy(
-            senate = world.senate.copy(activeResolution = null, enactedLaws = nextLaws)
-        )
-        if (passed && res.effectCode == "res_peace_summit") {
-            nextState = GameEngine.enactPeaceSummit(nextState)
-        }
-        val outcome = if (passed) "passed" else "rejected"
+        val passed = resolvedFor > resolvedAgainst
+        val outcome = GameEngine.applySenateOutcome(world.senate, world.empires, res.effectCode, passed)
+        val verdict = if (passed) "passed" else "rejected"
         return RuleResult.Accepted(
-            nextState,
-            OwnNotice("Senate $outcome '${res.title}' ($votesFor-$votesAgainst).", achievement = "senate_vote")
+            world.copy(senate = outcome.senate, empires = outcome.empires),
+            OwnNotice("Senate $verdict '${res.title}' ($resolvedFor-$resolvedAgainst).", achievement = "senate_vote")
         )
     }
 
-    private fun applyBattle(world: GameState, actor: Empire, op: BattleOp): RuleResult {
+    private fun applyBattle(world: GameState, actor: Empire, op: BattleOp, runtime: EngineRuntime): RuleResult {
         val combat = world.activeCombat ?: return RuleResult.Rejected(Reason.WRONG_PHASE)
         return when (op) {
             is BattleOp.Move -> {
@@ -846,7 +906,7 @@ object OrderRules {
                 if (own.hasActed || own.empStunned) return RuleResult.Rejected(Reason.UNAVAILABLE)
                 val dist = max(kotlin.math.abs(own.x - target.x), kotlin.math.abs(own.y - target.y))
                 if (dist > own.range) return RuleResult.Rejected(Reason.UNAVAILABLE)
-                val next = GameEngine.resolveTacticalAttack(combat, own.id, target.id)
+                val next = GameEngine.resolveTacticalAttack(combat, own.id, target.id, runtime)
                 RuleResult.Accepted(world.copy(activeCombat = next))
             }
             BattleOp.EndRound -> {
@@ -872,7 +932,7 @@ object OrderRules {
         }
     }
 
-    private fun applyLanding(world: GameState, actor: Empire, op: LandingOp): RuleResult {
+    private fun applyLanding(world: GameState, actor: Empire, op: LandingOp, runtime: EngineRuntime): RuleResult {
         val inv = world.activeInvasion ?: return RuleResult.Rejected(Reason.WRONG_PHASE)
         return when (op) {
             is LandingOp.Tactic -> {
@@ -881,11 +941,11 @@ object OrderRules {
             }
             LandingOp.Bombard -> {
                 if (inv.isFinished || !inv.bombardmentAvailable) return RuleResult.Rejected(Reason.UNAVAILABLE)
-                RuleResult.Accepted(world.copy(activeInvasion = GameEngine.applyOrbitalBombardment(inv)))
+                RuleResult.Accepted(world.copy(activeInvasion = GameEngine.applyOrbitalBombardment(inv, runtime)))
             }
             LandingOp.Wave -> {
                 if (inv.isFinished) return RuleResult.Rejected(Reason.WRONG_PHASE)
-                RuleResult.Accepted(world.copy(activeInvasion = GameEngine.resolveInvasionRound(inv)))
+                RuleResult.Accepted(world.copy(activeInvasion = GameEngine.resolveInvasionRound(inv, runtime)))
             }
             LandingOp.Close -> {
                 var remaining = inv.transportsCommitted
@@ -913,7 +973,7 @@ object OrderRules {
                         planets = sys.planets.map { p ->
                             if (p.id != inv.planetId) p else {
                                 val pops = p.pops.ifEmpty {
-                                    listOf(PopUnit("pop_${UUID.randomUUID().toString().take(8)}", actor.race, PopJob.WORKER, 75))
+                                    listOf(PopUnit(runtime.entityId("pop"), actor.race, PopJob.WORKER, 75))
                                 }
                                 p.copy(
                                     owner = inv.attackerEmpireId,
@@ -954,14 +1014,14 @@ object OrderRules {
         }
     }
 
-    private fun advanceOnlineTurn(world: GameState): TurnResult {
+    private fun advanceOnlineTurn(world: GameState, runtime: EngineRuntime): TurnResult {
         val paused = world.systems.flatMap { system ->
             system.planets.filter { planet ->
                 planet.currentBuild?.type == BuildItemType.MEGASTRUCTURE && planet.owner != null &&
                     !system.controlledBy(planet.owner)
             }
         }.associateBy { it.id }
-        if (paused.isEmpty()) return GameEngine.processNextTurn(world)
+        if (paused.isEmpty()) return GameEngine.processNextTurn(world, runtime)
 
         fun GameState.updatePaused(change: (Planet, Planet) -> Planet) = copy(systems = systems.map { system ->
             system.copy(planets = system.planets.map { current ->
@@ -970,14 +1030,14 @@ object OrderRules {
             })
         })
         val pending = world.updatePaused { p, _ -> p.copy(currentBuild = null, autoGovernor = false) }
-        val result = GameEngine.processNextTurn(pending)
+        val result = GameEngine.processNextTurn(pending, runtime)
         return result.copy(nextState = result.nextState.updatePaused { p, original ->
             p.copy(currentBuild = original.currentBuild, autoGovernor = original.autoGovernor)
         })
     }
 
-    private fun applyEndStrategyTurn(world: GameState): RuleResult {
-        val result = advanceOnlineTurn(world)
+    private fun applyEndStrategyTurn(world: GameState, runtime: EngineRuntime): RuleResult {
+        val result = advanceOnlineTurn(world, runtime)
         val onlineNext = if (result.nextState.awaitingHotseatHandoff) {
             result.nextState.copy(awaitingHotseatHandoff = false)
         } else {
@@ -1027,12 +1087,5 @@ object OrderRules {
                 }
             }
         )
-    }
-
-    private fun generateUniqueId(prefix: String, existing: Set<String>): String {
-        while (true) {
-            val candidate = "${prefix}_${UUID.randomUUID().toString().replace("-", "").take(8)}"
-            if (candidate !in existing) return candidate
-        }
     }
 }

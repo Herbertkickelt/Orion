@@ -1,5 +1,6 @@
 package com.stellarorion.strategy.domain.view
 
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.EmpireId
@@ -16,7 +17,7 @@ class CampaignOutcomeTest {
     fun onlyTheWinningSeatReceivesVictory() {
         val base = GameEngine.createNewGame(
             RaceId.TERRAN,
-            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 1)
+            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 1), EngineRuntime.seeded(33)
         )
         val host = base.empires.first { it.isPlayer }
         val guest = base.empires.first { it.isPlayer && it.id != host.id }
@@ -110,5 +111,74 @@ class CampaignOutcomeTest {
             assertEquals("Scientific Ascension", board.gameState.victoryType)
             assertEquals(EmpireId(host), board.observation.campaignWinner)
         }
+    }
+
+    @Test
+    fun scoreVictoryUsesTheRecordedWinnerAndOnlyLegacySavesRecalculateIt() {
+        val base = GameEngine.createNewGame(
+            RaceId.TERRAN,
+            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 0), EngineRuntime.seeded(35)
+        )
+        val (host, guest) = base.empires
+        val seats = mapOf(Seat.HOST to host.id, Seat.TWO to guest.id)
+        val world = base.copy(
+            empires = listOf(host.copy(empireScore = 300), guest.copy(empireScore = 200)),
+            status = GameStateStatus.VICTORY,
+            victoryType = "Score Supremacy (200 pts)",
+            victorEmpireId = guest.id
+        )
+        val legacy = world.copy(victorEmpireId = null)
+
+        for ((saved, winner) in listOf(world to guest.id, legacy to host.id)) {
+            for ((seat, empireId) in seats) {
+                val view = SeatProjector.project(saved, seat, seats, emptyMap())
+                assertEquals(EmpireId(winner), view.public.winner)
+                assertEquals(if (empireId == winner) CampaignOutcome.VICTORY else CampaignOutcome.DEFEAT, view.public.outcome)
+            }
+        }
+    }
+
+    @Test
+    fun defeatProjectsAnAiWinnerWhenTheCampaignRecordedOne() {
+        val base = GameEngine.createNewGame(
+            RaceId.TERRAN,
+            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 1, aiCount = 1), EngineRuntime.seeded(36)
+        )
+        val ai = base.empires.single { !it.isPlayer }
+        val world = base.copy(status = GameStateStatus.DEFEAT, victorEmpireId = ai.id)
+        val seats = mapOf(Seat.HOST to base.playerEmpireId)
+        val view = SeatProjector.project(world, Seat.HOST, seats, emptyMap())
+
+        assertEquals(CampaignOutcome.DEFEAT, view.public.outcome)
+        assertEquals(EmpireId(ai.id), view.public.winner)
+    }
+
+    @Test
+    fun theRecordedVictorBeatsTheTurnCursorAndOldSavesFallBackToTheCursor() {
+        val base = GameEngine.createNewGame(
+            RaceId.TERRAN,
+            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 1), EngineRuntime.seeded(34)
+        )
+        val host = base.empires.first { it.isPlayer }
+        val guest = base.empires.first { it.isPlayer && it.id != host.id }
+        val seats = mapOf(Seat.HOST to host.id, Seat.TWO to guest.id)
+        val world = base.copy(
+            status = GameStateStatus.VICTORY,
+            playerEmpireId = host.id,
+            activeHumanIndex = 0,
+            victoryType = "Scientific Ascension",
+            victorEmpireId = guest.id
+        )
+
+        val guestView = SeatProjector.project(world, Seat.TWO, seats, emptyMap())
+        val hostView = SeatProjector.project(world, Seat.HOST, seats, emptyMap())
+        assertEquals(CampaignOutcome.VICTORY, guestView.public.outcome)
+        assertEquals(CampaignOutcome.DEFEAT, hostView.public.outcome)
+        assertEquals(EmpireId(guest.id), guestView.public.winner)
+        assertEquals(EmpireId(guest.id), hostView.public.winner)
+
+        val legacy = world.copy(victorEmpireId = null, playerEmpireId = guest.id, activeHumanIndex = 1)
+        assertEquals(CampaignOutcome.VICTORY, SeatProjector.project(legacy, Seat.TWO, seats, emptyMap()).public.outcome)
+        assertEquals(CampaignOutcome.DEFEAT, SeatProjector.project(legacy, Seat.HOST, seats, emptyMap()).public.outcome)
     }
 }

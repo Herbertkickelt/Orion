@@ -1,5 +1,6 @@
 package com.stellarorion.strategy.ui
 
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.GameSettings
 import com.stellarorion.strategy.domain.model.GameState
@@ -12,7 +13,7 @@ import org.junit.Test
 class CampaignTableTransitionTest {
     @Test
     fun attachingToTheLobbyClearsEvenALoadedLocalCampaign() {
-        val loaded = localBoard(GameEngine.createNewGame(RaceId.TERRAN, GameSettings()))
+        val loaded = localBoard(GameEngine.createNewGame(RaceId.TERRAN, GameSettings(), EngineRuntime.seeded(19)))
         assertEquals(GameStateStatus.PLAYING, loaded.gameState.status)
         assertTrue(loaded.gameState.systems.isNotEmpty())
         assertNull(loaded.resetForTableChange(attached = false))

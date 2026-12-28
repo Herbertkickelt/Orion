@@ -2,6 +2,8 @@ package com.stellarorion.strategy.data.local
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "save_slots")
@@ -92,16 +94,21 @@ abstract class OrionDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: OrionDatabase? = null
 
+        internal val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `custom_races` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `serializedConfig` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `achievements` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `unlockedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            }
+        }
+
+        internal fun open(context: Context, name: String): OrionDatabase =
+            Room.databaseBuilder(context.applicationContext, OrionDatabase::class.java, name)
+                .addMigrations(MIGRATION_1_2)
+                .build()
+
         fun getInstance(context: Context): OrionDatabase {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    OrionDatabase::class.java,
-                    "stellar_orion_native.db"
-                )
-                    .fallbackToDestructiveMigration()
-                    .build()
-                    .also { INSTANCE = it }
+                INSTANCE ?: open(context, "stellar_orion_native.db").also { INSTANCE = it }
             }
         }
     }

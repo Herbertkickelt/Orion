@@ -1,5 +1,6 @@
 package com.stellarorion.strategy.ui.screens
 
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.*
@@ -12,7 +13,8 @@ import org.junit.Test
 class FleetControlsTest {
     @Test
     fun unknownTransitStaysInTheRosterButNotInOrbitOrOnTheMap() {
-        val base = GameEngine.createNewGame(RaceId.TERRAN, GameSettings(aiCount = 0))
+        val runtime = EngineRuntime.seeded(81)
+        val base = GameEngine.createNewGame(RaceId.TERRAN, GameSettings(aiCount = 0), runtime)
         val me = base.playerEmpireId
         val home = base.fleets.single().originSystemId
         val destination = base.systems.first { it.id != home }.id
@@ -38,7 +40,7 @@ class FleetControlsTest {
         assertTrue(docked.all { it.stationedAt == home && !it.canDispatchTo(home) && it.mapSystemId == home })
 
         val send = Order.Fleet(FleetId(fleet.id), FleetOp.Send(BeaconId(destination)))
-        val dispatched = (OrderRules.apply(ready, me, send) as RuleResult.Accepted).next
+        val dispatched = (OrderRules.apply(ready, me, send, runtime.fork()) as RuleResult.Accepted).next
         val after = interaction(dispatched)
         val map = after.board.gameState
         val roster = after.playerFleets(map)

@@ -8,12 +8,13 @@ import com.stellarorion.strategy.domain.view.SeatView
 import com.stellarorion.strategy.domain.view.SeatViewValidator
 import com.stellarorion.strategy.network.transport.Packet
 import com.stellarorion.strategy.network.transport.WireJson
+import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.net.ProtocolException
 
-internal const val WIRE_VERSION = 2
+internal const val WIRE_VERSION = 3
 internal const val MAX_HANDSHAKE_BYTES = 2 * 1024
 internal const val MAX_COMMAND_BYTES = 4 * 1024
 internal const val MAX_CHAT_UTF8_BYTES = 256
@@ -30,7 +31,7 @@ internal sealed interface GuestFrame {
     data class Present(
         val ticket: ByteArray,
         val profile: PlayerProfile,
-        val version: Int = WIRE_VERSION
+        @Required val version: Int = WIRE_VERSION
     ) : GuestFrame {
         init {
             require(version == WIRE_VERSION && ticket.size == 32)
@@ -43,20 +44,20 @@ internal sealed interface GuestFrame {
         val seq: Long,
         val basedOn: Long,
         val order: Order,
-        val version: Int = WIRE_VERSION
+        @Required val version: Int = WIRE_VERSION
     ) : GuestFrame {
         init { require(version == WIRE_VERSION && seq > 0 && basedOn > 0) }
     }
 
     @Serializable
     @SerialName("chat")
-    data class Chat(val text: String, val version: Int = WIRE_VERSION) : GuestFrame {
+    data class Chat(val text: String, @Required val version: Int = WIRE_VERSION) : GuestFrame {
         init { require(version == WIRE_VERSION) }
     }
 
     @Serializable
     @SerialName("pong")
-    data class Pong(val version: Int = WIRE_VERSION) : GuestFrame {
+    data class Pong(@Required val version: Int = WIRE_VERSION) : GuestFrame {
         init { require(version == WIRE_VERSION) }
     }
 }
@@ -80,7 +81,7 @@ internal sealed interface WireResult {
 internal sealed interface HostFrame {
     @Serializable
     @SerialName("admitted")
-    data class Admitted(val seat: GuestSeat, val version: Int = WIRE_VERSION) : HostFrame {
+    data class Admitted(val seat: GuestSeat, @Required val version: Int = WIRE_VERSION) : HostFrame {
         init { require(version == WIRE_VERSION) }
     }
 
@@ -89,7 +90,7 @@ internal sealed interface HostFrame {
     data class Lobby(
         val label: String,
         val players: List<LobbyPlayer>,
-        val version: Int = WIRE_VERSION
+        @Required val version: Int = WIRE_VERSION
     ) : HostFrame {
         init {
             require(version == WIRE_VERSION && players.size in 1..4)
@@ -106,7 +107,7 @@ internal sealed interface HostFrame {
     data class Position(
         val revision: Long,
         val view: SeatView,
-        val version: Int = WIRE_VERSION
+        @Required val version: Int = WIRE_VERSION
     ) : HostFrame {
         init { require(version == WIRE_VERSION && revision > 0) }
     }
@@ -118,26 +119,26 @@ internal sealed interface HostFrame {
         val result: WireResult,
         val positionRevision: Long,
         val view: SeatView,
-        val version: Int = WIRE_VERSION
+        @Required val version: Int = WIRE_VERSION
     ) : HostFrame {
         init { require(version == WIRE_VERSION && seq > 0 && positionRevision > 0) }
     }
 
     @Serializable
     @SerialName("chat")
-    data class Chat(val message: TableChat, val version: Int = WIRE_VERSION) : HostFrame {
+    data class Chat(val message: TableChat, @Required val version: Int = WIRE_VERSION) : HostFrame {
         init { require(version == WIRE_VERSION) }
     }
 
     @Serializable
     @SerialName("closed")
-    data class Closed(val version: Int = WIRE_VERSION) : HostFrame {
+    data class Closed(@Required val version: Int = WIRE_VERSION) : HostFrame {
         init { require(version == WIRE_VERSION) }
     }
 
     @Serializable
     @SerialName("ping")
-    data class Ping(val version: Int = WIRE_VERSION) : HostFrame {
+    data class Ping(@Required val version: Int = WIRE_VERSION) : HostFrame {
         init { require(version == WIRE_VERSION) }
     }
 }

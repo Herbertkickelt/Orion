@@ -49,10 +49,14 @@ import com.stellarorion.strategy.ui.AppTab
 import com.stellarorion.strategy.ui.BoardInteraction
 import com.stellarorion.strategy.ui.GameViewModel
 import com.stellarorion.strategy.ui.LocalAnimationsEnabled
+import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.LocalHapticsEnabled
 import com.stellarorion.strategy.ui.LocalBoardInteraction
+import com.stellarorion.strategy.ui.proposalForCommander
+import com.stellarorion.strategy.ui.scoreChart
 import com.stellarorion.strategy.ui.stringsFor
+import com.stellarorion.strategy.ui.techName
 import com.stellarorion.strategy.ui.components.*
 import com.stellarorion.strategy.ui.screens.*
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
@@ -71,6 +75,7 @@ class MainActivity : ComponentActivity() {
             val density = LocalDensity.current
             CompositionLocalProvider(
                 LocalAppStrings provides stringsFor(prefs.language),
+                LocalAppLanguage provides prefs.language,
                 LocalAnimationsEnabled provides prefs.animationsEnabled,
                 LocalHapticsEnabled provides prefs.hapticsEnabled,
                 LocalDensity provides androidx.compose.ui.unit.Density(
@@ -121,12 +126,9 @@ fun StellarOrionApp(vm: GameViewModel) {
     var showEndTurnConfirm by remember { mutableStateOf(false) }
 
     val tableOpen = mpLifecycle !is MultiplayerLifecycle.Closed
+    val interaction = BoardInteraction(board, pendingOrder, vm.seatViewFor(board))
     val canOrder = board.canMove && !pendingOrder
-    val canEndTurn = canOrder && if (board.source == BoardSource.LOCAL) {
-        gameState.status == GameStateStatus.PLAYING
-    } else {
-        (tableScreen as? TableScreen.Playing)?.view?.decision is MyDecision.Strategy
-    }
+    val canEndTurn = interaction.canOrder
     val canSave = !pendingOrder && gameState.status != GameStateStatus.TITLE &&
         if (tableOpen) board.source == BoardSource.HOSTED_ONLINE && tableScreen is TableScreen.Playing else board.canSave
     val canLoad = board.canLoad && !tableOpen
@@ -147,12 +149,20 @@ fun StellarOrionApp(vm: GameViewModel) {
     val config = LocalConfiguration.current
     val isWide = config.screenWidthDp >= 720
 
-    CompositionLocalProvider(LocalBoardInteraction provides BoardInteraction(board, pendingOrder)) {
+    CompositionLocalProvider(LocalBoardInteraction provides interaction) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(OrionColors.SpaceBlack)
     ) {
+        if (gameState.awaitingHotseatHandoff && gameState.status != GameStateStatus.TITLE) {
+            HotseatHandoffDialog(
+                commanderName = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }?.name ?: "Next Commander",
+                turn = gameState.turn,
+                onReady = vm::confirmHotseatHandoff
+            )
+            return@Box
+        }
         if (gameState.status == GameStateStatus.TITLE) {
             TitleSetupScreen(
                 savedCustomRaces = savedCustomRaces,
@@ -295,21 +305,12 @@ fun StellarOrionApp(vm: GameViewModel) {
             }
         }
 
-        // Hotseat Handoff Privacy Curtain
-        if (gameState.awaitingHotseatHandoff) {
-            val activeEmp = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
-            HotseatHandoffDialog(
-                commanderName = activeEmp?.name ?: "Next Commander",
-                turn = gameState.turn,
-                onReady = { vm.confirmHotseatHandoff() }
-            )
-        }
-
-        // Turn Digest
-        gameState.pendingProposal?.let { prop ->
+        gameState.proposalForCommander()?.let { prop ->
             val fromEmp = gameState.empires.firstOrNull { it.id == prop.fromEmpireId }
+            val tech = com.stellarorion.strategy.data.GameData.TECHNOLOGIES.firstOrNull { it.id == prop.techId }
+            val hasTerms = prop.kind != TreatyKind.TECH_TRADE || (tech != null && prop.priceBc > 0)
             AlertDialog(
-                onDismissRequest = { vm.resolveProposal(false) },
+                onDismissRequest = { if (canOrder) vm.resolveProposal(prop, false) },
                 containerColor = OrionColors.PanelSlate,
                 titleContentColor = LocalHudAccent.current,
                 textContentColor = OrionColors.TextSecondary,
@@ -322,16 +323,20 @@ fun StellarOrionApp(vm: GameViewModel) {
                                 TreatyKind.RESEARCH -> "+8% research output per pact for both empires."
                                 TreatyKind.NON_AGGRESSION -> "Neither empire may declare war while the pact holds."
                                 TreatyKind.ALLIANCE -> "Deep cooperation; allied empires can win a diplomatic victory together."
+                                TreatyKind.TECH_TRADE -> {
+                                    if (tech != null && hasTerms) "${tech.techName(LocalAppLanguage.current)}: ${prop.priceBc} BC"
+                                    else str.offerTermsUnavailable
+                                }
                             }
                     )
                 },
                 confirmButton = {
-                    Button(onClick = { vm.resolveProposal(true) }, enabled = canOrder) {
+                    Button(onClick = { vm.resolveProposal(prop, true) }, enabled = canOrder && hasTerms) {
                         Text(str.proposalAccept)
                     }
                 },
                 dismissButton = {
-                    OutlinedButton(onClick = { vm.resolveProposal(false) }, enabled = canOrder) {
+                    OutlinedButton(onClick = { vm.resolveProposal(prop, false) }, enabled = canOrder) {
                         Text(str.proposalDecline)
                     }
                 }
@@ -462,6 +467,7 @@ fun StellarOrionApp(vm: GameViewModel) {
             CodexDialog(
                 achievements = achievements,
                 currentTheme = hudThemeMode,
+                scoreHistory = interaction.scoreChart(gameState),
                 onSetTheme = { vm.setHudTheme(it) },
                 onDismiss = { showCodex = false }
             )
@@ -501,15 +507,15 @@ private fun ActiveTabViewport(
             mapOverlayMode = mapOverlayMode,
             onSetMapOverlay = { vm.setMapOverlay(it) },
             onSelectSystem = { vm.selectSystem(it) },
-            onColonizePlanet = { sysId, planetId -> vm.colonizePlanet(sysId, planetId) },
+            onColonizePlanet = vm::colonizePlanet,
             onScanAnomaly = { vm.scanAnomaly(it) },
             onBuildMiningStation = { vm.buildMiningStation(it) },
             onBuildOrUpgradeStarbase = { vm.buildOrUpgradeStarbase(it) },
+            onFoundOutpost = { vm.foundOutpost(it) },
             onDispatchFleet = { fId, targetId -> vm.dispatchFleet(fId, targetId) },
             onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
-            onTriggerCombat = { sysId, empId -> vm.triggerCombat(sysId, empId) },
-            onEngagePlanet = { vm.engagePlanet(it) },
-            onTriggerInvasion = { sysId, planetId, empId -> vm.triggerInvasion(sysId, planetId, empId) },
+            onEngagePlanet = vm::engagePlanet,
+            onTriggerInvasion = vm::triggerInvasion,
             onOpenColonyTab = { vm.selectTab(AppTab.COLONIES) }
         )
         AppTab.COLONIES -> ColonyScreen(
@@ -522,7 +528,8 @@ private fun ActiveTabViewport(
             onQueueBuilding = { pId, b -> vm.queueBuilding(pId, b) },
             onQueueShip = { pId, h -> vm.queueShip(pId, h) },
             onQueueCustomShip = { pId, d -> vm.queueCustomShip(pId, d) },
-            onQueueMegastructure = { pId, m -> vm.queueMegastructure(pId, m) }
+            onQueueMegastructure = { pId, m -> vm.queueMegastructure(pId, m) },
+            onSetSpecialization = vm::setPlanetSpecialization
         )
         AppTab.TECH -> TechTreeScreen(
             gameState = gameState,
@@ -531,7 +538,7 @@ private fun ActiveTabViewport(
         )
         AppTab.SHIPYARD -> ShipDesignerScreen(
             gameState = gameState,
-            onSaveDesign = { n, h, c, a, d, hp, cost -> vm.saveShipDesign(n, h, c, a, d, hp, cost) }
+            onSaveDesign = vm::saveShipDesign
         )
         AppTab.FLEETS -> FleetScreen(
             gameState = gameState,
@@ -552,6 +559,9 @@ private fun ActiveTabViewport(
             onSignTradeTreaty = { vm.signTradeTreaty(it) },
             onProposeResearchPact = { vm.proposeResearchPact(it) },
             onBreakTreaty = { vm.breakTreaty(it) },
+            onBuyTech = vm::buyTechFrom,
+            onSellTech = vm::sellTechTo,
+            onTrainAgent = { vm.trainSpyAgent() },
             onExecuteEspionage = { id, m -> vm.executeEspionageMission(id, m) },
             onVoteSenate = { vm.voteSenate(it) },
             onTradeMarket = { res, buy -> vm.tradeMarketResource(res, buy) },

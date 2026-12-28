@@ -1,5 +1,6 @@
 package com.stellarorion.strategy.desktop
 
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.GameSettings
 import com.stellarorion.strategy.domain.model.GameState
@@ -17,6 +18,7 @@ import com.stellarorion.strategy.domain.view.GuestSeat
 import com.stellarorion.strategy.domain.view.Knowledge
 import com.stellarorion.strategy.domain.view.MyDecision
 import com.stellarorion.strategy.domain.view.UiGameBoard
+import com.stellarorion.strategy.domain.view.dropUnaddressedProposal
 import com.stellarorion.strategy.domain.view.statusText
 import com.stellarorion.strategy.domain.view.toUiGameBoard
 import com.stellarorion.strategy.network.Decision
@@ -122,8 +124,16 @@ private sealed interface HostConfiguration {
 
 private enum class ObservationAge { UNSURVEYED, STALE, LIVE }
 
+private data class LocalCampaign(val world: GameState, val runtime: EngineRuntime)
+
+private fun newLocalCampaign(race: RaceId): LocalCampaign {
+    val runtime = EngineRuntime.fresh()
+    return LocalCampaign(GameEngine.createNewGame(race, GameSettings(), runtime), runtime)
+}
+
 class OrionDesktopFrame : JFrame("Stellar Orion 4X — Cross-Platform Desktop Edition (Linux / Windows)") {
-    private var localGameState: GameState = GameEngine.createNewGame(RaceId.TERRAN, GameSettings())
+    private var localCampaign = newLocalCampaign(RaceId.TERRAN)
+    private val localGameState: GameState get() = localCampaign.world
     private var onlineBoard: UiGameBoard? = null
     private var onlineMove: MoveWindow? = null
     private var onlineScreen: TableScreen? = null
@@ -180,13 +190,14 @@ class OrionDesktopFrame : JFrame("Stellar Orion 4X — Cross-Platform Desktop Ed
 
         nextTurnButton.addActionListener {
             if (currentLease != null) return@addActionListener
-            localGameState = GameEngine.processNextTurn(localGameState).nextState
+            val (world, runtime) = localCampaign
+            localCampaign = localCampaign.copy(world = GameEngine.processNextTurn(world, runtime).nextState)
             selectValidLocalSystem()
             refreshUi()
         }
         newGameButton.addActionListener {
             if (currentLease != null) return@addActionListener
-            localGameState = GameEngine.createNewGame(builtInRaces.random(), GameSettings())
+            localCampaign = newLocalCampaign(builtInRaces.random())
             selectedSystemId = localGameState.systems.firstOrNull()?.id
             refreshUi()
         }
@@ -558,7 +569,8 @@ class OrionDesktopFrame : JFrame("Stellar Orion 4X — Cross-Platform Desktop Ed
             return
         }
         try {
-            localGameState = json.decodeFromString(saveFile.readText())
+            val world = json.decodeFromString<GameState>(saveFile.readText()).dropUnaddressedProposal()
+            localCampaign = LocalCampaign(world, EngineRuntime.forWorld(world))
             selectedSystemId = localGameState.systems.firstOrNull()?.id
             refreshUi()
         } catch (failure: Exception) {

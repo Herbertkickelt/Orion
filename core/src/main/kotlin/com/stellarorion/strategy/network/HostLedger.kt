@@ -1,6 +1,7 @@
 package com.stellarorion.strategy.network
 
 import com.stellarorion.strategy.data.GameData
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.*
@@ -8,6 +9,7 @@ import com.stellarorion.strategy.domain.view.Seat
 import com.stellarorion.strategy.domain.view.SeatProjector
 import com.stellarorion.strategy.domain.view.SeatView
 import com.stellarorion.strategy.domain.view.SeatViewValidator
+import com.stellarorion.strategy.domain.view.dropUnaddressedProposal
 import com.stellarorion.strategy.network.transport.WireJson
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -64,7 +66,10 @@ private class BoundedByteOutputStream(private val limit: Int) : OutputStream() {
 }
 
 class HostLedger(
-    private val maxViewBytes: Int = DEFAULT_MAX_VIEW_BYTES
+    private val maxViewBytes: Int = DEFAULT_MAX_VIEW_BYTES,
+    private val runtimeFactory: (GameState?) -> EngineRuntime = { world ->
+        if (world == null) EngineRuntime.fresh() else EngineRuntime.forWorld(world)
+    }
 ) : Closeable {
 
     private val closed = AtomicBoolean(false)
@@ -73,7 +78,8 @@ class HostLedger(
     }
     private val dispatcher = executor.asCoroutineDispatcher()
 
-    private var world: GameState? = null
+    private data class Running(val world: GameState, val runtime: EngineRuntime)
+    private var running: Running? = null
     private var seatToEmpire: Map<Seat, String> = emptyMap()
     private var sessionGeneration: Long = 0L
     private var revision: Long = 0L
@@ -95,8 +101,9 @@ class HostLedger(
         if (validationError != null) {
             return@withContext LedgerStartResult.Failed(Reason.UNAVAILABLE, validationError)
         }
-        val created = createNetworkGame(seatRaces, settings, customRace, seatToEmpire, random)
-        commitStart(created, seatToEmpire.toMap())
+        val runtime = runtimeFactory(null).fork()
+        val created = createNetworkGame(seatRaces, settings, runtime, customRace, seatToEmpire, random)
+        commitStart(Running(created, runtime), seatToEmpire.toMap())
     }
 
     suspend fun startFromWorld(
@@ -118,20 +125,21 @@ class HostLedger(
                 return@withContext LedgerStartResult.Failed(Reason.UNAVAILABLE, "Missing human empire for assigned seat")
             }
         }
-        commitStart(initialWorld, seatToEmpire.toMap())
+        val world = initialWorld.dropUnaddressedProposal()
+        commitStart(Running(world, runtimeFactory(world).fork()), seatToEmpire.toMap())
     }
 
     private fun commitStart(
-        candidateWorld: GameState,
+        candidate: Running,
         frozenMapping: Map<Seat, String>
     ): LedgerStartResult {
-        val candidateHistory = SeatProjector.captureObservedBiomes(candidateWorld, frozenMapping, emptyMap())
-        val (views, encoded) = projectAndPreflight(candidateWorld, frozenMapping, candidateHistory, 1L, emptyMap())
+        val candidateHistory = SeatProjector.captureObservedBiomes(candidate.world, frozenMapping, emptyMap())
+        val (views, encoded) = projectAndPreflight(candidate.world, frozenMapping, candidateHistory, 1L, emptyMap())
             ?: return LedgerStartResult.Failed(Reason.LIMIT, "A seat's position or reply exceeds the online limits")
 
         val nextSession = sessionGeneration + 1L
         sessionGeneration = nextSession
-        world = candidateWorld
+        running = candidate
         seatToEmpire = frozenMapping
         revision = 1L
         historicalBiomes = candidateHistory
@@ -182,7 +190,7 @@ class HostLedger(
         if (closed.get()) {
             return@withContext LedgerSubmitResult.Rejected(Reason.CLOSED, revision, seq)
         }
-        val curWorld = world
+        val current = running
             ?: return@withContext LedgerSubmitResult.Rejected(Reason.CLOSED, revision, seq)
         if (sessionGeneration != this@HostLedger.sessionGeneration) {
             return@withContext LedgerSubmitResult.Rejected(Reason.STALE, revision, seq)
@@ -203,7 +211,8 @@ class HostLedger(
             ?: return@withContext LedgerSubmitResult.Rejected(Reason.UNAVAILABLE, revision, seq)
 
         val rememberedPlanets = historicalBiomes[actorEmpireId].orEmpty().keys
-        when (val result = OrderRules.apply(curWorld, actorEmpireId, order, rememberedPlanets)) {
+        val candidateRuntime = current.runtime.fork()
+        when (val result = OrderRules.apply(current.world, actorEmpireId, order, candidateRuntime, rememberedPlanets)) {
             is RuleResult.Rejected -> {
                 lastSequence[seat] = seq
                 receipts = receipts - seat
@@ -215,7 +224,7 @@ class HostLedger(
                 val nextReceipts = receipts + (seat to Receipt(seq, WireResult.Accepted(nextRevision, result.issuerOnly)))
                 val (views, encoded) = projectAndPreflight(result.next, seatToEmpire, nextHistory, nextRevision, nextReceipts)
                     ?: return@withContext LedgerSubmitResult.Rejected(Reason.LIMIT, revision, seq)
-                world = result.next
+                running = Running(result.next, candidateRuntime)
                 historicalBiomes = nextHistory
                 receipts = nextReceipts
                 revision = nextRevision
@@ -232,13 +241,13 @@ class HostLedger(
     }
 
     suspend fun currentView(seat: Seat): SeatView? = withContext(dispatcher) {
-        val cur = world ?: return@withContext null
+        val cur = running?.world ?: return@withContext null
         if (seat !in seatToEmpire) return@withContext null
         SeatProjector.project(cur, seat, seatToEmpire, historicalBiomes)
     }
 
     suspend fun currentViews(): Map<Seat, SeatView> = withContext(dispatcher) {
-        val cur = world ?: return@withContext emptyMap()
+        val cur = running?.world ?: return@withContext emptyMap()
         seatToEmpire.keys.associateWith { seat ->
             SeatProjector.project(cur, seat, seatToEmpire, historicalBiomes)
         }
@@ -248,7 +257,7 @@ class HostLedger(
 
     suspend fun currentSessionGeneration(): Long = withContext(dispatcher) { sessionGeneration }
 
-    suspend fun snapshotForLocalSave(): GameState? = withContext(dispatcher) { world }
+    suspend fun snapshotForLocalSave(): GameState? = withContext(dispatcher) { running?.world }
 
     override fun close() {
         if (closed.compareAndSet(false, true)) {
@@ -317,6 +326,7 @@ class HostLedger(
     }
 
     private fun validateSettings(settings: GameSettings, customRace: CustomRaceConfig?): String? {
+        if (settings.anomalyDensity !in 0..2) return "anomalyDensity must be in 0..2"
         if (settings.aiCount !in 0..MAX_AI_COUNT) return "aiCount must be in 0..$MAX_AI_COUNT"
         if (settings.maxTurnsScoreLimit !in 1..MAX_TURN_LIMIT) return "maxTurnsScoreLimit must be in 1..$MAX_TURN_LIMIT"
         try {
@@ -352,6 +362,7 @@ class HostLedger(
         fun createNetworkGame(
             seatRaces: Map<Seat, RaceId>,
             settings: GameSettings,
+            runtime: EngineRuntime,
             customRace: CustomRaceConfig? = null,
             seatToEmpire: Map<Seat, String> = defaultEmpireIds(seatRaces.keys),
             random: SecureRandom = SecureRandom()
@@ -362,7 +373,7 @@ class HostLedger(
                 humanPlayerCount = orderedSeats.size,
                 customRace = if (hostRace == RaceId.CUSTOM) customRace ?: settings.customRace else null
             )
-            val raw = GameEngine.createNewGame(hostRace, normalizedSettings)
+            val raw = GameEngine.createNewGame(hostRace, normalizedSettings, runtime)
 
             val rawHumans = raw.empires.filter { it.isPlayer }
             val rawAis = raw.empires.filter { !it.isPlayer }
@@ -500,12 +511,13 @@ class HostLedger(
                     exploredBy = sys.planets.mapNotNull { p -> p.owner?.let(::mapEmp) }.distinct(),
                     wormholeTargetId = sys.wormholeTargetId?.let(::mapSys),
                     miningStationOwner = sys.miningStationOwner?.let(::mapEmp),
+                    outpostOwnerId = sys.outpostOwnerId?.let(::mapEmp),
                     culturalInfluence = sys.culturalInfluence.mapKeys { mapEmp(it.key) },
                     guardian = sys.guardian?.copy(defeatedBy = sys.guardian.defeatedBy?.let(::mapEmp))
                 )
             }
 
-            val sensedSystems = GameEngine.revealAroundColonies(remappedSystems)
+            val sensedSystems = GameEngine.revealAroundColonies(remappedSystems, remappedEmpires)
             val shuffledSystems = sensedSystems.shuffled(random)
 
             val remappedFleets = raw.fleets.map { f ->

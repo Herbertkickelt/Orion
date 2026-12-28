@@ -1,6 +1,7 @@
 package com.stellarorion.strategy.network
 
 import com.stellarorion.strategy.data.GameData
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.*
 import com.stellarorion.strategy.domain.view.Seat
@@ -16,7 +17,7 @@ class HostLedgerBoundsTest {
         val mapping = HostLedger.defaultEmpireIds(seats.keys)
         val host = mapping.getValue(Seat.HOST)
         val game = HostLedger.createNetworkGame(
-            seats, GameSettings(galaxySize = GalaxySize.MASSIVE, aiCount = 4, enableFogOfWar = false)
+            seats, GameSettings(galaxySize = GalaxySize.MASSIVE, aiCount = 4, enableFogOfWar = false), EngineRuntime.seeded(987)
         )
         val designs = List(32) { index ->
             ShipDesign(
@@ -25,11 +26,13 @@ class HostLedgerBoundsTest {
             )
         }
         val crisis = game.empires.last().copy(id = "emp_crisis")
-        val empires = game.empires.map {
-            if (it.id != host) it else it.copy(
-                customDesigns = designs, currentTechId = null, researchedTechs = GameData.TECHNOLOGIES.map { t -> t.id }
-            )
-        } + crisis
+        val trader = game.empires.first { !it.isPlayer }.id
+        val offered = listOf("comp_2b", "const_2b", "field_2b", "weap_2b")
+        val empires = game.empires.map { empire -> when (empire.id) {
+            host -> empire.copy(customDesigns = designs, currentTechId = null, researchedTechs = GameData.TECHNOLOGIES.map { it.id } - offered.toSet())
+            trader -> empire.copy(researchedTechs = offered, relations = mapOf(host to 80))
+            else -> empire
+        } } + crisis
         val builds = BuildingType.entries.take(6).map {
             BuildQueueItem(BuildItemType.BUILDING, it.name, 0, GameData.BUILDINGS.getValue(it).cost)
         }
@@ -38,10 +41,11 @@ class HostLedgerBoundsTest {
                 system.planets.first().copy(
                     id = "planet_${i}_$p", owner = host, maxPopulation = 30,
                     pops = List(30) { PopUnit("pop_${i}_${p}_$it", RaceId.AURELIA_ARISTOCRACY, PopJob.ADMINISTRATOR, 100) },
+                    specialization = PlanetSpecialization.FACTORY,
                     buildings = BuildingType.entries.drop(6), currentBuild = builds.first(), buildQueue = builds.drop(1)
                 )
             }
-            system.copy(planets = planets)
+            system.copy(planets = planets, outpostOwnerId = if (i == 0) trader else null)
         }
         val fleets = List(256) { i ->
             game.fleets.first { it.empireId == host }.copy(
@@ -56,13 +60,21 @@ class HostLedgerBoundsTest {
                 )
             }
         }
-        val full = game.copy(turn = 79, systems = systems, empires = empires, fleets = fleets, crisis = CrisisState(isActive = true))
+        val history = (1..79).map { TurnStat(it, host, 1000, 30, 42, it * 5) }
+        val full = game.copy(turn = 79, systems = systems, empires = empires, fleets = fleets,
+            statsHistory = history, crisis = CrisisState(isActive = true))
         HostLedger().use { ledger ->
             val start = ledger.startFromWorld(full, mapping) as LedgerStartResult.Started
             val view = start.views.getValue(Seat.HOST)
             assertEquals(68, view.ownColonies.size)
             assertEquals(256, view.ownFleets.size)
             assertEquals(272, view.sightings.size)
+            assertEquals(40, view.me.scoreHistory.size)
+            val market = view.me.diplomacy.single { it.other.value == trader }
+            assertEquals(4, market.buyQuotes.size)
+            assertEquals(4, market.sellQuotes.size)
+            assertTrue(view.ownColonies.all { it.specialization == PlanetSpecialization.FACTORY })
+            assertEquals(trader, view.surveys.mapNotNull { it.live?.outpostOwner }.single().value)
             val position = TableWire.host(HostFrame.Position(1, view))
             assertArrayEquals(position.body, start.encodedViews.getValue(Seat.HOST))
             val order = Order.Empire(EmpireOp.Government(GovernmentType.TECHNOCRACY))

@@ -53,7 +53,10 @@ data class SubspeciesTrait(
     val pros: String,
     val cons: String,
     val preferredBiome: PlanetType = PlanetType.TERRAN,
-    val bonuses: RaceBonuses = RaceBonuses()
+    val bonuses: RaceBonuses = RaceBonuses(),
+    val nameDe: String? = null,
+    val prosDe: String? = null,
+    val consDe: String? = null
 )
 
 @Serializable
@@ -65,6 +68,9 @@ data class RaceTrait(
     val category: RaceCategory,
     val colorHex: Long,
     val description: String,
+    /** Missing translations fall back to [name] and [description]. */
+    val nameDe: String? = null,
+    val descriptionDe: String? = null,
     val bonuses: RaceBonuses,
     val subspecies: List<SubspeciesTrait> = emptyList()
 )
@@ -171,7 +177,9 @@ data class TechItem(
     val description: String,
     val prereqs: List<String> = emptyList(),
     val unlocks: TechUnlocks = TechUnlocks(),
-    val exclusiveGroup: String? = null
+    val exclusiveGroup: String? = null,
+    val nameDe: String? = null,
+    val descriptionDe: String? = null
 )
 
 @Serializable
@@ -295,8 +303,18 @@ data class Planet(
     val autoGovernor: Boolean = false,
     val rarityYield: String? = null,
     val landmark: String? = null,
-    val blockadedBy: String? = null
+    val blockadedBy: String? = null,
+    /** Economic focus chosen by the player, independent of the governor. */
+    val specialization: PlanetSpecialization = PlanetSpecialization.NONE
 )
+
+@Serializable
+enum class PlanetSpecialization(val en: String, val de: String) {
+    NONE("Balanced", "Ausbalanciert"),
+    FACTORY("Factory World (+25% PROD)", "Fabrikwelt (+25% Prod)"),
+    RESEARCH("Research World (+25% RP)", "Forschungswelt (+25% FE)"),
+    TRADE("Trade Hub (+15 BC/turn)", "Handelszentrum (+15 BC/Runde)")
+}
 
 @Serializable
 enum class StarSpectralClass {
@@ -332,7 +350,9 @@ data class StarSystem(
     val miningStationOwner: String? = null,
     val culturalInfluence: Map<String, Int> = emptyMap(),
     /** Ancient guardian monster blocking the system until destroyed. */
-    val guardian: PlanetGuardian? = null
+    val guardian: PlanetGuardian? = null,
+    /** A system claim that does not require a colony. */
+    val outpostOwnerId: String? = null
 )
 
 /** Ancient war machine guarding a rich system (MoO2 Guardian style). */
@@ -454,7 +474,8 @@ enum class TreatyKind(val title: String) {
     TRADE("Trade Pact"),
     RESEARCH("Research Pact"),
     NON_AGGRESSION("Non-Aggression Pact"),
-    ALLIANCE("Alliance")
+    ALLIANCE("Alliance"),
+    TECH_TRADE("Technology Sale")
 }
 
 /** An offer from an AI empire awaiting the commander's answer. */
@@ -463,7 +484,11 @@ data class DiplomaticProposal(
     val fromEmpireId: String,
     val kind: TreatyKind,
     val createdTurn: Int,
-    @Transient val targetEmpireId: String? = null
+    /** Only this empire can answer the offer. */
+    @Transient val targetEmpireId: String? = null,
+    /** For TECH_TRADE offers: the tech on sale and the asking price in BC. */
+    val techId: String? = null,
+    val priceBc: Int = 0
 )
 
 @Serializable
@@ -493,7 +518,8 @@ data class SenateState(
     val activeResolution: SenateResolution? = null,
     val enactedLaws: List<String> = emptyList(),
     /** Empire currently chairing the council (highest empire score) — double vote weight. */
-    val presidentEmpireId: String = ""
+    val presidentEmpireId: String = "",
+    val humanVotes: Map<String, Boolean> = emptyMap()
 )
 
 @Serializable
@@ -503,6 +529,37 @@ data class CrisisState(
     val waveCount: Int = 0,
     val targetSystemId: String? = null
 )
+
+/** Visible AI doctrine: shapes war appetite, treaty offers and trade income. */
+@Serializable
+enum class AiPersonality(
+    val en: String, val de: String,
+    val descEn: String, val descDe: String,
+    val warThresholdDelta: Int = 0,
+    val proposalChanceMult: Float = 1.0f,
+    val tradeBonus: Float = 0.0f
+) {
+    AGGRESSOR("Aggressor", "Aggressor",
+        "Builds war fleets early, strikes below -25 relations.",
+        "Baut früh Kriegsflotten, greift unter -25 Beziehung an.",
+        warThresholdDelta = 20, proposalChanceMult = 0.5f),
+    TRADER("Trader", "Händler",
+        "Loves trade pacts, +10% trade income, rarely wars.",
+        "Liebt Handelspakete, +10% Handelseinkommen, selten Kriege.",
+        warThresholdDelta = -10, proposalChanceMult = 1.5f, tradeBonus = 0.10f),
+    SCIENTIST("Scientist", "Wissenschaftler",
+        "Offers research pacts, values knowledge over conquest.",
+        "Bietet Forschungspakte an, schätzt Wissen mehr als Eroberung.",
+        warThresholdDelta = -15, proposalChanceMult = 1.2f),
+    DIPLOMAT("Diplomat", "Diplomat",
+        "Brokery pacts and alliances, avoids conflicts.",
+        "Vermittelt Pakte und Allianzen, vermeidet Konflikte.",
+        warThresholdDelta = -20, proposalChanceMult = 1.4f),
+    EXPANSIONIST("Expansionist", "Expansionist",
+        "Rapid colonizer, contests border systems aggressively.",
+        "Rascher Kolonisator, beansprucht Grenzsysteme aggressiv.",
+        warThresholdDelta = 10, proposalChanceMult = 0.8f)
+}
 
 @Serializable
 data class Empire(
@@ -531,6 +588,9 @@ data class Empire(
     val lockedTechIds: List<String> = emptyList(),
     val techProgress: Map<String, Int> = emptyMap(),
     val customDesigns: List<ShipDesign> = emptyList(),
+    val personality: AiPersonality = AiPersonality.DIPLOMAT,
+    /** Permanent +10% combat bonus awarded on every second defeated Antares wave. */
+    val antaresTech: Boolean = false,
     val relations: Map<String, Int> = emptyMap(),
     val status: Map<String, DiplomaticStatus> = emptyMap(),
     val tradeRoutes: List<TradeRoute> = emptyList(),
@@ -669,7 +729,10 @@ enum class MapOverlayMode(val label: String) {
     STANDARD("Standard"),
     SENSORS("Sensors"),
     TRADE("Trade"),
-    DIPLOMACY("Borders")
+    DIPLOMACY("Borders"),
+    RESOURCES("Resources"),
+    POPULATION("Population"),
+    SECURITY("Security")
 }
 
 @Serializable
@@ -691,6 +754,12 @@ data class GameSettings(
     val enableFogOfWar: Boolean = true,
     val enableCrisis: Boolean = true,
     val researchMode: ResearchMode = ResearchMode.FULL_TREE,
+    /** Allows the galaxy generator to place a wormhole pair on large enough maps. */
+    val wormholesEnabled: Boolean = true,
+    /** Enables both the Orion guardian and other guardians at galaxy generation. */
+    val guardiansEnabled: Boolean = true,
+    /** Anomaly density at galaxy generation: 0 = off, 1 = normal, 2 = high. */
+    val anomalyDensity: Int = 1,
     val maxTurnsScoreLimit: Int = 80,
     val subspeciesId: String? = null,
     val customRace: CustomRaceConfig? = null
@@ -714,5 +783,45 @@ data class GameState(
     val lastTurnSummary: List<String> = emptyList(),
     val settings: GameSettings = GameSettings(),
     val victoryType: String? = null,
-    val pendingProposal: DiplomaticProposal? = null
+    val pendingProposal: DiplomaticProposal? = null,
+    val storyArc: StoryArcState = StoryArcState(),
+    val antares: AntaresState = AntaresState(),
+    val statsHistory: List<TurnStat> = emptyList(),
+    val victorEmpireId: String? = null,
+    /** Retained between dilemmas so the next one goes to the following human. */
+    val lastChoiceEmpireId: String? = null
+) {
+    val eventDecisionEmpireId: String
+        get() = when (activeEvent?.effectType) {
+            RandomEventEffect.CHOICE_DILEMMA -> lastChoiceEmpireId ?: playerEmpireId
+            else -> playerEmpireId
+        }
+}
+
+/** One snapshot row per empire per turn (capped by the engine). */
+@Serializable
+data class TurnStat(
+    val turn: Int,
+    val empireId: String,
+    val bc: Int,
+    val pops: Int,
+    val techs: Int,
+    val score: Int
+)
+
+/** Staged quest chain: "The Antares Key". */
+@Serializable
+data class StoryArcState(
+    val arcId: String = "antares_key",
+    val stageIndex: Int = 0,
+    val completed: Boolean = false
+)
+
+/** Antares portal waves: periodic raids with escalating power and salvage tech rewards. */
+@Serializable
+data class AntaresState(
+    val active: Boolean = false,
+    val wave: Int = 0,
+    val nextWaveTurn: Int = 0,
+    val wavesDefeated: Int = 0
 )

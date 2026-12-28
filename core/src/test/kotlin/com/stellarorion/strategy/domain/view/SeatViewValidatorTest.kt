@@ -1,6 +1,7 @@
 package com.stellarorion.strategy.domain.view
 
 import com.stellarorion.strategy.data.GameData
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.*
@@ -9,7 +10,7 @@ import org.junit.Test
 
 class SeatViewValidatorTest {
     private val world = GameEngine.createNewGame(
-        RaceId.TERRAN, GameSettings(humanPlayerCount = 2, aiCount = 0, enableFogOfWar = false)
+        RaceId.TERRAN, GameSettings(humanPlayerCount = 2, aiCount = 0, enableFogOfWar = false), EngineRuntime.seeded(47)
     )
     private val host = world.playerEmpireId
     private val other = world.empires.single { it.id != host }.id
@@ -73,6 +74,7 @@ class SeatViewValidatorTest {
             withHome(home.copy(live = live.copy(occupations = emptyList()))),
             withHome(home.copy(live = live.copy(occupations = listOf(Occupation(colony.id, null))))),
             withHome(home.copy(live = live.copy(mineOwner = stranger))),
+            withHome(home.copy(live = live.copy(outpostOwner = stranger))),
             view.copy(ownColonies = emptyList()),
             withColony(colony.copy(at = far.at)),
             withFleet(fleet.copy(from = absent)),
@@ -139,6 +141,42 @@ class SeatViewValidatorTest {
             view.copy(myDigest = List(33) { "Turn" }),
             view.copy(myDigest = listOf("星".repeat(256))),
             withHome(home.copy(name = "x".repeat(4096)))
+        )
+    }
+
+    @Test
+    fun marketWindowsOffersAndScorePointsAreBoundedBeforeTheyReachTheRenderer() {
+        val state = world.copy(turn = 42, empires = world.empires.map {
+            if (it.id == host) it.copy(researchedTechs = listOf("const_1"), lockedTechIds = listOf("field_1"))
+            else it.copy(isPlayer = false, researchedTechs = listOf("comp_1"), relations = mapOf(host to 60))
+        })
+        val valid = SeatProjector.project(state, Seat.HOST, mapOf(Seat.HOST to host), emptyMap())
+        val relation = valid.me.diplomacy.single()
+        val buy = relation.buyQuotes.single()
+        val sell = relation.sellQuotes.single()
+        assertEquals(TechId("comp_1"), buy.tech)
+        assertEquals(TechId("const_1"), sell.tech)
+        SeatViewValidator.validate(valid)
+        fun quotes(buys: List<TechQuote> = listOf(buy), sells: List<TechQuote> = listOf(sell)) =
+            valid.copy(me = valid.me.copy(diplomacy = listOf(relation.copy(buyQuotes = buys, sellQuotes = sells))))
+        fun proposal(kind: TreatyKind, quote: TechQuote?) = valid.copy(public = valid.public.copy(
+            pendingProposal = PublicProposal(relation.other, kind, 42, quote)))
+        fun history(points: List<ScorePoint>) = valid.copy(me = valid.me.copy(scoreHistory = points))
+        SeatViewValidator.validate(proposal(TreatyKind.TECH_TRADE, buy))
+        SeatViewValidator.validate(history((3..42).map { ScorePoint(it, it) }))
+        reject(
+            quotes(buys = listOf(buy, buy)), quotes(sells = listOf(sell, sell)),
+            quotes(buys = listOf("comp_1", "const_2", "planet_1", "prop_1", "weap_1").map { buy.copy(tech = TechId(it)) }),
+            quotes(buys = listOf(buy.copy(priceBc = 0))), quotes(sells = listOf(sell.copy(priceBc = Int.MAX_VALUE))),
+            quotes(buys = listOf(buy.copy(priceBc = valid.me.wallet.bc + 1))), quotes(buys = listOf(sell)), quotes(sells = listOf(buy)),
+            quotes(buys = listOf(buy.copy(tech = TechId("missing")))), quotes(buys = listOf(buy.copy(tech = TechId("field_1")))),
+            quotes(buys = listOf(buy.copy(tech = TechId("comp_3")))),
+            valid.copy(me = valid.me.copy(diplomacy = listOf(relation.copy(status = DiplomaticStatus.WAR)))),
+            valid.copy(decision = MyDecision.Waiting, public = valid.public.copy(actingSeat = Seat.TWO)),
+            proposal(TreatyKind.TRADE, buy), proposal(TreatyKind.TECH_TRADE, null), proposal(TreatyKind.TECH_TRADE, buy.copy(priceBc = -1)),
+            proposal(TreatyKind.TECH_TRADE, buy.copy(tech = TechId("missing"))),
+            history((1..41).map { ScorePoint(it, 0) }), history(listOf(ScorePoint(43, 0))), history(listOf(ScorePoint(0, 0))),
+            history(listOf(ScorePoint(2, 5), ScorePoint(2, 7)))
         )
     }
 

@@ -1,7 +1,5 @@
 package com.stellarorion.strategy.domain.engine
 
-import com.stellarorion.strategy.data.GameData
-import com.stellarorion.strategy.domain.model.BuildingType
 import com.stellarorion.strategy.domain.model.GameState
 import com.stellarorion.strategy.domain.model.StarSystem
 import kotlin.math.hypot
@@ -20,8 +18,6 @@ internal fun GameState.observes(empireId: String, system: StarSystem): Boolean {
     if (fleets.any { it.empireId == empireId && it.originSystemId == system.id && it.targetSystemId == null }) return true
     return systems.any { home ->
         if (home.planets.none { it.owner == empireId }) return@any false
-        val scanner = home.planets.any { it.owner == empireId && BuildingType.DEEP_SPACE_SCANNER in it.buildings }
-        val range = if (scanner) GameData.SENSOR_RANGE_SCANNER else GameData.SENSOR_RANGE_COLONY
-        hypot(home.x - system.x, home.y - system.y) <= range
+        hypot(home.x - system.x, home.y - system.y) <= GameEngine.sensorRangeFor(home, empireId, empires)
     }
 }

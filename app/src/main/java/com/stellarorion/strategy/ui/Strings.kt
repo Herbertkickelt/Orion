@@ -1,14 +1,12 @@
 package com.stellarorion.strategy.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.stellarorion.strategy.domain.model.AiPersonality
 import com.stellarorion.strategy.domain.model.HudThemeMode
 import com.stellarorion.strategy.domain.model.MapOverlayMode
+import com.stellarorion.strategy.domain.model.PlanetSpecialization
 
-/**
- * Centralized UI strings. Static chrome (navigation, dialogs, settings, buttons)
- * is localized; dynamic game data (race names, tech names, chronicle entries)
- * remains English data content.
- */
+/** Interface labels. Catalog entries use their translations when available. */
 data class AppStrings(
     // ===== Common =====
     val ok: String,
@@ -66,6 +64,9 @@ data class AppStrings(
     val overlaySensors: String,
     val overlayTrade: String,
     val overlayBorders: String,
+    val overlayResources: String,
+    val overlayPopulation: String,
+    val overlaySecurity: String,
     val scaleCompact: String,
     val scaleStandard: String,
     val scaleLarge: String,
@@ -149,6 +150,7 @@ data class AppStrings(
     val proposalTitle: String,
     val proposalAccept: String,
     val proposalDecline: String,
+    val offerTermsUnavailable: String,
     val senatePresident: String,
     val yourVoteWeight: String,
     val voteAye: String,
@@ -162,7 +164,27 @@ data class AppStrings(
     val savedBlueprints: String,
     val activeArmadas: String,
     val galacticSenate: String,
-    val treasuryMarket: String
+    val treasuryMarket: String,
+    val foundOutpost: String,
+    val outpostFound: String,
+    val colonyFocus: String,
+    val techMarket: String,
+    val buyLabel: String,
+    val sellLabel: String,
+    val trainAgent: String,
+    val commandPoints: String,
+    val colorblind: String,
+    val colorblindDesc: String,
+    val statisticsTitle: String,
+    val ownScorePerTurn: String,
+    val charts: String,
+    val wormholes: String,
+    val wormholesDescription: String,
+    val guardians: String,
+    val guardiansDescription: String,
+    val anomalyDensity: String,
+    val normalDensity: String,
+    val highDensity: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -176,6 +198,9 @@ data class AppStrings(
         MapOverlayMode.SENSORS -> overlaySensors
         MapOverlayMode.TRADE -> overlayTrade
         MapOverlayMode.DIPLOMACY -> overlayBorders
+        MapOverlayMode.RESOURCES -> overlayResources
+        MapOverlayMode.POPULATION -> overlayPopulation
+        MapOverlayMode.SECURITY -> overlaySecurity
     }
 
     fun autosaveLabel(interval: AutosaveInterval): String = when (interval) {
@@ -209,6 +234,7 @@ val EnglishStrings = AppStrings(
     themeEmerald = "Bio Emerald", themeCrimson = "Crimson War",
     overlayStandard = "Standard", overlaySensors = "Sensors",
     overlayTrade = "Trade", overlayBorders = "Borders",
+    overlayResources = "Resources", overlayPopulation = "Population", overlaySecurity = "Security",
     scaleCompact = "Compact (90%)", scaleStandard = "Standard (100%)", scaleLarge = "Large (115%)",
     every5Turns = "Every 5 turns", every10Turns = "Every 10 turns", every25Turns = "Every 25 turns",
     confirmTurnTitle = "End of Turn",
@@ -252,13 +278,21 @@ val EnglishStrings = AppStrings(
     unsurveyedSystem = "UNSURVEYED SYSTEM", dispatchFleetTo = "DISPATCH FLEET TO",
     researchDirective = "RESEARCH DIRECTIVE", researching = "RESEARCHING", locked = "LOCKED",
     researchPact = "Research Pact (+8% RP)", breakTreaty = "Break Treaties",
-    proposalTitle = "DIPLOMATIC PROPOSAL", proposalAccept = "Accept", proposalDecline = "Decline",
+    proposalTitle = "DIPLOMATIC PROPOSAL", proposalAccept = "Accept", proposalDecline = "Decline", offerTermsUnavailable = "Offer details unavailable.",
     senatePresident = "Council President", yourVoteWeight = "Your vote weight",
     voteAye = "Vote AYE", voteNay = "Vote NAY",
     shipyardDesigner = "IMPERIAL SHIPYARD DESIGNER", equippedModules = "EQUIPPED MODULES",
     shipSystems = "AVAILABLE SHIP SYSTEMS & SPECIAL MODULES",
     savedBlueprints = "SAVED IMPERIAL BLUEPRINTS", activeArmadas = "ACTIVE IMPERIAL ARMADAS",
-    galacticSenate = "GALACTIC SENATE COUNCIL", treasuryMarket = "TREASURY, TAXATION & GALACTIC MARKET"
+    galacticSenate = "GALACTIC SENATE COUNCIL", treasuryMarket = "TREASURY, TAXATION & GALACTIC MARKET",
+    foundOutpost = "Found Outpost (colony ship)", outpostFound = "OUTPOST", colonyFocus = "COLONY FOCUS",
+    techMarket = "TECH MARKET", buyLabel = "Buy", sellLabel = "Sell",
+    trainAgent = "Train Agent (300 BC)", commandPoints = "COMMAND",
+    colorblind = "Colorblind-friendly signals", colorblindDesc = "Sky blue / vermillion instead of green / red",
+    statisticsTitle = "EMPIRE STATISTICS", ownScorePerTurn = "Your empire's score per turn", charts = "Charts",
+    wormholes = "Wormholes", wormholesDescription = "Travel between linked systems in one turn.",
+    guardians = "Ancient guardians", guardiansDescription = "Defeat guardians in rich systems to recover salvage.",
+    anomalyDensity = "Anomaly density", normalDensity = "Normal", highDensity = "High"
 )
 
 val GermanStrings = AppStrings(
@@ -285,6 +319,7 @@ val GermanStrings = AppStrings(
     themeEmerald = "Bio-Smaragd", themeCrimson = "Karmesin-Krieg",
     overlayStandard = "Standard", overlaySensors = "Sensoren",
     overlayTrade = "Handel", overlayBorders = "Grenzen",
+    overlayResources = "Ressourcen", overlayPopulation = "Bevölkerung", overlaySecurity = "Sicherheit",
     scaleCompact = "Kompakt (90 %)", scaleStandard = "Standard (100 %)", scaleLarge = "Groß (115 %)",
     every5Turns = "Alle 5 Runden", every10Turns = "Alle 10 Runden", every25Turns = "Alle 25 Runden",
     confirmTurnTitle = "Rundenende",
@@ -325,16 +360,24 @@ val GermanStrings = AppStrings(
     noColonies = "Keine kontrollierten Kolonien vorhanden.",
     imperialColonies = "IMPERIALE KOLONIEN", workforceEcology = "ARBEITSKRÄFTE & PLANETARE ÖKOLOGIE",
     constructionQueue = "BAUWARTESCHLANGE", sectorDirectory = "SEKTORVERZEICHNIS",
-    unsurveyedSystem = "UNVERMESSENES SYSTEM", dispatchFleetTo = "FLOTTE ENTFERNEN NACH",
+    unsurveyedSystem = "UNVERMESSENES SYSTEM", dispatchFleetTo = "FLOTTE ENTSENDEN NACH",
     researchDirective = "FORSCHUNGSDIREKTIVE", researching = "IN FORSCHUNG", locked = "GESPERRT",
     researchPact = "Forschungspakt (+8 % FE)", breakTreaty = "Verträge brechen",
-    proposalTitle = "DIPLOMATISCHES ANGEBOT", proposalAccept = "Annehmen", proposalDecline = "Ablehnen",
+    proposalTitle = "DIPLOMATISCHES ANGEBOT", proposalAccept = "Annehmen", proposalDecline = "Ablehnen", offerTermsUnavailable = "Angebotsdetails nicht verfügbar.",
     senatePresident = "Ratspräsident", yourVoteWeight = "Dein Stimmgewicht",
     voteAye = "Dafür", voteNay = "Dagegen",
     shipyardDesigner = "IMPERIALE WERFT-DESIGNER", equippedModules = "MONTIERTE MODULE",
     shipSystems = "VERFÜGBARE SCHIFFSSYSTEME & SPEZIALMODULE",
     savedBlueprints = "GESPEICHERTE IMPERIALE BLAUPAUSEN", activeArmadas = "AKTIVE IMPERIALE ARMADAS",
-    galacticSenate = "GALAKTISCHER SENATSRAT", treasuryMarket = "SCHATZAMT, STEUERN & GALAKTISCHER MARKT"
+    galacticSenate = "GALAKTISCHER SENATSRAT", treasuryMarket = "SCHATZAMT, STEUERN & GALAKTISCHER MARKT",
+    foundOutpost = "Außenposten gründen (Kolonieschiff)", outpostFound = "AUSSENPOSTEN", colonyFocus = "KOLONIE-FOKUS",
+    techMarket = "TECHNOLOGIE-MARKT", buyLabel = "Kaufen", sellLabel = "Verkaufen",
+    trainAgent = "Agent ausbilden (300 BC)", commandPoints = "KOMMANDO",
+    colorblind = "Farbblind-freundliche Signale", colorblindDesc = "Himmelblau / Zinnober statt Grün / Rot",
+    statisticsTitle = "IMPERIUMS-STATISTIK", ownScorePerTurn = "Punktzahl deines Imperiums pro Runde", charts = "Diagramme",
+    wormholes = "Wurmlöcher", wormholesDescription = "Reise in einer Runde zwischen verbundenen Systemen.",
+    guardians = "Uralte Wächter", guardiansDescription = "Besiege Wächter in reichen Systemen, um Bergungsgut zu erhalten.",
+    anomalyDensity = "Anomaliedichte", normalDensity = "Normal", highDensity = "Hoch"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {
@@ -343,6 +386,30 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
 }
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }
+
+val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.ENGLISH }
+
+fun AiPersonality.localizedTitle(l: AppLanguage): String = if (l == AppLanguage.GERMAN) de else en
+fun AiPersonality.localizedDesc(l: AppLanguage): String = if (l == AppLanguage.GERMAN) descDe else descEn
+fun PlanetSpecialization.localized(l: AppLanguage): String = if (l == AppLanguage.GERMAN) de else en
+
+fun com.stellarorion.strategy.domain.model.RaceTrait.localizedName(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
+
+fun com.stellarorion.strategy.domain.model.RaceTrait.localizedDescription(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description
+
+fun com.stellarorion.strategy.domain.model.SubspeciesTrait.localizedPros(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (prosDe ?: pros) else pros
+
+fun com.stellarorion.strategy.domain.model.SubspeciesTrait.localizedCons(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (consDe ?: cons) else cons
+
+fun com.stellarorion.strategy.domain.model.TechItem.techName(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
+
+fun com.stellarorion.strategy.domain.model.TechItem.techDescription(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description
 
 /** Whether decorative animations should run (settings toggle). */
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }

@@ -5,6 +5,9 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -17,14 +20,16 @@ import com.stellarorion.strategy.domain.model.RaceCategory
 import com.stellarorion.strategy.domain.model.RaceId
 
 object OrionColors {
+    var colorblindMode by mutableStateOf(false)
+
     val SpaceBlack = Color(0xFF030712)
     val PanelSlate = Color(0xFF0B0F19)
     val SurfaceElevated = Color(0xFF111827)
     val BorderSubtle = Color(0xFF1F2937)
     val LaserCyan = Color(0xFF06B6D4)
     val AmberGold = Color(0xFFF59E0B)
-    val EmeraldSuccess = Color(0xFF10B981)
-    val CrimsonDanger = Color(0xFFEF4444)
+    val EmeraldSuccess get() = if (colorblindMode) Color(0xFF56B4E9) else Color(0xFF10B981)
+    val CrimsonDanger get() = if (colorblindMode) Color(0xFFE69F00) else Color(0xFFEF4444)
     val IndigoAccent = Color(0xFF818CF8)
     val TextPrimary = Color(0xFFF8FAFC)
     val TextSecondary = Color(0xFF94A3B8)

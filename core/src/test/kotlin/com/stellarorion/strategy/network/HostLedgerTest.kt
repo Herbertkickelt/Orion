@@ -1,5 +1,6 @@
 package com.stellarorion.strategy.network
 
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.*
@@ -80,20 +81,19 @@ class HostLedgerTest {
             assertEquals("Fleet longitude must match its origin", origin.y, fleet.y)
         }
         val empireIds = world.empires.map { it.id }
+        val sensorTechs = listOf("prop_20", "prop_21", "prop_30")
         for (system in world.systems) {
             assertTrue(system.exploredBy.all { it in empireIds })
-            for (empireId in empireIds) {
+            for (empire in world.empires) {
+                val techCount = sensorTechs.count { it in empire.researchedTechs }
+                val racialPoints = empire.bonuses.sensorBonus.coerceIn(0, GameEngine.MAX_RACIAL_SENSOR_POINTS)
                 val sensedByColony = world.systems.any { colony ->
-                    val owned = colony.planets.any { it.owner == empireId }
-                    if (!owned) false
-                    else {
-                        val range = if (colony.planets.any {
-                                it.owner == empireId && it.buildings.contains(BuildingType.DEEP_SPACE_SCANNER)
-                            }) 0.30f else 0.17f
-                        hypot(colony.x - system.x, colony.y - system.y) <= range
-                    }
+                    val owned = colony.planets.filter { it.owner == empire.id }
+                    val baseRange = if (owned.any { BuildingType.DEEP_SPACE_SCANNER in it.buildings }) 0.30f else 0.17f
+                    val range = baseRange + techCount * 0.06 + racialPoints * 0.06
+                    owned.isNotEmpty() && hypot(colony.x - system.x, colony.y - system.y) <= range
                 }
-                assertEquals("$empireId sensor coverage at ${system.id}", sensedByColony, empireId in system.exploredBy)
+                assertEquals("${empire.id} sensor coverage at ${system.id}", sensedByColony, empire.id in system.exploredBy)
             }
         }
     }
@@ -120,7 +120,7 @@ class HostLedgerTest {
     @Test
     fun publicSystemListsShareTheChartOrderEvenWithMultipleHoldingsAndContacts() = runBlocking {
         val seats = mapOf(Seat.HOST to RaceId.TERRAN, Seat.TWO to RaceId.PSILON)
-        val base = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 2, enableFogOfWar = false))
+        val base = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 2, enableFogOfWar = false), EngineRuntime.seeded(73))
         val host = base.playerEmpireId
         val outpost = base.systems.first { it.planets.all { p -> p.owner == null } }
         val world = base.copy(
@@ -162,6 +162,7 @@ class HostLedgerTest {
                 randomEventsEnabled = false,
                 enableCrisis = true
             ),
+            runtime = EngineRuntime.seeded(24),
             random = SecureRandom.getInstance("SHA1PRNG").apply { setSeed("crisis-chart".toByteArray()) }
         )
         HostLedger().use { ledger ->
@@ -173,8 +174,8 @@ class HostLedgerTest {
         val beforeCrisis = opening.copy(turn = 23, systems = opening.systems.map { system ->
             system.copy(planets = system.planets.map { if (it.owner == null) it else it.copy(maxPopulation = it.pops.size) })
         })
-        val opened = GameEngine.processNextTurn(beforeCrisis).nextState
-        val otherEntry = GameEngine.processNextTurn(beforeCrisis.copy(systems = beforeCrisis.systems.reversed())).nextState
+        val opened = GameEngine.processNextTurn(beforeCrisis, EngineRuntime.seeded(24)).nextState
+        val otherEntry = GameEngine.processNextTurn(beforeCrisis.copy(systems = beforeCrisis.systems.reversed()), EngineRuntime.seeded(24)).nextState
         assertEquals(opening.systems.first().id, otherEntry.crisis.targetSystemId)
         assertNotEquals(opened.crisis.targetSystemId, otherEntry.crisis.targetSystemId)
         val entry = opened.crisis.targetSystemId
@@ -366,6 +367,7 @@ class HostLedgerTest {
             val before = ledger.snapshotForLocalSave()
             for (bad in listOf(
                 settings.copy(aiCount = 5), settings.copy(maxTurnsScoreLimit = 81),
+                settings.copy(anomalyDensity = -1), settings.copy(anomalyDensity = 3),
                 settings.copy(subspeciesId = "x".repeat(65)),
                 settings.copy(customRace = faction.copy(name = "星".repeat(48))),
                 settings.copy(customRace = faction.copy(id = "a".repeat(65))),
@@ -386,7 +388,7 @@ class HostLedgerTest {
     private class Dispatch {
         private val seats = mapOf(Seat.HOST to RaceId.TERRAN, Seat.TWO to RaceId.PSILON)
         val mapping = HostLedger.defaultEmpireIds(seats.keys)
-        private val base = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0, randomEventsEnabled = false))
+        private val base = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0, randomEventsEnabled = false), EngineRuntime.seeded(31))
         val guest = mapping.getValue(Seat.TWO)
         val fleet = base.fleets.single { it.empireId == guest }.copy(x = 0.1f, y = 0.1f)
         val target = base.systems.first { it.planets.all { p -> p.owner == null } }
@@ -483,15 +485,15 @@ class HostLedgerTest {
     @Test
     fun preArrivalMotionDoesNotDistinguishUnknownRoutesButSurveyRevealsIt() = runBlocking {
         with(Dispatch()) {
-            fun sent(linked: Boolean) = (OrderRules.apply(world(linked), guest, order) as RuleResult.Accepted).next
-            val midFlight = GameEngine.processNextTurn(sent(false)).nextState
+            fun sent(linked: Boolean) = (OrderRules.apply(world(linked), guest, order, EngineRuntime.seeded(31)) as RuleResult.Accepted).next
+            val midFlight = GameEngine.processNextTurn(sent(false), EngineRuntime.seeded(31)).nextState
             val moving = midFlight.fleets.single { it.id == fleet.id }
             assertEquals(target.id, moving.targetSystemId)
             assertEquals(1, moving.currentTurn)
             assertEquals(11, moving.progress)
             assertTrue(moving.x > fleet.x && moving.y > fleet.y)
             val shortcut = sent(true)
-            val arrived = GameEngine.processNextTurn(shortcut).nextState
+            val arrived = GameEngine.processNextTurn(shortcut, EngineRuntime.seeded(31)).nextState
             assertEquals(target.id, arrived.fleets.single { it.id == fleet.id }.originSystemId)
             val links = shortcut.systems.associate { it.id to it.wormholeTargetId }
             val beforeJump = midFlight.copy(
@@ -532,8 +534,9 @@ class HostLedgerTest {
             val live = initial.copy(settings = initial.settings.copy(enableFogOfWar = false))
             HostLedger().use { ledger ->
                 val start = ledger.startFromWorld(live, mapping) as LedgerStartResult.Started
-                val result = ledger.submit(Seat.TWO, start.sessionGeneration, start.bindings.getValue(Seat.TWO), 1, 1, order)
-                    as LedgerSubmitResult.Accepted
+                val result = ledger.submit(
+                    Seat.TWO, start.sessionGeneration, start.bindings.getValue(Seat.TWO), 1, 1, order
+                ) as LedgerSubmitResult.Accepted
                 val view = result.views.getValue(Seat.TWO)
                 assertEquals(target.id, view.surveys.single { it.at.value == fleet.originSystemId }.knownWormholeTo?.value)
                 assertEquals("Fleet dispatched. Turns to arrival: 1.", result.notice?.text)
@@ -556,8 +559,9 @@ class HostLedgerTest {
                 ) as LedgerSubmitResult.Accepted
                 val previous = departed.views.getValue(Seat.TWO).surveys.single { it.at.value == target.id }
                 assertNull(previous.live)
-                val result = ledger.submit(Seat.TWO, start.sessionGeneration, binding, 2, departed.revision, order)
-                    as LedgerSubmitResult.Accepted
+                val result = ledger.submit(
+                    Seat.TWO, start.sessionGeneration, binding, 2, departed.revision, order
+                ) as LedgerSubmitResult.Accepted
                 val sent = result.views.getValue(Seat.TWO).ownFleets.single { it.id.value == fleet.id }
                 assertEquals(target.id, sent.mapSystemId)
                 assertEquals(1, (sent.journey as FleetJourney.Transit).totalTurns)
@@ -570,7 +574,7 @@ class HostLedgerTest {
     fun surveyedWormholeStillProvidesItsOneTurnShortcut() = runBlocking {
         val seats = mapOf(Seat.HOST to RaceId.TERRAN)
         val mapping = HostLedger.defaultEmpireIds(seats.keys)
-        val base = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0))
+        val base = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0), EngineRuntime.seeded(31))
         val host = mapping.getValue(Seat.HOST)
         val fleet = base.fleets.single { it.empireId == host }
         val target = base.systems.first { it.planets.all { p -> p.owner == null } }
@@ -616,7 +620,7 @@ class HostLedgerTest {
     fun unchangedDispatchDoesNotAdvanceRevisionButRerouteDoes() = runBlocking {
         val seats = mapOf(Seat.HOST to RaceId.TERRAN)
         val mapping = HostLedger.defaultEmpireIds(seats.keys)
-        val base = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0))
+        val base = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0), EngineRuntime.seeded(41))
         val host = mapping.getValue(Seat.HOST)
         val fleet = base.fleets.single { it.empireId == host }
         val destinations = base.systems.filter { hypot(it.x - fleet.x, it.y - fleet.y) > 0.17f }.take(2)
@@ -657,7 +661,7 @@ class HostLedgerTest {
     fun aReplyLargerThanThePositionCannotCommitOrSpendItsSequence() = runBlocking {
         val seats = mapOf(Seat.HOST to RaceId.TERRAN)
         val mapping = HostLedger.defaultEmpireIds(seats.keys)
-        val world = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0))
+        val world = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0), EngineRuntime.seeded(41))
         val order = Order.Empire(EmpireOp.Government(GovernmentType.TECHNOCRACY))
         val seq = Long.MAX_VALUE
         val limit = HostLedger().use { reference ->
@@ -688,7 +692,7 @@ class HostLedgerTest {
         val seats = mapOf(Seat.HOST to RaceId.TERRAN, Seat.TWO to RaceId.PSILON, Seat.THREE to RaceId.KLACKON)
         val mapping = HostLedger.defaultEmpireIds(seats.keys)
         val guest = mapping.getValue(Seat.TWO)
-        val game = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0, enableFogOfWar = false))
+        val game = HostLedger.createNetworkGame(seats, GameSettings(aiCount = 0, enableFogOfWar = false), EngineRuntime.seeded(43))
         val world = game.copy(
             playerEmpireId = guest,
             activeHumanIndex = 1,
@@ -701,8 +705,9 @@ class HostLedgerTest {
         val trade = Order.Contact(EmpireId(guest), ForeignOp.Treaty(TreatyIntent.TRADE))
         suspend fun handoff(ledger: HostLedger): LedgerSubmitResult.Accepted {
             val start = ledger.startFromWorld(world, mapping) as LedgerStartResult.Started
-            return ledger.submit(Seat.TWO, start.sessionGeneration, 1, Long.MAX_VALUE, 1, Order.EndStrategyTurn)
-                as LedgerSubmitResult.Accepted
+            return ledger.submit(
+                Seat.TWO, start.sessionGeneration, 1, Long.MAX_VALUE, 1, Order.EndStrategyTurn
+            ) as LedgerSubmitResult.Accepted
         }
         val limit = HostLedger().use { ledger ->
             val first = handoff(ledger)

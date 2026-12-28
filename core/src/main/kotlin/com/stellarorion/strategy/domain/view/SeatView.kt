@@ -86,8 +86,15 @@ data class Relationship(
     val status: DiplomaticStatus,
     val score: Int,
     val trading: Boolean,
-    val researchPact: Boolean = false
+    val researchPact: Boolean = false,
+    val buyQuotes: List<TechQuote> = emptyList(),
+    val sellQuotes: List<TechQuote> = emptyList()
 )
+
+@Serializable
+data class ScorePoint(val turn: Int, val score: Int) {
+    companion object { const val MAX_HISTORY = 40 }
+}
 
 @Serializable
 data class MyEmpire(
@@ -105,7 +112,8 @@ data class MyEmpire(
     val spyAgents: Int = 1,
     val tradePartnerIds: Set<EmpireId> = emptySet(),
     val subspeciesId: String? = null,
-    val bonuses: RaceBonuses = RaceBonuses()
+    val bonuses: RaceBonuses = RaceBonuses(),
+    val scoreHistory: List<ScorePoint> = emptyList()
 )
 
 /** A stale survey may retain the last observed biome, but never a live population limit. */
@@ -135,7 +143,8 @@ data class LiveSurvey(
     val mineOwner: EmpireId?,
     val base: VisibleBase?,
     val mega: MegastructureType?,
-    val guardian: VisibleGuardian? = null
+    val guardian: VisibleGuardian? = null,
+    val outpostOwner: EmpireId? = null
 )
 
 @Serializable
@@ -176,7 +185,8 @@ data class MyColony(
     val building: BuildLine?,
     val queue: List<BuildLine>,
     val cultureScore: Int = 0,
-    val pops: List<MyPop> = emptyList()
+    val pops: List<MyPop> = emptyList(),
+    val specialization: PlanetSpecialization = PlanetSpecialization.NONE
 )
 
 @Serializable
@@ -242,7 +252,8 @@ data class SenatePanel(
 data class PublicProposal(
     val from: EmpireId,
     val kind: TreatyKind,
-    val turn: Int
+    val turn: Int,
+    val quote: TechQuote? = null
 )
 
 @Serializable

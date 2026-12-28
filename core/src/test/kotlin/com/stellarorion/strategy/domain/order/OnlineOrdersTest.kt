@@ -1,5 +1,6 @@
 package com.stellarorion.strategy.domain.order
 
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.view.Seat
@@ -8,9 +9,10 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OnlineOrdersTest {
+    private val runtime = EngineRuntime.seeded(73)
     private val world = GameEngine.createNewGame(
         RaceId.TERRAN,
-        GameSettings(humanPlayerCount = 2, aiCount = 0, randomEventsEnabled = false)
+        GameSettings(humanPlayerCount = 2, aiCount = 0, randomEventsEnabled = false), runtime
     )
     private val me = world.playerEmpireId
     private val other = world.empires.single { it.id != me }.id
@@ -31,19 +33,19 @@ class OnlineOrdersTest {
     private fun enqueue(project: Project, planet: Planet = colony) = Order.Colony(PlanetId(planet.id), ColonyOp.Enqueue(project))
 
     private fun GameState.accept(order: Order): GameState {
-        val result = OrderRules.apply(this, playerEmpireId, order)
+        val result = OrderRules.apply(this, playerEmpireId, order, runtime)
         return (result as? RuleResult.Accepted)?.next ?: error("Expected $order to be accepted, got $result")
     }
 
     @Test
     fun terraformAndAllMegastructuresUseTheColonyScreenResearchGates() {
         val terraform = enqueue(Project.Terraform)
-        assertEquals(unavailable, OrderRules.apply(world, me, terraform))
+        assertEquals(unavailable, OrderRules.apply(world, me, terraform, runtime))
         val terraforming = withTech("planet_3").accept(terraform)
         assertEquals(BuildItemType.TERRAFORM, terraforming.systems.first { it.id == home.id }.planets.single().currentBuild?.type)
         for (type in MegastructureType.entries) {
             val order = enqueue(Project.Mega(type))
-            assertEquals(unavailable, OrderRules.apply(world, me, order))
+            assertEquals(unavailable, OrderRules.apply(world, me, order, runtime))
             val building = withTech("mega_1").accept(order)
             assertEquals(type.name, building.systems.first { it.id == home.id }.planets.single().currentBuild?.itemId)
         }
@@ -80,16 +82,16 @@ class OnlineOrdersTest {
         val starbase = Order.System(BeaconId(home.id), SystemOp.STARBASE)
         val vacant = withTech("mega_1").withHome(colony, second)
         val mixed = vacant.withHome(colony, second.copy(owner = other))
-        assertEquals(unavailable, OrderRules.apply(mixed, me, starbase))
-        assertEquals(unavailable, OrderRules.apply(mixed, me, enqueue(mega)))
+        assertEquals(unavailable, OrderRules.apply(mixed, me, starbase, runtime))
+        assertEquals(unavailable, OrderRules.apply(mixed, me, enqueue(mega), runtime))
         val upgraded = vacant.accept(starbase).withHome(colony, second.copy(owner = other))
-        assertEquals(unavailable, OrderRules.apply(upgraded, me, starbase))
+        assertEquals(unavailable, OrderRules.apply(upgraded, me, starbase, runtime))
 
         val both = vacant.withHome(colony, second.copy(owner = me))
         val active = both.accept(enqueue(mega, second))
         val queued = both.accept(enqueue(Project.Hull(HullSize.SCOUT), second)).accept(enqueue(mega, second))
         for (reserved in listOf(active, queued)) {
-            assertEquals(unavailable, OrderRules.apply(reserved, me, enqueue(Project.Mega(MegastructureType.RING_WORLD))))
+            assertEquals(unavailable, OrderRules.apply(reserved, me, enqueue(Project.Mega(MegastructureType.RING_WORLD)), runtime))
         }
     }
 
@@ -97,7 +99,7 @@ class OnlineOrdersTest {
     fun aContestedInstallationCannotBeRushedOrCompletedUntilControlReturns() {
         val project = BuildQueueItem(BuildItemType.MEGASTRUCTURE, mega.type.name, mega.type.cost - 1, mega.type.cost)
         val mixed = withTech("mega_1").withHome(colony.copy(currentBuild = project, autoGovernor = true), second.copy(owner = other))
-        assertEquals(unavailable, OrderRules.apply(mixed, me, Order.Colony(PlanetId(colony.id), ColonyOp.Rush)))
+        assertEquals(unavailable, OrderRules.apply(mixed, me, Order.Colony(PlanetId(colony.id), ColonyOp.Rush), runtime))
         val next = mixed.accept(Order.EndStrategyTurn).accept(Order.EndStrategyTurn)
         val system = next.systems.first { it.id == home.id }
         assertNull(system.megastructure)
@@ -115,7 +117,7 @@ class OnlineOrdersTest {
         var next = world
         repeat(32) { next = next.accept(order) }
         assertEquals(32, next.empires.first { it.id == me }.customDesigns.size)
-        assertEquals(RuleResult.Rejected(Reason.LIMIT), OrderRules.apply(next, me, order))
+        assertEquals(RuleResult.Rejected(Reason.LIMIT), OrderRules.apply(next, me, order, runtime))
     }
 
     @Test
@@ -125,7 +127,7 @@ class OnlineOrdersTest {
         })
         val ship = enqueue(Project.Hull(HullSize.DESTROYER))
         val full = almostFull.accept(ship)
-        assertEquals(RuleResult.Rejected(Reason.LIMIT), OrderRules.apply(full, me, ship))
+        assertEquals(RuleResult.Rejected(Reason.LIMIT), OrderRules.apply(full, me, ship, runtime))
         full.accept(enqueue(Project.Building(BuildingType.MISSILE_BASE)))
     }
 
@@ -147,14 +149,14 @@ class OnlineOrdersTest {
     fun landingRequiresBothWarAndTransportsInOrbit() {
         val target = world.systems.first { s -> s.planets.any { it.owner == other } }
         val landing = Order.AtPlanet(PlanetId(target.planets.single().id), OrbitOp.LAND)
-        assertEquals(unavailable, OrderRules.apply(world, me, landing))
+        assertEquals(unavailable, OrderRules.apply(world, me, landing, runtime))
         val orbit = world.copy(fleets = world.fleets.map {
             if (it.empireId == me) it.copy(originSystemId = target.id, ships = listOf(FleetShip("transport_ship", 2))) else it
         })
         val declareWar = Order.Contact(EmpireId(other), ForeignOp.Treaty(TreatyIntent.DECLARE_WAR))
-        assertEquals(unavailable, OrderRules.apply(orbit, me, landing))
+        assertEquals(unavailable, OrderRules.apply(orbit, me, landing, runtime))
         assertNull(orbit.activeInvasion)
-        assertEquals(unavailable, OrderRules.apply(world.accept(declareWar), me, landing))
+        assertEquals(unavailable, OrderRules.apply(world.accept(declareWar), me, landing, runtime))
         val unilateral = orbit.copy(empires = orbit.empires.map {
             if (it.id == other) it.copy(status = it.status + (me to DiplomaticStatus.WAR)) else it
         })
@@ -173,7 +175,7 @@ class OnlineOrdersTest {
         val event = RandomEvent("decision", "Event", "Description", RandomEventEffect.BONUS_BC, 0, listOf(choice))
         val acknowledge = Order.Event(EventId(event.id), EventOp.Acknowledge)
         val pending = world.copy(activeEvent = event)
-        assertEquals(unavailable, OrderRules.apply(pending, me, acknowledge))
+        assertEquals(unavailable, OrderRules.apply(pending, me, acknowledge, runtime))
         assertNull(pending.accept(Order.Event(EventId(event.id), EventOp.Choose(ChoiceId(choice.id)))).activeEvent)
         val empty = world.copy(activeEvent = event.copy(effectType = RandomEventEffect.CHOICE_DILEMMA, choices = emptyList()))
         assertNull(empty.accept(acknowledge).activeEvent)

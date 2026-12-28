@@ -171,6 +171,14 @@ fun SettingsDialog(
                         )
                     }
                     item {
+                        SettingSwitchRow(
+                            label = str.colorblind,
+                            description = str.colorblindDesc,
+                            checked = prefs.colorblindMode,
+                            onChecked = { onUpdate(prefs.copy(colorblindMode = it)) }
+                        )
+                    }
+                    item {
                         Spacer(Modifier.height(4.dp))
                         OutlinedButton(
                             onClick = { onUpdate(AppPreferences()) },

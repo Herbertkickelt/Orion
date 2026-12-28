@@ -10,7 +10,7 @@ object SeatViewValidator {
     private const val MAX_POPULATION = 30
     private const val MAX_CRISIS_EMPIRES = 1
     private val maxContacts = Seat.entries.size - 1 + OrderRules.MAX_AI_COUNT + MAX_CRISIS_EMPIRES
-    private val technologies = GameData.TECHNOLOGIES.mapTo(mutableSetOf()) { TechId(it.id) }
+    private val technologies = GameData.TECHNOLOGIES.associateBy { TechId(it.id) }
     private val maxChoices = GameData.RANDOM_EVENTS.maxOf { it.choices.size }
 
     fun validate(view: SeatView) {
@@ -30,7 +30,7 @@ object SeatViewValidator {
         val surveys = view.surveys.index(chart.size) { it.at }
         require(chart.keys.containsAll(surveys.keys))
         validateSurveys(view, surveys, colonies, empires)
-        validateEmpire(view.me, contacts, colonies.keys, fleets.keys)
+        validateEmpire(view, contacts, colonies.keys, fleets.keys)
         val designs = view.me.designs.index(OrderRules.MAX_CUSTOM_DESIGNS) { it.id }
         for (design in designs.values) {
             require(GameData.hullForShip(design.id.value) == null)
@@ -66,6 +66,7 @@ object SeatViewValidator {
             }
             if (live == null) continue
             live.mineOwner?.let { require(it in empires) }
+            live.outpostOwner?.let { require(it in empires) }
             live.guardian?.name?.checkText()
             live.base?.let {
                 it.name.checkText()
@@ -90,14 +91,38 @@ object SeatViewValidator {
         }
     }
 
-    private fun validateEmpire(me: MyEmpire, contacts: Set<EmpireId>, colonies: Set<PlanetId>, fleets: Set<FleetId>) {
+    private fun validateQuote(quote: TechQuote): TechItem {
+        require(quote.priceBc in 1..OrderRules.MAX_TECH_PRICE_BC)
+        return requireNotNull(technologies[quote.tech])
+    }
+
+    private fun validateEmpire(view: SeatView, contacts: Set<EmpireId>, colonies: Set<PlanetId>, fleets: Set<FleetId>) {
+        val me = view.me
+        require(me.spyAgents in 0..OrderRules.MAX_SPY_AGENTS)
+        require(me.scoreHistory.size <= ScorePoint.MAX_HISTORY)
+        require(me.scoreHistory.all { it.turn in 1..view.public.turn })
+        require(me.scoreHistory.zipWithNext().all { (a, b) -> a.turn < b.turn })
         require(me.policies.size <= OrderRules.MAX_POLICIES)
         me.subspeciesId?.let { requireBoundedId(it, "subspecies") }
         require(me.diplomacy.index(contacts.size) { it.other }.keys == contacts)
+        for (relation in me.diplomacy) {
+            if (view.decision != MyDecision.Strategy || relation.status == DiplomaticStatus.WAR) {
+                require(relation.buyQuotes.isEmpty() && relation.sellQuotes.isEmpty())
+            }
+            for (quote in relation.buyQuotes.index(OrderRules.MAX_TECH_QUOTES) { it.tech }.values) {
+                val tech = validateQuote(quote)
+                require(quote.tech !in me.research.learned && quote.tech !in me.research.locked && quote.priceBc <= me.wallet.bc)
+                require(tech.prereqs.all { TechId(it) in me.research.learned })
+            }
+            for (quote in relation.sellQuotes.index(OrderRules.MAX_TECH_QUOTES) { it.tech }.values) {
+                validateQuote(quote)
+                require(quote.tech in me.research.learned)
+            }
+        }
         require(me.tradePartnerIds == me.diplomacy.filter { it.trading }.mapTo(mutableSetOf()) { it.other })
         with(me.research) {
             require(current == null || current in technologies)
-            require(technologies.containsAll(learned) && technologies.containsAll(locked) && technologies.containsAll(progress.keys))
+            require(technologies.keys.containsAll(learned) && technologies.keys.containsAll(locked) && technologies.keys.containsAll(progress.keys))
         }
         with(me.bonuses) {
             require(listOf(research, production, growth, combat, culture, trade, upkeepMod, shieldBonus, empVulnerability, espionageBonus)
@@ -198,6 +223,8 @@ object SeatViewValidator {
         board.pendingProposal?.let {
             require(view.decision == MyDecision.Strategy && it.turn in 1..board.turn)
             require(it.from != view.me.card.id && it.from in empires)
+            require((it.kind == TreatyKind.TECH_TRADE) == (it.quote != null))
+            it.quote?.let(::validateQuote)
         }
         board.senate.president?.let { require(it in empires) }
         board.senate.resolution?.let {

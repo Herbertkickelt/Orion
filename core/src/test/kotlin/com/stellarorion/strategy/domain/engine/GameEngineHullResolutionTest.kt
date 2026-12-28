@@ -7,6 +7,8 @@ import org.junit.Test
 
 class GameEngineHullResolutionTest {
 
+    private val runtime = EngineRuntime.seeded(4242)
+
     private fun newWorld(humanCount: Int = 1): GameState {
         val base = GameEngine.createNewGame(
             RaceId.TERRAN,
@@ -16,7 +18,8 @@ class GameEngineHullResolutionTest {
                 aiCount = 0,
                 randomEventsEnabled = false,
                 enableCrisis = false
-            )
+            ),
+            runtime
         )
         val humanIds = base.empires.filter { it.isPlayer }.map { it.id }.toSet()
         val normalized = base.copy(
@@ -121,7 +124,7 @@ class GameEngineHullResolutionTest {
     )
 
     private fun accept(world: GameState, order: Order): GameState {
-        val result = OrderRules.apply(world, world.playerEmpireId, order)
+        val result = OrderRules.apply(world, world.playerEmpireId, order, runtime)
         return (result as? RuleResult.Accepted)?.next ?: error("Expected $order to be accepted, got $result")
     }
 
@@ -182,7 +185,7 @@ class GameEngineHullResolutionTest {
             fleets = listOf(arrivingFleet("civilian_arrival", playerId, home(world, playerId), target, civilian.id))
         )
 
-        val next = GameEngine.processNextTurn(world).nextState
+        val next = GameEngine.processNextTurn(world, runtime).nextState
 
         assertTrue(next.fleets.none { it.empireId == playerId })
         assertEquals(false, next.systems.first { it.id == target.id }.guardian?.defeated)
@@ -203,7 +206,7 @@ class GameEngineHullResolutionTest {
             fleets = listOf(arrivingFleet("military_arrival", playerId, home(world, playerId), target, military.id))
         )
 
-        val next = GameEngine.processNextTurn(world).nextState
+        val next = GameEngine.processNextTurn(world, runtime).nextState
 
         assertEquals(playerId, next.systems.first { it.id == target.id }.guardian?.defeatedBy)
         assertEquals(5_296, next.empires.first { it.id == playerId }.bc)
@@ -229,7 +232,7 @@ class GameEngineHullResolutionTest {
             )
         )
 
-        val next = GameEngine.processNextTurn(world).nextState
+        val next = GameEngine.processNextTurn(world, runtime).nextState
 
         assertNull(next.activeCombat)
         assertTrue(next.fleets.none { it.empireId == playerId })
@@ -256,7 +259,7 @@ class GameEngineHullResolutionTest {
         )
         fun arrive(designId: String): GameState = GameEngine.processNextTurn(ready.copy(
             fleets = stationed + arrivingFleet("arrival", attacker, origin, target, designId)
-        )).nextState
+        ), runtime).nextState
 
         val battle = arrive(attackerEscort.id).activeCombat
         assertNotNull(battle)

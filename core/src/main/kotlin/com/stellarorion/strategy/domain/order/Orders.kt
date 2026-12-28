@@ -95,6 +95,9 @@ value class TechId(val value: String) {
 }
 object TechIdSerializer : KSerializer<TechId> by BoundedIdSerializer("TechId", "tech", ::TechId, TechId::value)
 
+@Serializable
+data class TechQuote(val tech: TechId, val priceBc: Int)
+
 @Serializable(with = DesignIdSerializer::class)
 @JvmInline
 value class DesignId(val value: String) {
@@ -358,6 +361,7 @@ sealed interface EmpireOp {
     @Serializable @SerialName("directive") data class Directive(val value: ResearchDirective) : EmpireOp
     @Serializable @SerialName("research") data class Research(val tech: TechId) : EmpireOp
     @Serializable @SerialName("recruit") data class Recruit(val candidate: LeaderId) : EmpireOp
+    @Serializable @SerialName("train_spy") data object TrainSpy : EmpireOp
     @Serializable @SerialName("market") data class Market(val resource: Resource, val side: MarketSide) : EmpireOp
     @Serializable @SerialName("blueprint") data class Blueprint(val spec: BlueprintSpec) : EmpireOp
 }
@@ -372,6 +376,7 @@ enum class MarketSide { BUY, SELL }
 sealed interface ColonyOp {
     @Serializable @SerialName("allocate") data class Allocate(val food: Weight, val industry: Weight, val research: Weight) : ColonyOp
     @Serializable @SerialName("governor") data class Governor(val on: Boolean) : ColonyOp
+    @Serializable @SerialName("specialize") data class Specialize(val value: PlanetSpecialization) : ColonyOp
     @Serializable @SerialName("enqueue") data class Enqueue(val project: Project) : ColonyOp
     @Serializable @SerialName("rush") data object Rush : ColonyOp
 }
@@ -386,7 +391,7 @@ sealed interface Project {
 }
 
 @Serializable
-enum class SystemOp { SCAN, MINE, STARBASE, MERGE }
+enum class SystemOp { SCAN, MINE, STARBASE, MERGE, OUTPOST }
 
 @Serializable
 enum class OrbitOp { SETTLE, ENGAGE, LAND }
@@ -415,6 +420,8 @@ enum class TreatyIntent {
 sealed interface ForeignOp {
     @Serializable @SerialName("treaty") data class Treaty(val intent: TreatyIntent) : ForeignOp
     @Serializable @SerialName("spy") data class Spy(val mission: EspionageMission) : ForeignOp
+    @Serializable @SerialName("buy_tech") data class BuyTech(val tech: TechId) : ForeignOp
+    @Serializable @SerialName("sell_tech") data class SellTech(val tech: TechId) : ForeignOp
 }
 
 @Serializable

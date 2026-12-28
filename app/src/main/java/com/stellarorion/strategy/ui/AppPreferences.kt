@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** UI language of the commander interface (game data content remains English). */
+/** Language for the commander interface and translated catalog entries. */
 @Serializable
 enum class AppLanguage(val code: String, val nativeLabel: String) {
     ENGLISH("en", "English"),
@@ -45,7 +45,9 @@ data class AppPreferences(
     val confirmEndTurn: Boolean = false,
     val animationsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
-    val uiScale: UiScale = UiScale.STANDARD
+    val uiScale: UiScale = UiScale.STANDARD,
+    /** Replaces red and green status colors with orange and sky blue. */
+    val colorblindMode: Boolean = false
 )
 
 /** Loads/saves [AppPreferences] as JSON in a tiny SharedPreferences store. */

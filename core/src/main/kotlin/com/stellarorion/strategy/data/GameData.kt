@@ -99,10 +99,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF3B82F6,
             description = "Balanced diplomats and explorers with strong adaptability across all colonial environments.",
+            nameDe = "Terranen-Direktorium",
+            descriptionDe = "Ausgewogene Diplomaten und Entdecker mit hoher Anpassungsfähigkeit in allen Kolonialumgebungen.",
             bonuses = RaceBonuses(research = 0.10, production = 0.10, culture = 0.20, diplomacy = 15),
             subspecies = listOf(
-                SubspeciesTrait("terran_core", "Sol Core Citizens", "+10% Trade & +10 Diplomacy", "-5% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.10, diplomacy = 10, combat = -0.05)),
-                SubspeciesTrait("terran_frontier", "Frontier Pioneers", "+15% Growth & +10% Prod", "-10% Culture", PlanetType.ARID, RaceBonuses(growth = 0.15, production = 0.10, culture = -0.10))
+                SubspeciesTrait("terran_core", "Sol Core Citizens", "+10% Trade & +10 Diplomacy", "-5% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.10, diplomacy = 10, combat = -0.05), nameDe = null, prosDe = "+10% Handel & +10 Diplomatie", consDe = "-5% Kampf"),
+                SubspeciesTrait("terran_frontier", "Frontier Pioneers", "+15% Growth & +10% Prod", "-10% Culture", PlanetType.ARID, RaceBonuses(growth = 0.15, production = 0.10, culture = -0.10), nameDe = null, prosDe = "+15% Wachstum & +10% Prod.", consDe = "-10% Kultur")
             )
         ),
         RaceId.MECHANOID to RaceTrait(
@@ -113,10 +115,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF06B6D4,
             description = "Synthetic hive mind with extreme industrial production and advanced computing power.",
+            nameDe = "Kybertronische Mechanoiden",
+            descriptionDe = "Synthetischer Schwarmgeist mit extremer Industrieproduktion und hochentwickelter Rechenleistung.",
             bonuses = RaceBonuses(production = 0.25, research = 0.15, empVulnerability = 0.25),
             subspecies = listOf(
-                SubspeciesTrait("mech_prime", "Core Logic Nodes", "+15% Research", "+15% EMP Vulnerability", PlanetType.BARREN, RaceBonuses(research = 0.15, empVulnerability = 0.15)),
-                SubspeciesTrait("mech_forge", "Heavy Forge Chassis", "+15% Production & +10% Combat", "-15% Trade", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, trade = -0.15))
+                SubspeciesTrait("mech_prime", "Core Logic Nodes", "+15% Research", "+15% EMP Vulnerability", PlanetType.BARREN, RaceBonuses(research = 0.15, empVulnerability = 0.15), nameDe = null, prosDe = "+15% Forschung", consDe = "+15% EMP-Anfälligkeit"),
+                SubspeciesTrait("mech_forge", "Heavy Forge Chassis", "+15% Production & +10% Combat", "-15% Trade", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, trade = -0.15), nameDe = null, prosDe = "+15% Prod.uktion & +10% Kampf", consDe = "-15% Handel")
             )
         ),
         RaceId.PSILON to RaceTrait(
@@ -127,10 +131,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF8B5CF6,
             description = "Creative master scientists whose research versatility outpaces all other civilizations.",
+            nameDe = "Psilon-Technokratie",
+            descriptionDe = "Kreative Meisterschaftswissenschaftler, deren Forschungsvielfalt alle anderen Zivilisationen übertrifft.",
             bonuses = RaceBonuses(research = 0.35, combat = -0.05, creativeResearch = true),
             subspecies = listOf(
-                SubspeciesTrait("psilon_quasar", "Quasar Savants", "+15% Research", "-15% Combat", PlanetType.TERRAN, RaceBonuses(research = 0.15, combat = -0.15)),
-                SubspeciesTrait("psilon_shield", "Aegis Thinkers", "+20% Shield Bonus", "-10% Production", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, production = -0.10))
+                SubspeciesTrait("psilon_quasar", "Quasar Savants", "+15% Research", "-15% Combat", PlanetType.TERRAN, RaceBonuses(research = 0.15, combat = -0.15), nameDe = null, prosDe = "+15% Forschung", consDe = "-15% Kampf"),
+                SubspeciesTrait("psilon_shield", "Aegis Thinkers", "+20% Shield Bonus", "-10% Production", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, production = -0.10), nameDe = null, prosDe = "+20% Schild Bonus", consDe = "-10% Prod.uktion")
             )
         ),
         RaceId.KLACKON to RaceTrait(
@@ -141,10 +147,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF10B981,
             description = "Industrious insectoid collective that converts minerals into planetary output with zero waste.",
+            nameDe = "Klackon-Schwarm",
+            descriptionDe = "Fleißiges Insektenkollektiv, das Mineralien ohne Verschwendung in Planetarproduktion umwandelt.",
             bonuses = RaceBonuses(production = 0.30, growth = 0.20, diplomacy = -10),
             subspecies = listOf(
-                SubspeciesTrait("klackon_chitin", "Armored Brood", "+15% Combat & +10% Prod", "-15% Research", PlanetType.ARID, RaceBonuses(combat = 0.15, production = 0.10, research = -0.15)),
-                SubspeciesTrait("klackon_nectar", "Royal Hive", "+20% Growth", "+10% Upkeep", PlanetType.TERRAN, RaceBonuses(growth = 0.20, upkeepMod = 0.10))
+                SubspeciesTrait("klackon_chitin", "Armored Brood", "+15% Combat & +10% Prod", "-15% Research", PlanetType.ARID, RaceBonuses(combat = 0.15, production = 0.10, research = -0.15), nameDe = null, prosDe = "+15% Kampf & +10% Prod.", consDe = "-15% Forschung"),
+                SubspeciesTrait("klackon_nectar", "Royal Hive", "+20% Growth", "+10% Upkeep", PlanetType.TERRAN, RaceBonuses(growth = 0.20, upkeepMod = 0.10), nameDe = null, prosDe = "+20% Wachstum", consDe = "+10% Unterhalt")
             )
         ),
         RaceId.SILICOID to RaceTrait(
@@ -155,10 +163,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFF59E0B,
             description = "Rock-based lifeforms immune to hostile planet conditions and industrial pollution.",
+            nameDe = "Silicoid-Lithovoren",
+            descriptionDe = "Gesteinsbasierte Lebensformen, immun gegen feindliche Planetenbedingungen und Industriemüll.",
             bonuses = RaceBonuses(combat = 0.20, culture = 0.10, growth = -0.10),
             subspecies = listOf(
-                SubspeciesTrait("sil_magma", "Magma Born", "+15% Production & +10% Combat", "-15 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, diplomacy = -15)),
-                SubspeciesTrait("sil_quartz", "Quartz Resonators", "+20% Shields & +10% Research", "-10% Growth", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, research = 0.10, growth = -0.10))
+                SubspeciesTrait("sil_magma", "Magma Born", "+15% Production & +10% Combat", "-15 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(production = 0.15, combat = 0.10, diplomacy = -15), nameDe = null, prosDe = "+15% Prod.uktion & +10% Kampf", consDe = "-15 Diplomatie"),
+                SubspeciesTrait("sil_quartz", "Quartz Resonators", "+20% Shields & +10% Research", "-10% Growth", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, research = 0.10, growth = -0.10), nameDe = null, prosDe = "+20% Schilds & +10% Forschung", consDe = "-10% Wachstum")
             )
         ),
         RaceId.DRACONIS to RaceTrait(
@@ -169,10 +179,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFEF4444,
             description = "Fierce reptilian warlords with formidable warship attack bonuses and aggressive expansionism.",
+            nameDe = "Draconis-Sternenreich",
+            descriptionDe = "Heftige reptilische Kriegsfürsten mit gewaltigen Kriegsschiffs-Boni und aggressivem Expansionismus.",
             bonuses = RaceBonuses(combat = 0.30, production = 0.10, diplomacy = -15),
             subspecies = listOf(
-                SubspeciesTrait("drac_imperial", "Crimson Wyrms", "+15% Combat", "+15% Ship Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.15, upkeepMod = 0.15)),
-                SubspeciesTrait("drac_noble", "Sun Scale Caste", "+15% Culture & +15 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(culture = 0.15, diplomacy = 15, combat = -0.10))
+                SubspeciesTrait("drac_imperial", "Crimson Wyrms", "+15% Combat", "+15% Ship Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.15, upkeepMod = 0.15), nameDe = null, prosDe = "+15% Kampf", consDe = "+15% Ship Unterhalt"),
+                SubspeciesTrait("drac_noble", "Sun Scale Caste", "+15% Culture & +15 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(culture = 0.15, diplomacy = 15, combat = -0.10), nameDe = null, prosDe = "+15% Kultur & +15 Diplomatie", consDe = "-10% Kampf")
             )
         ),
         RaceId.ZEEDIAN to RaceTrait(
@@ -183,10 +195,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF14B8A6,
             description = "Psionic telepathic masters who excel in diplomacy, espionage, and cultural influence.",
+            nameDe = "Zeedisches Kollektiv",
+            descriptionDe = "Psionische Telepathie-Meister, die in Diplomatie, Spionage und kulturellem Einfluss glänzen.",
             bonuses = RaceBonuses(culture = 0.30, research = 0.10, espionageBonus = 0.25),
             subspecies = listOf(
-                SubspeciesTrait("zeed_telepath", "Mind Weavers", "+25% Espionage & +15 Diplomacy", "-10% Production", PlanetType.OCEAN, RaceBonuses(espionageBonus = 0.25, diplomacy = 15, production = -0.10)),
-                SubspeciesTrait("zeed_astral", "Astral Prophets", "+15% Research & +15% Shields", "-10% Growth", PlanetType.GAIA, RaceBonuses(research = 0.15, shieldBonus = 0.15, growth = -0.10))
+                SubspeciesTrait("zeed_telepath", "Mind Weavers", "+25% Espionage & +15 Diplomacy", "-10% Production", PlanetType.OCEAN, RaceBonuses(espionageBonus = 0.25, diplomacy = 15, production = -0.10), nameDe = null, prosDe = "+25% Spionage & +15 Diplomatie", consDe = "-10% Prod.uktion"),
+                SubspeciesTrait("zeed_astral", "Astral Prophets", "+15% Research & +15% Shields", "-10% Growth", PlanetType.GAIA, RaceBonuses(research = 0.15, shieldBonus = 0.15, growth = -0.10), nameDe = null, prosDe = "+15% Forschung & +15% Schilds", consDe = "-10% Wachstum")
             )
         ),
         RaceId.ORION_SYNDICATE to RaceTrait(
@@ -197,10 +211,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFFEAB308,
             description = "Augmented merchants and smugglers generating massive MegaCredit revenues from trade.",
+            nameDe = "Orion-Handelssyndikat",
+            descriptionDe = "Augmentierte Händler und Schmuggler, die gewaltige Megacredit-Einnahmen aus dem Handel ziehen.",
             bonuses = RaceBonuses(trade = 0.35, production = 0.10, espionageBonus = 0.15),
             subspecies = listOf(
-                SubspeciesTrait("orion_bank", "Vault Magnates", "+25% Trade", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.25, combat = -0.10)),
-                SubspeciesTrait("orion_corsair", "Black-Market Raiders", "+15% Combat & +20% Espionage", "-15 Diplomacy", PlanetType.BARREN, RaceBonuses(combat = 0.15, espionageBonus = 0.20, diplomacy = -15))
+                SubspeciesTrait("orion_bank", "Vault Magnates", "+25% Trade", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.25, combat = -0.10), nameDe = null, prosDe = "+25% Handel", consDe = "-10% Kampf"),
+                SubspeciesTrait("orion_corsair", "Black-Market Raiders", "+15% Combat & +20% Espionage", "-15 Diplomacy", PlanetType.BARREN, RaceBonuses(combat = 0.15, espionageBonus = 0.20, diplomacy = -15), nameDe = null, prosDe = "+15% Kampf & +20% Spionage", consDe = "-15 Diplomatie")
             )
         ),
 
@@ -213,10 +229,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF22C55E,
             description = "Bioluminescent floral sentients who nurture lush worlds and accelerate population growth.",
+            nameDe = "Sylvari-Grünverwandte",
+            descriptionDe = "Biolumineszente pflanzliche Sentients, die üppige Welten pflegen und das Bevölkerungswachstum beschleunigen.",
             bonuses = RaceBonuses(growth = 0.30, culture = 0.20, production = -0.05),
             subspecies = listOf(
-                SubspeciesTrait("syl_canopy", "Canopy Dreamers", "+20% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.20, research = 0.15, combat = -0.15)),
-                SubspeciesTrait("syl_thorn", "Thornbloom Wardens", "+15% Combat & +15% Growth", "-10% Trade", PlanetType.TERRAN, RaceBonuses(combat = 0.15, growth = 0.15, trade = -0.10))
+                SubspeciesTrait("syl_canopy", "Canopy Dreamers", "+20% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.20, research = 0.15, combat = -0.15), nameDe = null, prosDe = "+20% Kultur & +15% Forschung", consDe = "-15% Kampf"),
+                SubspeciesTrait("syl_thorn", "Thornbloom Wardens", "+15% Combat & +15% Growth", "-10% Trade", PlanetType.TERRAN, RaceBonuses(combat = 0.15, growth = 0.15, trade = -0.10), nameDe = null, prosDe = "+15% Kampf & +15% Wachstum", consDe = "-10% Handel")
             )
         ),
         RaceId.AETHERION to RaceTrait(
@@ -227,10 +245,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF0EA5E9,
             description = "Abyssal aquatic cephalopods wielding harmonic energy shields and deep-ocean science.",
+            nameDe = "Aetherion-Leviathane",
+            descriptionDe = "Abgründige aquatische Kopffüßler mit harmonischen Energieschilden und Tiefsee-Wissenschaft.",
             bonuses = RaceBonuses(shieldBonus = 0.25, research = 0.20, production = -0.05),
             subspecies = listOf(
-                SubspeciesTrait("aeth_abyss", "Abyssal Krill-Lords", "+20% Shields & +10% Combat", "-15% Growth", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, combat = 0.10, growth = -0.15)),
-                SubspeciesTrait("aeth_reef", "Tidal Scholars", "+15% Research & +15% Trade", "-10% Production", PlanetType.OCEAN, RaceBonuses(research = 0.15, trade = 0.15, production = -0.10))
+                SubspeciesTrait("aeth_abyss", "Abyssal Krill-Lords", "+20% Shields & +10% Combat", "-15% Growth", PlanetType.OCEAN, RaceBonuses(shieldBonus = 0.20, combat = 0.10, growth = -0.15), nameDe = null, prosDe = "+20% Schilds & +10% Kampf", consDe = "-15% Wachstum"),
+                SubspeciesTrait("aeth_reef", "Tidal Scholars", "+15% Research & +15% Trade", "-10% Production", PlanetType.OCEAN, RaceBonuses(research = 0.15, trade = 0.15, production = -0.10), nameDe = null, prosDe = "+15% Forschung & +15% Handel", consDe = "-10% Prod.uktion")
             )
         ),
         RaceId.VESPERA to RaceTrait(
@@ -241,10 +261,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFA855F7,
             description = "Nocturnal wing-borne spies masters of stealth ops, sensor evasion, and precision strikes.",
+            nameDe = "Vespera-Schattenverwandte",
+            descriptionDe = "Nachtaktive geflügelte Spione – Meister der Tarnoperationen, Sensorvermeidung und Präzisionsschläge.",
             bonuses = RaceBonuses(espionageBonus = 0.35, sensorBonus = 2, combat = 0.10, diplomacy = -10),
             subspecies = listOf(
-                SubspeciesTrait("vesp_eclipse", "Eclipse Stalkers", "+25% Espionage & +1 Sensor", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(espionageBonus = 0.25, sensorBonus = 1, trade = -0.15)),
-                SubspeciesTrait("vesp_velvet", "Velvet Envoys", "+20% Trade & +20 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.20, diplomacy = 20, combat = -0.10))
+                SubspeciesTrait("vesp_eclipse", "Eclipse Stalkers", "+25% Espionage & +1 Sensor", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(espionageBonus = 0.25, sensorBonus = 1, trade = -0.15), nameDe = null, prosDe = "+25% Spionage & +1 Sensor", consDe = "-15% Handel"),
+                SubspeciesTrait("vesp_velvet", "Velvet Envoys", "+20% Trade & +20 Diplomacy", "-10% Combat", PlanetType.TERRAN, RaceBonuses(trade = 0.20, diplomacy = 20, combat = -0.10), nameDe = null, prosDe = "+20% Handel & +20 Diplomatie", consDe = "-10% Kampf")
             )
         ),
         RaceId.SOLARIX to RaceTrait(
@@ -255,10 +277,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFFACC15,
             description = "Avian solar-powered aristocrats radiating pure cultural majesty and rapid warship agility.",
+            nameDe = "Solarix-Photovoren",
+            descriptionDe = "Vogelartige, solarbetriebene Aristokraten, die kulturelle Majestät und schnelle Kriegsschiff-Agilität ausstrahlen.",
             bonuses = RaceBonuses(culture = 0.25, trade = 0.20, research = 0.10),
             subspecies = listOf(
-                SubspeciesTrait("sol_zenith", "Zenith Sun-Priests", "+25% Culture & +15 Diplomacy", "-10% Production", PlanetType.ARID, RaceBonuses(culture = 0.25, diplomacy = 15, production = -0.10)),
-                SubspeciesTrait("sol_corona", "Corona Lancers", "+20% Combat", "+15% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.20, upkeepMod = 0.15))
+                SubspeciesTrait("sol_zenith", "Zenith Sun-Priests", "+25% Culture & +15 Diplomacy", "-10% Production", PlanetType.ARID, RaceBonuses(culture = 0.25, diplomacy = 15, production = -0.10), nameDe = null, prosDe = "+25% Kultur & +15 Diplomatie", consDe = "-10% Prod.uktion"),
+                SubspeciesTrait("sol_corona", "Corona Lancers", "+20% Combat", "+15% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.20, upkeepMod = 0.15), nameDe = null, prosDe = "+20% Kampf", consDe = "+15% Unterhalt")
             )
         ),
         RaceId.MYKORRHIZA to RaceTrait(
@@ -269,10 +293,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF84CC16,
             description = "Symbiotic fungal network thriving across toxic and frozen biospheres with minimal upkeep.",
+            nameDe = "Mykorrhiza-Sporengeist",
+            descriptionDe = "Symbiotisches Pilznetzwerk, das in toxischen und gefrorenen Biosphären mit minimalem Unterhalt gedeiht.",
             bonuses = RaceBonuses(growth = 0.25, upkeepMod = -0.20, research = 0.05),
             subspecies = listOf(
-                SubspeciesTrait("myk_frost", "Permafrost Spores", "+20% Production", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(production = 0.20, trade = -0.15)),
-                SubspeciesTrait("myk_bloom", "Nectar Symbionts", "+20% Growth & +15 Diplomacy", "-15% Combat", PlanetType.GAIA, RaceBonuses(growth = 0.20, diplomacy = 15, combat = -0.15))
+                SubspeciesTrait("myk_frost", "Permafrost Spores", "+20% Production", "-15% Trade", PlanetType.TUNDRA, RaceBonuses(production = 0.20, trade = -0.15), nameDe = null, prosDe = "+20% Prod.uktion", consDe = "-15% Handel"),
+                SubspeciesTrait("myk_bloom", "Nectar Symbionts", "+20% Growth & +15 Diplomacy", "-15% Combat", PlanetType.GAIA, RaceBonuses(growth = 0.20, diplomacy = 15, combat = -0.15), nameDe = null, prosDe = "+20% Wachstum & +15 Diplomatie", consDe = "-15% Kampf")
             )
         ),
         RaceId.KAELOR to RaceTrait(
@@ -283,10 +309,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFF97316,
             description = "Lupine frost-hunters prized for boarding parties, ground invasions, and relentless pack tactics.",
+            nameDe = "Kaelor-Rudelclans",
+            descriptionDe = "Wolfsartige Frostjäger, gefeiert für Enterkommandos, Bodeninvasionen und erbarmungslose Rudeltaktiken.",
             bonuses = RaceBonuses(combat = 0.25, sensorBonus = 1, growth = 0.10, research = -0.05),
             subspecies = listOf(
-                SubspeciesTrait("kael_ice", "Glacier Stalkers", "+15% Combat & +15% Prod", "-10% Diplomacy", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, production = 0.15, diplomacy = -10)),
-                SubspeciesTrait("kael_steppe", "Steppe Outriders", "+20% Trade & +1 Sensor", "-10% Shields", PlanetType.ARID, RaceBonuses(trade = 0.20, sensorBonus = 1, shieldBonus = -0.10))
+                SubspeciesTrait("kael_ice", "Glacier Stalkers", "+15% Combat & +15% Prod", "-10% Diplomacy", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, production = 0.15, diplomacy = -10), nameDe = null, prosDe = "+15% Kampf & +15% Prod.", consDe = "-10% Diplomatie"),
+                SubspeciesTrait("kael_steppe", "Steppe Outriders", "+20% Trade & +1 Sensor", "-10% Shields", PlanetType.ARID, RaceBonuses(trade = 0.20, sensorBonus = 1, shieldBonus = -0.10), nameDe = null, prosDe = "+20% Handel & +1 Sensor", consDe = "-10% Schilds")
             )
         ),
         RaceId.IGNIS to RaceTrait(
@@ -297,10 +325,12 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFFDC2626,
             description = "Plasma-veined volcanic extremophiles fueling heavy foundries and blistering thermal weapons.",
+            nameDe = "Ignis-Feuergeborene",
+            descriptionDe = "Plasmaadervulkanische Extremophile, die schwere Gießereien und glühende Thermowaffen speisen.",
             bonuses = RaceBonuses(production = 0.25, combat = 0.20, growth = -0.10),
             subspecies = listOf(
-                SubspeciesTrait("ign_cinder", "Cinder Smiths", "+20% Production", "-15% Culture", PlanetType.VOLCANIC, RaceBonuses(production = 0.20, culture = -0.15)),
-                SubspeciesTrait("ign_flare", "Solar Flare Zealots", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15))
+                SubspeciesTrait("ign_cinder", "Cinder Smiths", "+20% Production", "-15% Culture", PlanetType.VOLCANIC, RaceBonuses(production = 0.20, culture = -0.15), nameDe = null, prosDe = "+20% Prod.uktion", consDe = "-15% Kultur"),
+                SubspeciesTrait("ign_flare", "Solar Flare Zealots", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15), nameDe = null, prosDe = "+20% Kampf", consDe = "+15% Unterhalt")
             )
         ),
 
@@ -313,10 +343,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF38BDF8,
             description = "Temporal prediction machines calculating optimal scientific breakthroughs ahead of rivals.",
+            nameDe = "Chronos-Prime-Automaten",
+            descriptionDe = "Temporale Vorhersagemaschinen, die optimale wissenschaftliche Durchbrüche vor den Rivalen berechnen.",
             bonuses = RaceBonuses(research = 0.30, sensorBonus = 2, empVulnerability = 0.25),
             subspecies = listOf(
-                SubspeciesTrait("chr_prophecy", "Quantum Oracles", "+20% Research", "-15% Production", PlanetType.BARREN, RaceBonuses(research = 0.20, production = -0.15)),
-                SubspeciesTrait("chr_paradox", "Paradox Frames", "+15% Shields & +10% Combat", "+15% EMP Vulnerability", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, combat = 0.10, empVulnerability = 0.15))
+                SubspeciesTrait("chr_prophecy", "Quantum Oracles", "+20% Research", "-15% Production", PlanetType.BARREN, RaceBonuses(research = 0.20, production = -0.15), nameDe = null, prosDe = "+20% Forschung", consDe = "-15% Prod.uktion"),
+                SubspeciesTrait("chr_paradox", "Paradox Frames", "+15% Shields & +10% Combat", "+15% EMP Vulnerability", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, combat = 0.10, empVulnerability = 0.15), nameDe = null, prosDe = "+15% Schilds & +10% Kampf", consDe = "+15% EMP-Anfälligkeit")
             )
         ),
         RaceId.AEGIS_BASTION to RaceTrait(
@@ -327,10 +359,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF6366F1,
             description = "Autonomous orbital defense network built to fortify starlanes with impenetrable shields.",
+            nameDe = "Aegis-Bastion-Protokoll",
+            descriptionDe = "Autonomes Orbitalverteidigungsnetzwerk, gebaut, um Sternenstraßen mit undurchdringlichen Schilden zu festigen.",
             bonuses = RaceBonuses(shieldBonus = 0.35, production = 0.15, empVulnerability = 0.15),
             subspecies = listOf(
-                SubspeciesTrait("aeg_citadel", "Citadel Cores", "+20% Shields & -15% Upkeep", "-15% Trade", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, upkeepMod = -0.15, trade = -0.15)),
-                SubspeciesTrait("aeg_warden", "Interceptor Drones", "+15% Combat & +1 Sensor", "+15% Upkeep", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, sensorBonus = 1, upkeepMod = 0.15))
+                SubspeciesTrait("aeg_citadel", "Citadel Cores", "+20% Shields & -15% Upkeep", "-15% Trade", PlanetType.BARREN, RaceBonuses(shieldBonus = 0.20, upkeepMod = -0.15, trade = -0.15), nameDe = null, prosDe = "+20% Schilds & -15% Unterhalt", consDe = "-15% Handel"),
+                SubspeciesTrait("aeg_warden", "Interceptor Drones", "+15% Combat & +1 Sensor", "+15% Upkeep", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, sensorBonus = 1, upkeepMod = 0.15), nameDe = null, prosDe = "+15% Kampf & +1 Sensor", consDe = "+15% Unterhalt")
             )
         ),
         RaceId.FERRUM_SWARM to RaceTrait(
@@ -341,10 +375,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF64748B,
             description = "Self-replicating grey-goo constructors consuming asteroid belts for cheap mass fleets.",
+            nameDe = "Ferrum-Naniten-Schwarm",
+            descriptionDe = "Selbstreplizierende Graue-Goo-Konstruktoren, die Asteroidengürtel für billige Massenflotten verwerten.",
             bonuses = RaceBonuses(production = 0.30, upkeepMod = -0.20, diplomacy = -20, empVulnerability = 0.30),
             subspecies = listOf(
-                SubspeciesTrait("fer_replicator", "Hyper-Replicators", "+20% Growth & +10% Prod", "-15% Research", PlanetType.BARREN, RaceBonuses(growth = 0.20, production = 0.10, research = -0.15)),
-                SubspeciesTrait("fer_breaker", "Hull Shredders", "+20% Combat", "+20% EMP Vulnerability", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, empVulnerability = 0.20))
+                SubspeciesTrait("fer_replicator", "Hyper-Replicators", "+20% Growth & +10% Prod", "-15% Research", PlanetType.BARREN, RaceBonuses(growth = 0.20, production = 0.10, research = -0.15), nameDe = null, prosDe = "+20% Wachstum & +10% Prod.", consDe = "-15% Forschung"),
+                SubspeciesTrait("fer_breaker", "Hull Shredders", "+20% Combat", "+20% EMP Vulnerability", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, empVulnerability = 0.20), nameDe = null, prosDe = "+20% Kampf", consDe = "+20% EMP-Anfälligkeit")
             )
         ),
         RaceId.VALHALLA_ENGINES to RaceTrait(
@@ -355,10 +391,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFFE11D48,
             description = "Ancient robotic crusaders forged purely for overwhelming battleship firepower.",
+            nameDe = "Walhalla-Kriegsmaschinen",
+            descriptionDe = "Uralte robotische Kreuzritter, geschmiedet einzig für überwältigende Schlachtschiff-Feuerkraft.",
             bonuses = RaceBonuses(combat = 0.35, production = 0.15, empVulnerability = 0.20),
             subspecies = listOf(
-                SubspeciesTrait("val_berserk", "Siege Colossus", "+20% Combat", "-20 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, diplomacy = -20)),
-                SubspeciesTrait("val_aegis", "Honor Guard Chassis", "+15% Shields & +10% Culture", "-10% Production", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, culture = 0.10, production = -0.10))
+                SubspeciesTrait("val_berserk", "Siege Colossus", "+20% Combat", "-20 Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, diplomacy = -20), nameDe = null, prosDe = "+20% Kampf", consDe = "-20 Diplomatie"),
+                SubspeciesTrait("val_aegis", "Honor Guard Chassis", "+15% Shields & +10% Culture", "-10% Production", PlanetType.TUNDRA, RaceBonuses(shieldBonus = 0.15, culture = 0.10, production = -0.10), nameDe = null, prosDe = "+15% Schilds & +10% Kultur", consDe = "-10% Prod.uktion")
             )
         ),
         RaceId.ARCHIVIST_ZERO to RaceTrait(
@@ -369,10 +407,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFF0D9488,
             description = "Creative android librarians cataloging precursor relics and galactic culture.",
+            nameDe = "Archivist-Zero-Tresore",
+            descriptionDe = "Kreative Androiden-Bibliothekare, die Vorläuferrelikte und galaktische Kultur katalogisieren.",
             bonuses = RaceBonuses(research = 0.20, culture = 0.25, diplomacy = 15, empVulnerability = 0.20, creativeResearch = true),
             subspecies = listOf(
-                SubspeciesTrait("arc_relic", "Relic Decoders", "+20% Research & +1 Sensor", "-15% Combat", PlanetType.BARREN, RaceBonuses(research = 0.20, sensorBonus = 1, combat = -0.15)),
-                SubspeciesTrait("arc_envoy", "Diplomatic Couriers", "+25% Trade & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(trade = 0.25, diplomacy = 15, production = -0.10))
+                SubspeciesTrait("arc_relic", "Relic Decoders", "+20% Research & +1 Sensor", "-15% Combat", PlanetType.BARREN, RaceBonuses(research = 0.20, sensorBonus = 1, combat = -0.15), nameDe = null, prosDe = "+20% Forschung & +1 Sensor", consDe = "-15% Kampf"),
+                SubspeciesTrait("arc_envoy", "Diplomatic Couriers", "+25% Trade & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(trade = 0.25, diplomacy = 15, production = -0.10), nameDe = null, prosDe = "+25% Handel & +15 Diplomatie", consDe = "-10% Prod.uktion")
             )
         ),
         RaceId.HELIOS_AUTOMATA to RaceTrait(
@@ -383,10 +423,12 @@ object GameData {
             category = RaceCategory.MECHANICAL,
             colorHex = 0xFFF59E0B,
             description = "Photovoltaic construct collectives powering gigantic orbital economies and trade lanes.",
+            nameDe = "Helios-Dyson-Kollektiv",
+            descriptionDe = "Photovoltaische Konstrukt-Kollektive, die gewaltige Orbitalekonomien und Handelsrouten speisen.",
             bonuses = RaceBonuses(trade = 0.30, production = 0.20, empVulnerability = 0.25),
             subspecies = listOf(
-                SubspeciesTrait("hel_array", "Dyson Collectors", "+20% Trade & -15% Upkeep", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.20, upkeepMod = -0.15, combat = -0.10)),
-                SubspeciesTrait("hel_beam", "Solar Lance Units", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15))
+                SubspeciesTrait("hel_array", "Dyson Collectors", "+20% Trade & -15% Upkeep", "-10% Combat", PlanetType.ARID, RaceBonuses(trade = 0.20, upkeepMod = -0.15, combat = -0.10), nameDe = null, prosDe = "+20% Handel & -15% Unterhalt", consDe = "-10% Kampf"),
+                SubspeciesTrait("hel_beam", "Solar Lance Units", "+20% Combat", "+15% Upkeep", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, upkeepMod = 0.15), nameDe = null, prosDe = "+20% Kampf", consDe = "+15% Unterhalt")
             )
         ),
 
@@ -399,10 +441,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFF06B6D4,
             description = "Transhuman cybernetic engineers fusing neural lattices with modular warship factories.",
+            nameDe = "Nexis-Neurale Union",
+            descriptionDe = "Transhumane kybernetische Ingenieure, die neuronale Gitter mit modularen Kriegsschiffsfabriken verschmelzen.",
             bonuses = RaceBonuses(research = 0.20, production = 0.20, upkeepMod = 0.10),
             subspecies = listOf(
-                SubspeciesTrait("nex_cortex", "Neural Overclock", "+15% Research & +15% Espionage", "-10% Growth", PlanetType.TERRAN, RaceBonuses(research = 0.15, espionageBonus = 0.15, growth = -0.10)),
-                SubspeciesTrait("nex_chrome", "Chrome Laborers", "+20% Production", "+15% Upkeep", PlanetType.BARREN, RaceBonuses(production = 0.20, upkeepMod = 0.15))
+                SubspeciesTrait("nex_cortex", "Neural Overclock", "+15% Research & +15% Espionage", "-10% Growth", PlanetType.TERRAN, RaceBonuses(research = 0.15, espionageBonus = 0.15, growth = -0.10), nameDe = null, prosDe = "+15% Forschung & +15% Spionage", consDe = "-10% Wachstum"),
+                SubspeciesTrait("nex_chrome", "Chrome Laborers", "+20% Production", "+15% Upkeep", PlanetType.BARREN, RaceBonuses(production = 0.20, upkeepMod = 0.15), nameDe = null, prosDe = "+20% Prod.uktion", consDe = "+15% Unterhalt")
             )
         ),
         RaceId.VALKYRIA_ORDER to RaceTrait(
@@ -413,10 +457,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFFEC4899,
             description = "Cyber-armored knightly orders fielding elite shielded cruisers with honorable discipline.",
+            nameDe = "Valkyria-Stahlorden",
+            descriptionDe = "Cyber-gepanzerte Ritterorden mit elitären geschützten Kreuzern und ehrenvoller Disziplin.",
             bonuses = RaceBonuses(combat = 0.25, shieldBonus = 0.20, diplomacy = 10),
             subspecies = listOf(
-                SubspeciesTrait("vlk_paladin", "Seraphim Exo-Suits", "+15% Combat & +15% Shields", "-15% Growth", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, shieldBonus = 0.15, growth = -0.15)),
-                SubspeciesTrait("vlk_herald", "Star Heralds", "+20% Culture & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(culture = 0.20, diplomacy = 15, production = -0.10))
+                SubspeciesTrait("vlk_paladin", "Seraphim Exo-Suits", "+15% Combat & +15% Shields", "-15% Growth", PlanetType.TUNDRA, RaceBonuses(combat = 0.15, shieldBonus = 0.15, growth = -0.15), nameDe = null, prosDe = "+15% Kampf & +15% Schilds", consDe = "-15% Wachstum"),
+                SubspeciesTrait("vlk_herald", "Star Heralds", "+20% Culture & +15 Diplomacy", "-10% Production", PlanetType.TERRAN, RaceBonuses(culture = 0.20, diplomacy = 15, production = -0.10), nameDe = null, prosDe = "+20% Kultur & +15 Diplomatie", consDe = "-10% Prod.uktion")
             )
         ),
         RaceId.SYNAPSE_HIVE to RaceTrait(
@@ -427,10 +473,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFF10B981,
             description = "Organic brains wired into cybernetic drones, uniting rapid growth with precision targeting.",
+            nameDe = "Synapse-Biomech-Schwarm",
+            descriptionDe = "Organische Gehirne, vernetzt mit kybernetischen Drohnen – vereinen schnelles Wachstum mit Präzisionszielung.",
             bonuses = RaceBonuses(growth = 0.20, research = 0.15, production = 0.10, diplomacy = -15),
             subspecies = listOf(
-                SubspeciesTrait("syn_drone", "Worker Drones", "+20% Production & +10% Growth", "-15% Culture", PlanetType.ARID, RaceBonuses(production = 0.20, growth = 0.10, culture = -0.15)),
-                SubspeciesTrait("syn_psilink", "Psi-Link Savants", "+20% Research & +15% Espionage", "+15% EMP Vulnerability", PlanetType.OCEAN, RaceBonuses(research = 0.20, espionageBonus = 0.15, empVulnerability = 0.15))
+                SubspeciesTrait("syn_drone", "Worker Drones", "+20% Production & +10% Growth", "-15% Culture", PlanetType.ARID, RaceBonuses(production = 0.20, growth = 0.10, culture = -0.15), nameDe = null, prosDe = "+20% Prod.uktion & +10% Wachstum", consDe = "-15% Kultur"),
+                SubspeciesTrait("syn_psilink", "Psi-Link Savants", "+20% Research & +15% Espionage", "+15% EMP Vulnerability", PlanetType.OCEAN, RaceBonuses(research = 0.20, espionageBonus = 0.15, empVulnerability = 0.15), nameDe = null, prosDe = "+20% Forschung & +15% Spionage", consDe = "+15% EMP-Anfälligkeit")
             )
         ),
         RaceId.TACHYON_CORSAIRS to RaceTrait(
@@ -441,10 +489,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFFF43F5E,
             description = "Void-augmented raiders striking supply lines with cloaked scouts and black-market trade.",
+            nameDe = "Tachyon-Cyber-Korsaren",
+            descriptionDe = "Void-augmentierte Räuber, die Nachschublinien mit getarnten Aufklärern und Schwarzmarkthandel treffen.",
             bonuses = RaceBonuses(trade = 0.20, combat = 0.15, espionageBonus = 0.25, sensorBonus = 1),
             subspecies = listOf(
-                SubspeciesTrait("tac_ghost", "Phase Raiders", "+25% Espionage & +15% Combat", "-20 Diplomacy", PlanetType.BARREN, RaceBonuses(espionageBonus = 0.25, combat = 0.15, diplomacy = -20)),
-                SubspeciesTrait("tac_broker", "Freebooter Brokers", "+25% Trade", "-10% Shields", PlanetType.OCEAN, RaceBonuses(trade = 0.25, shieldBonus = -0.10))
+                SubspeciesTrait("tac_ghost", "Phase Raiders", "+25% Espionage & +15% Combat", "-20 Diplomacy", PlanetType.BARREN, RaceBonuses(espionageBonus = 0.25, combat = 0.15, diplomacy = -20), nameDe = null, prosDe = "+25% Spionage & +15% Kampf", consDe = "-20 Diplomatie"),
+                SubspeciesTrait("tac_broker", "Freebooter Brokers", "+25% Trade", "-10% Shields", PlanetType.OCEAN, RaceBonuses(trade = 0.25, shieldBonus = -0.10), nameDe = null, prosDe = "+25% Handel", consDe = "-10% Schilds")
             )
         ),
         RaceId.XENO_GRAFT to RaceTrait(
@@ -455,10 +505,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFF8B5CF6,
             description = "Flesh-and-chrome geneticists adapting seamlessly to toxic worlds through synthetic organs.",
+            nameDe = "Xeno-Graft-Direktorium",
+            descriptionDe = "Fleisch-und-Chrom-Genetiker, die sich durch synthetische Organe nahtlos an Giftwelten anpassen.",
             bonuses = RaceBonuses(growth = 0.20, research = 0.15, shieldBonus = 0.10),
             subspecies = listOf(
-                SubspeciesTrait("xeno_titan", "Titan Splicers", "+20% Combat & +10% Prod", "-15% Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, production = 0.10, diplomacy = -15)),
-                SubspeciesTrait("xeno_synth", "Bio-Circuit Guild", "+20% Research & -15% Upkeep", "-10% Combat", PlanetType.GAIA, RaceBonuses(research = 0.20, upkeepMod = -0.15, combat = -0.10))
+                SubspeciesTrait("xeno_titan", "Titan Splicers", "+20% Combat & +10% Prod", "-15% Diplomacy", PlanetType.VOLCANIC, RaceBonuses(combat = 0.20, production = 0.10, diplomacy = -15), nameDe = null, prosDe = "+20% Kampf & +10% Prod.", consDe = "-15% Diplomatie"),
+                SubspeciesTrait("xeno_synth", "Bio-Circuit Guild", "+20% Research & -15% Upkeep", "-10% Combat", PlanetType.GAIA, RaceBonuses(research = 0.20, upkeepMod = -0.15, combat = -0.10), nameDe = null, prosDe = "+20% Forschung & -15% Unterhalt", consDe = "-10% Kampf")
             )
         ),
         RaceId.AURELIA_ARISTOCRACY to RaceTrait(
@@ -469,10 +521,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFFEAB308,
             description = "Immortal golden-plated nobles commanding boundless trade guilds and cultural dominance.",
+            nameDe = "Aurelia-Vergoldete Cyborgs",
+            descriptionDe = "Unsterbliche goldgepanzerte Adlige, die grenzenlose Handelsgilden und kulturelle Dominanz befehligen.",
             bonuses = RaceBonuses(trade = 0.30, culture = 0.25, diplomacy = 20, upkeepMod = 0.10),
             subspecies = listOf(
-                SubspeciesTrait("aur_patron", "Artisan Patrons", "+25% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.25, research = 0.15, combat = -0.15)),
-                SubspeciesTrait("aur_gilded", "Gilded Mercenaries", "+15% Combat & +20% Trade", "+20% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.15, trade = 0.20, upkeepMod = 0.20))
+                SubspeciesTrait("aur_patron", "Artisan Patrons", "+25% Culture & +15% Research", "-15% Combat", PlanetType.GAIA, RaceBonuses(culture = 0.25, research = 0.15, combat = -0.15), nameDe = null, prosDe = "+25% Kultur & +15% Forschung", consDe = "-15% Kampf"),
+                SubspeciesTrait("aur_gilded", "Gilded Mercenaries", "+15% Combat & +20% Trade", "+20% Upkeep", PlanetType.TERRAN, RaceBonuses(combat = 0.15, trade = 0.20, upkeepMod = 0.20), nameDe = null, prosDe = "+15% Kampf & +20% Handel", consDe = "+20% Unterhalt")
             )
         ),
         RaceId.OBSIDIAN_WALKERS to RaceTrait(
@@ -483,10 +537,12 @@ object GameData {
             category = RaceCategory.SEMI_MECHANICAL,
             colorHex = 0xFF78716C,
             description = "Stoic cyber-monks who trade bodily frailty for obsidian exoskeletons and zero upkeep.",
+            nameDe = "Obsidian-Mech-Asketen",
+            descriptionDe = "Stoische Cyber-Mönche, die körperliche Gebrechen gegen Obsidian-Exoskelette und null Unterhalt tauschen.",
             bonuses = RaceBonuses(upkeepMod = -0.25, shieldBonus = 0.20, production = 0.15),
             subspecies = listOf(
-                SubspeciesTrait("obs_monk", "Silent Monolith", "+20% Research & -15% Upkeep", "-15% Growth", PlanetType.BARREN, RaceBonuses(research = 0.20, upkeepMod = -0.15, growth = -0.15)),
-                SubspeciesTrait("obs_templar", "Iron Templars", "+20% Combat & +10% Shields", "-15% Trade", PlanetType.ARID, RaceBonuses(combat = 0.20, shieldBonus = 0.10, trade = -0.15))
+                SubspeciesTrait("obs_monk", "Silent Monolith", "+20% Research & -15% Upkeep", "-15% Growth", PlanetType.BARREN, RaceBonuses(research = 0.20, upkeepMod = -0.15, growth = -0.15), nameDe = null, prosDe = "+20% Forschung & -15% Unterhalt", consDe = "-15% Wachstum"),
+                SubspeciesTrait("obs_templar", "Iron Templars", "+20% Combat & +10% Shields", "-15% Trade", PlanetType.ARID, RaceBonuses(combat = 0.20, shieldBonus = 0.10, trade = -0.15), nameDe = null, prosDe = "+20% Kampf & +10% Schilds", consDe = "-15% Handel")
             )
         ),
 
@@ -499,6 +555,8 @@ object GameData {
             category = RaceCategory.BIOLOGICAL,
             colorHex = 0xFF06B6D4,
             description = "Player-designed civilization assembled via the Custom Point-Buy Trait Matrix.",
+            nameDe = "Eigenes Imperium",
+            descriptionDe = "Spielerentworfene Zivilisation aus der Punktematrix für eigene Rasseneigenschaften.",
             bonuses = RaceBonuses(research = 0.10, production = 0.10)
         )
     )
@@ -621,7 +679,193 @@ object GameData {
         TechItem("weap_3", "Death Ray Disruptor", TechCategory.WEAPONS, 3, 320, "Devastating focal disintegration beam & Orbital Bombs.", listOf("weap_2"), TechUnlocks(shipComponent = "weapon_deathray")),
 
         TechItem("mega_1", "Megastructure Engineering", TechCategory.MEGASTRUCTURES, 3, 500, "Enables Dyson Spheres, Ring Worlds, and Science Nexuses.", listOf("const_3", "field_3"), TechUnlocks(megastructure = MegastructureType.DYSON_SPHERE)),
-        TechItem("mega_2", "Galactic Ascension Synthesis", TechCategory.MEGASTRUCTURES, 4, 750, "Unlocks Supreme Hegemon Science Victory upon Nexus completion.", listOf("mega_1", "planet_4"), TechUnlocks(megastructure = MegastructureType.SCIENCE_NEXUS))
+        TechItem("mega_2", "Galactic Ascension Synthesis", TechCategory.MEGASTRUCTURES, 4, 750, "Unlocks Supreme Hegemon Science Victory upon Nexus completion.", listOf("mega_1", "planet_4"), TechUnlocks(megastructure = MegastructureType.SCIENCE_NEXUS)),
+            TechItem("comp_4", "Neural Administration", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine.", listOf("comp_3"), nameDe = "Neurale Verwaltung", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("comp_5", "Quantum Analytics", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine. Effect: +10% research output.", listOf("comp_4"), nameDe = "Quantenanalyse", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +10% Forschungsertrag."),
+            TechItem("comp_6", "Predictive Logistics", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine.", listOf("comp_5"), nameDe = "Praediktive Logistik", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("comp_7", "Self-Optimizing Code", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine.", listOf("comp_6"), nameDe = "Selbstoptimierender Code", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("comp_8", "Logistics Oracle", TechCategory.COMPUTERS, 5, 2600, "Economy and administration doctrine.", listOf("comp_7"), nameDe = "Logistik-Orakel", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("comp_9", "Synthetic Intuition", TechCategory.COMPUTERS, 5, 2600, "Economy and administration doctrine. Effect: +10% research output.", listOf("comp_8"), nameDe = "Synthetische Intuition", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +10% Forschungsertrag."),
+            TechItem("comp_10", "Empire Dataweb", TechCategory.COMPUTERS, 5, 2600, "Economy and administration doctrine. Effect: +10% trade income.", listOf("comp_9"), nameDe = "Imperiums-Datennetz", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +10% Handelseinkommen."),
+            TechItem("comp_11", "Oracle Mainframe", TechCategory.COMPUTERS, 5, 2600, "Economy and administration doctrine.", listOf("comp_10"), nameDe = "Orakel-Mainframe", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("comp_12", "Ascendant Intelligence", TechCategory.COMPUTERS, 6, 3600, "Economy and administration doctrine.", listOf("comp_11"), nameDe = "Aufsteigende Intelligenz", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("comp_13", "Battle Forecast AI", TechCategory.COMPUTERS, 6, 3600, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("comp_12"), nameDe = "Gefechtsprognose-KI", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("comp_14", "Tactical Simulacra", TechCategory.COMPUTERS, 6, 3600, "Warfare and security doctrine.", listOf("comp_13"), nameDe = "Taktische Simulacra", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("comp_15", "Signal Intrusion Suite", TechCategory.COMPUTERS, 6, 3600, "Warfare and security doctrine.", listOf("comp_14"), nameDe = "Signalintrusions-Suite", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("comp_16", "Deep Signals", TechCategory.COMPUTERS, 6, 3600, "Warfare and security doctrine. Effect: +15% espionage progress.", listOf("comp_15"), nameDe = "Tiefensignale", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +15% Spionage-Fortschritt."),
+            TechItem("comp_17", "Counter-Intel Mesh", TechCategory.COMPUTERS, 7, 5000, "Warfare and security doctrine.", listOf("comp_16"), nameDe = "Gegenspionage-Masche", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("comp_18", "Cyber Sabotage Doctrine", TechCategory.COMPUTERS, 7, 5000, "Warfare and security doctrine.", listOf("comp_17"), nameDe = "Cyber-Sabotage-Doktrin", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("comp_19", "Battlefield Telepathy Net", TechCategory.COMPUTERS, 7, 5000, "Warfare and security doctrine.", listOf("comp_18"), nameDe = "Gefechts-Telepathie-Netz", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("comp_20", "War Oracle", TechCategory.COMPUTERS, 7, 5000, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("comp_19"), nameDe = "Kriegs-Orakel", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("comp_21", "Optical Computing", TechCategory.COMPUTERS, 8, 6800, "Foundational science doctrine.", listOf("comp_20"), nameDe = "Optisches Rechnen", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("comp_22", "Quantum Lattice CPUs", TechCategory.COMPUTERS, 8, 6800, "Foundational science doctrine.", listOf("comp_21"), nameDe = "Quanten-Gitter-CPUs", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("comp_23", "Bio-Digital Fusion", TechCategory.COMPUTERS, 8, 6800, "Foundational science doctrine.", listOf("comp_22"), nameDe = "Bio-Digitale Fusion", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("comp_24", "Tachyon Cognition", TechCategory.COMPUTERS, 8, 6800, "Foundational science doctrine.", listOf("comp_23"), nameDe = "Tachyon-Kognition", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("comp_25", "Dimensional Matrices", TechCategory.COMPUTERS, 9, 9000, "Foundational science doctrine.", listOf("comp_24"), nameDe = "Dimensionale Matrizen", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("comp_26", "Chrono-Computation", TechCategory.COMPUTERS, 9, 9000, "Foundational science doctrine.", listOf("comp_25"), nameDe = "Chrono-Berechnung", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("comp_27", "Probabilistic Oracles", TechCategory.COMPUTERS, 9, 9000, "Foundational science doctrine.", listOf("comp_26"), nameDe = "Probabilistische Orakel", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("comp_28", "Mind-Machine Continuum", TechCategory.COMPUTERS, 9, 9000, "Foundational science doctrine.", listOf("comp_27"), nameDe = "Geist-Maschine-Kontinuum", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("comp_29", "Transcendent Code", TechCategory.COMPUTERS, 9, 9000, "Foundational science doctrine.", listOf("comp_28"), nameDe = "Transzendenter Code", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("const_4", "Nano-Assembly", TechCategory.CONSTRUCTION, 4, 1800, "Economy and administration doctrine. Effect: +10% production.", listOf("const_3"), nameDe = "Nano-Montage", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +10% Produktion."),
+            TechItem("const_5", "Orbital Logistics", TechCategory.CONSTRUCTION, 4, 1800, "Economy and administration doctrine. Effect: +10% production.", listOf("const_4"), nameDe = "Orbitale Logistik", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +10% Produktion."),
+            TechItem("const_6", "Robotic Yards", TechCategory.CONSTRUCTION, 4, 1800, "Economy and administration doctrine.", listOf("const_5"), nameDe = "Roboterwerften", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("const_7", "Modular Megaframes", TechCategory.CONSTRUCTION, 4, 1800, "Economy and administration doctrine.", listOf("const_6"), nameDe = "Modulare Megarahmen", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("const_8", "Gravitic Scaffolds", TechCategory.CONSTRUCTION, 5, 2600, "Economy and administration doctrine.", listOf("const_7"), nameDe = "Gravitationstraeger", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("const_9", "Automated Mining Rigs", TechCategory.CONSTRUCTION, 5, 2600, "Economy and administration doctrine.", listOf("const_8"), nameDe = "Automatische Bergbaurigger", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("const_10", "Deep Core Taps", TechCategory.CONSTRUCTION, 5, 2600, "Economy and administration doctrine.", listOf("const_9"), nameDe = "Tiefkern-Anzapfungen", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("const_11", "Planetary Foundry Grid", TechCategory.CONSTRUCTION, 5, 2600, "Economy and administration doctrine. Effect: +10% production.", listOf("const_10"), nameDe = "Planetare Gießerei-Matrix", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +10% Produktion."),
+            TechItem("const_12", "Infinity Foundries", TechCategory.CONSTRUCTION, 6, 3600, "Economy and administration doctrine.", listOf("const_11"), nameDe = "Unendlichkeits-Giessereien", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("const_13", "Reinforced Trilarium", TechCategory.CONSTRUCTION, 6, 3600, "Warfare and security doctrine.", listOf("const_12"), nameDe = "Verstaerktes Trilarium", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("const_14", "Ablative Carbide", TechCategory.CONSTRUCTION, 6, 3600, "Warfare and security doctrine. Effect: +10% ground defense.", listOf("const_13"), nameDe = "Ablatives Karbid", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +10% Bodenverteidigung."),
+            TechItem("const_15", "Crystalline Armor", TechCategory.CONSTRUCTION, 6, 3600, "Warfare and security doctrine.", listOf("const_14"), nameDe = "Kristalline Panzerung", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("const_16", "Neutronium Forges", TechCategory.CONSTRUCTION, 6, 3600, "Warfare and security doctrine. Effect: +10% ground defense.", listOf("const_15"), nameDe = "Neutronium-Schmelzen", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +10% Bodenverteidigung."),
+            TechItem("const_17", "Self-Repairing Hulls", TechCategory.CONSTRUCTION, 7, 5000, "Warfare and security doctrine. Effect: +10% ground defense.", listOf("const_16"), nameDe = "Selbstreparierende Rumpfe", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +10% Bodenverteidigung."),
+            TechItem("const_18", "Dense Composite Plating", TechCategory.CONSTRUCTION, 7, 5000, "Warfare and security doctrine.", listOf("const_17"), nameDe = "Dichte Kompositpanzerung", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("const_19", "Reactive Armor Weave", TechCategory.CONSTRUCTION, 7, 5000, "Warfare and security doctrine.", listOf("const_18"), nameDe = "Reaktive Panzerwirkung", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("const_20", "Monomolecular Layers", TechCategory.CONSTRUCTION, 7, 5000, "Warfare and security doctrine.", listOf("const_19"), nameDe = "Monomolekulare Schichten", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("const_21", "Zero-G Construction", TechCategory.CONSTRUCTION, 8, 6800, "Foundational science doctrine.", listOf("const_20"), nameDe = "Schwerelose Bauweise", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("const_22", "Fusion-Forges", TechCategory.CONSTRUCTION, 8, 6800, "Foundational science doctrine.", listOf("const_21"), nameDe = "Fusions-Giessereien", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("const_23", "Antimatter Containment", TechCategory.CONSTRUCTION, 8, 6800, "Foundational science doctrine.", listOf("const_22"), nameDe = "Antimaterie-Behaelter", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("const_24", "Stellar Scaffolding", TechCategory.CONSTRUCTION, 8, 6800, "Foundational science doctrine.", listOf("const_23"), nameDe = "Stellare Gerueste", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("const_25", "Molecular Riveters", TechCategory.CONSTRUCTION, 9, 9000, "Foundational science doctrine.", listOf("const_24"), nameDe = "Molekulare Nietwerke", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("const_26", "Industrial Teleporters", TechCategory.CONSTRUCTION, 9, 9000, "Foundational science doctrine.", listOf("const_25"), nameDe = "Industrielle Teleporter", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("const_27", "Quantum Assembly Lines", TechCategory.CONSTRUCTION, 9, 9000, "Foundational science doctrine.", listOf("const_26"), nameDe = "Quanten-Montagestrassen", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("const_28", "Matter Compilers", TechCategory.CONSTRUCTION, 9, 9000, "Foundational science doctrine.", listOf("const_27"), nameDe = "Materie-Compiler", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("const_29", "Planetary Transformers", TechCategory.CONSTRUCTION, 9, 9000, "Foundational science doctrine.", listOf("const_28"), nameDe = "Planetare Transformer", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("field_4", "Dispersion Fields", TechCategory.FORCE_FIELDS, 4, 1800, "Economy and administration doctrine.", listOf("field_3"), nameDe = "Dispersionsfelder", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("field_5", "Refractive Barriers", TechCategory.FORCE_FIELDS, 4, 1800, "Economy and administration doctrine. Effect: +20% shield capacity.", listOf("field_4"), nameDe = "Refraktive Barrieren", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +20% Schildkapazitaet."),
+            TechItem("field_6", "Harmonic Shielding", TechCategory.FORCE_FIELDS, 4, 1800, "Economy and administration doctrine. Effect: +20% shield capacity.", listOf("field_5"), nameDe = "Harmonische Schilde", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +20% Schildkapazitaet."),
+            TechItem("field_7", "Multiphase Barriers", TechCategory.FORCE_FIELDS, 4, 1800, "Economy and administration doctrine.", listOf("field_6"), nameDe = "Multiphasen-Barrieren", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("field_8", "Resonant Deflectors", TechCategory.FORCE_FIELDS, 5, 2600, "Economy and administration doctrine.", listOf("field_7"), nameDe = "Resonanz-Deflektoren", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("field_9", "Polarized Arcs", TechCategory.FORCE_FIELDS, 5, 2600, "Economy and administration doctrine.", listOf("field_8"), nameDe = "Polarisierte Boegen", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("field_10", "Amplified Emitters", TechCategory.FORCE_FIELDS, 5, 2600, "Economy and administration doctrine. Effect: +20% shield capacity.", listOf("field_9"), nameDe = "Verstaerkte Emitter", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +20% Schildkapazitaet."),
+            TechItem("field_11", "Adaptive Shield Matrices", TechCategory.FORCE_FIELDS, 5, 2600, "Economy and administration doctrine.", listOf("field_10"), nameDe = "Adaptive Schildmatrizen", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("field_12", "Omega Barrier Grid", TechCategory.FORCE_FIELDS, 6, 3600, "Economy and administration doctrine.", listOf("field_11"), nameDe = "Omega-Barrieregitter", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("field_13", "Defense Net Uplink", TechCategory.FORCE_FIELDS, 6, 3600, "Warfare and security doctrine.", listOf("field_12"), nameDe = "Verteidigungsnetz-Uplink", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("field_14", "Fortress Shielding", TechCategory.FORCE_FIELDS, 6, 3600, "Warfare and security doctrine.", listOf("field_13"), nameDe = "Festungsschilde", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("field_15", "Planetary Barriers", TechCategory.FORCE_FIELDS, 6, 3600, "Warfare and security doctrine.", listOf("field_14"), nameDe = "Planetare Barrieren", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("field_16", "Aegis Harmonics", TechCategory.FORCE_FIELDS, 6, 3600, "Warfare and security doctrine.", listOf("field_15"), nameDe = "Aegis-Harmonik", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("field_17", "Bastion Emitters", TechCategory.FORCE_FIELDS, 7, 5000, "Warfare and security doctrine.", listOf("field_16"), nameDe = "Bastion-Emitter", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("field_18", "Citadel Fields", TechCategory.FORCE_FIELDS, 7, 5000, "Warfare and security doctrine.", listOf("field_17"), nameDe = "Zitadellen-Felder", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("field_19", "Bulwark Resonators", TechCategory.FORCE_FIELDS, 7, 5000, "Warfare and security doctrine.", listOf("field_18"), nameDe = "Bollwerk-Resonatoren", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("field_20", "Immovable Aegis", TechCategory.FORCE_FIELDS, 7, 5000, "Warfare and security doctrine.", listOf("field_19"), nameDe = "Unbewegliche Aegis", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("field_21", "Graviton Walls", TechCategory.FORCE_FIELDS, 8, 6800, "Foundational science doctrine. Effect: +20% shield capacity.", listOf("field_20"), nameDe = "Gravitonwaende", descriptionDe = "Grundlagenwissenschaft. Wirkung: +20% Schildkapazitaet."),
+            TechItem("field_22", "Phased Deflectors", TechCategory.FORCE_FIELDS, 8, 6800, "Foundational science doctrine.", listOf("field_21"), nameDe = "Phasen-Deflektoren", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("field_23", "Biometric Field Sync", TechCategory.FORCE_FIELDS, 8, 6800, "Foundational science doctrine.", listOf("field_22"), nameDe = "Biometrischer Feld-Sync", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("field_24", "Spatial Anchors", TechCategory.FORCE_FIELDS, 8, 6800, "Foundational science doctrine.", listOf("field_23"), nameDe = "Raumanker", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("field_25", "Null-Point Shields", TechCategory.FORCE_FIELDS, 9, 9000, "Foundational science doctrine.", listOf("field_24"), nameDe = "Nullpunkt-Schilde", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("field_26", "Entropy Bleed Barriers", TechCategory.FORCE_FIELDS, 9, 9000, "Foundational science doctrine.", listOf("field_25"), nameDe = "Entropie-Barrieren", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("field_27", "Vacuum Lattices", TechCategory.FORCE_FIELDS, 9, 9000, "Foundational science doctrine.", listOf("field_26"), nameDe = "Vakuum-Gitter", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("field_28", "Quantum Void Shields", TechCategory.FORCE_FIELDS, 9, 9000, "Foundational science doctrine.", listOf("field_27"), nameDe = "Quanten-Void-Schilde", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("field_29", "Absolute Barrier", TechCategory.FORCE_FIELDS, 9, 9000, "Foundational science doctrine.", listOf("field_28"), nameDe = "Absolute Barriere", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("planet_5", "Eco-Symbiosis", TechCategory.PLANETOLOGY, 4, 1800, "Economy and administration doctrine. Effect: +5% population growth.", listOf("planet_4"), nameDe = "Oeko-Symbiose", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +5% Bevoelkerungswachstum."),
+            TechItem("planet_6", "Cloning Vats", TechCategory.PLANETOLOGY, 4, 1800, "Economy and administration doctrine. Effect: +5% population growth.", listOf("planet_5"), nameDe = "Klonierungsbecken", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +5% Bevoelkerungswachstum."),
+            TechItem("planet_7", "Hydroponic Towers", TechCategory.PLANETOLOGY, 4, 1800, "Economy and administration doctrine.", listOf("planet_6"), nameDe = "Hydroponik-Tuerme", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("planet_8", "Weather Control", TechCategory.PLANETOLOGY, 4, 1800, "Economy and administration doctrine.", listOf("planet_7"), nameDe = "Wetterkontrolle", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("planet_9", "Deep Ecology", TechCategory.PLANETOLOGY, 5, 2600, "Economy and administration doctrine. Effect: -20% pollution.", listOf("planet_8"), nameDe = "Tiefe Oekologie", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: -20% Verschmutzung."),
+            TechItem("planet_10", "Bio-Ascension", TechCategory.PLANETOLOGY, 5, 2600, "Economy and administration doctrine.", listOf("planet_9"), nameDe = "Bio-Aufstieg", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("planet_11", "Universal Symbionts", TechCategory.PLANETOLOGY, 5, 2600, "Economy and administration doctrine.", listOf("planet_10"), nameDe = "Universelle Symbionten", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("planet_12", "Genesis Spores", TechCategory.PLANETOLOGY, 5, 2600, "Economy and administration doctrine.", listOf("planet_11"), nameDe = "Genesis-Sporen", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("planet_13", "Living Planets", TechCategory.PLANETOLOGY, 6, 3600, "Economy and administration doctrine.", listOf("planet_12"), nameDe = "Lebende Welten", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("planet_14", "Advanced Terraforming", TechCategory.PLANETOLOGY, 6, 3600, "Warfare and security doctrine.", listOf("planet_13"), nameDe = "Fortgeschrittenes Terraforming", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("planet_15", "Atmospheric Sculptors", TechCategory.PLANETOLOGY, 6, 3600, "Warfare and security doctrine.", listOf("planet_14"), nameDe = "Atmosphaeren-Bildner", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("planet_16", "Crust Re Architects", TechCategory.PLANETOLOGY, 6, 3600, "Warfare and security doctrine.", listOf("planet_15"), nameDe = "Krustenneu-Gestalter", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("planet_17", "Core Stabilizers", TechCategory.PLANETOLOGY, 6, 3600, "Warfare and security doctrine.", listOf("planet_16"), nameDe = "Kern-Stabilisatoren", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("planet_18", "Ocean Generators", TechCategory.PLANETOLOGY, 7, 5000, "Warfare and security doctrine.", listOf("planet_17"), nameDe = "Ozean-Generatoren", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("planet_19", "Magnetic Field Weavers", TechCategory.PLANETOLOGY, 7, 5000, "Warfare and security doctrine.", listOf("planet_18"), nameDe = "Magnetfeld-Weber", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("planet_20", "Tectonic Dampers", TechCategory.PLANETOLOGY, 7, 5000, "Warfare and security doctrine.", listOf("planet_19"), nameDe = "Tektonik-Daempfer", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("planet_21", "World Engineers", TechCategory.PLANETOLOGY, 7, 5000, "Warfare and security doctrine.", listOf("planet_20"), nameDe = "Welten-Ingenieure", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("planet_22", "Bacterial Mining", TechCategory.PLANETOLOGY, 8, 6800, "Foundational science doctrine.", listOf("planet_21"), nameDe = "Bakterien-Bergbau", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("planet_23", "Photosynthetic Skin", TechCategory.PLANETOLOGY, 8, 6800, "Foundational science doctrine.", listOf("planet_22"), nameDe = "Photosynthese-Haut", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("planet_24", "Fungal Networks", TechCategory.PLANETOLOGY, 8, 6800, "Foundational science doctrine.", listOf("planet_23"), nameDe = "Pilz-Netzwerke", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("planet_25", "Gene Orchards", TechCategory.PLANETOLOGY, 8, 6800, "Foundational science doctrine.", listOf("planet_24"), nameDe = "Genen-Plantagen", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("planet_26", "Ecosystem Architecting", TechCategory.PLANETOLOGY, 9, 9000, "Foundational science doctrine.", listOf("planet_25"), nameDe = "Oekosystem-Architektur", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("planet_27", "Immortality Strain", TechCategory.PLANETOLOGY, 9, 9000, "Foundational science doctrine.", listOf("planet_26"), nameDe = "Unsterblichkeits-Stamm", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("planet_28", "Planetary Consciousness", TechCategory.PLANETOLOGY, 9, 9000, "Foundational science doctrine.", listOf("planet_27"), nameDe = "Planetares Bewusstsein", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("planet_29", "Biosphere Ascendance", TechCategory.PLANETOLOGY, 9, 9000, "Foundational science doctrine.", listOf("planet_28"), nameDe = "Biosphaeren-Aufstieg", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("planet_30", "Gaia Completion", TechCategory.PLANETOLOGY, 9, 9000, "Foundational science doctrine.", listOf("planet_29"), nameDe = "Gaia-Vollendung", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("prop_4", "Subspace Commerce Routes", TechCategory.PROPULSION, 4, 1800, "Economy and administration doctrine. Effect: +10% trade income.", listOf("prop_3"), nameDe = "Subraum-Handelsrouten", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +10% Handelseinkommen."),
+            TechItem("prop_5", "Ion Drive Refit", TechCategory.PROPULSION, 4, 1800, "Economy and administration doctrine.", listOf("prop_4"), nameDe = "Ionenantriebs-Nachruestung", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("prop_6", "Fusion Torch Upgrade", TechCategory.PROPULSION, 4, 1800, "Economy and administration doctrine.", listOf("prop_5"), nameDe = "Fusionsschleier-Upgrade", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("prop_7", "Inertial Dampeners", TechCategory.PROPULSION, 4, 1800, "Economy and administration doctrine.", listOf("prop_6"), nameDe = "Traegheits-Daempfer", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("prop_8", "Slipstream Harnessing", TechCategory.PROPULSION, 5, 2600, "Economy and administration doctrine.", listOf("prop_7"), nameDe = "Slipstream-Nutzung", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("prop_9", "Warp Interdictors", TechCategory.PROPULSION, 5, 2600, "Economy and administration doctrine.", listOf("prop_8"), nameDe = "Warp-Interzeptoren", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("prop_10", "Ram-Scoop Arrays", TechCategory.PROPULSION, 5, 2600, "Economy and administration doctrine.", listOf("prop_9"), nameDe = "Ram-Scoop-Arrays", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("prop_11", "Hyperspace Corridors", TechCategory.PROPULSION, 5, 2600, "Economy and administration doctrine.", listOf("prop_10"), nameDe = "Hyperraum-Korridore", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("prop_12", "Antimatter Drives", TechCategory.PROPULSION, 6, 3600, "Warfare and security doctrine.", listOf("prop_11"), nameDe = "Antimaterie-Antriebe", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("prop_13", "Photon Thrusters", TechCategory.PROPULSION, 6, 3600, "Warfare and security doctrine.", listOf("prop_12"), nameDe = "Photonen-Schubwerke", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("prop_14", "Singularity Cores", TechCategory.PROPULSION, 6, 3600, "Warfare and security doctrine.", listOf("prop_13"), nameDe = "Singularitaets-Kerne", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("prop_15", "Zero-Point Propulsion", TechCategory.PROPULSION, 6, 3600, "Warfare and security doctrine.", listOf("prop_14"), nameDe = "Nullpunkt-Antriebe", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("prop_16", "Tachyon Sail Arrays", TechCategory.PROPULSION, 7, 5000, "Warfare and security doctrine.", listOf("prop_15"), nameDe = "Tachyon-Segel-Arrays", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("prop_17", "Wormhole Harnessing", TechCategory.PROPULSION, 7, 5000, "Warfare and security doctrine.", listOf("prop_16"), nameDe = "Wurmloch-Nutzung", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("prop_18", "Trans-Warp Navigators", TechCategory.PROPULSION, 7, 5000, "Warfare and security doctrine.", listOf("prop_17"), nameDe = "Trans-Warp-Navigatoren", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("prop_19", "Rift Skimmers", TechCategory.PROPULSION, 7, 5000, "Warfare and security doctrine.", listOf("prop_18"), nameDe = "Riff-Skimmer", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("prop_20", "Long-Range Sensors", TechCategory.PROPULSION, 8, 6800, "Foundational science doctrine. Effect: +1 sensor range.", listOf("prop_19"), nameDe = "Langstrecken-Sensoren", descriptionDe = "Grundlagenwissenschaft. Wirkung: +1 Sensorreichweite."),
+            TechItem("prop_21", "Deep Space Scanners", TechCategory.PROPULSION, 8, 6800, "Foundational science doctrine.", listOf("prop_20"), nameDe = "Tiefraum-Scanner", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("prop_22", "Predictive Navigation", TechCategory.PROPULSION, 8, 6800, "Foundational science doctrine.", listOf("prop_21"), nameDe = "Praediktive Navigation", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("prop_23", "Gravity Well Mappers", TechCategory.PROPULSION, 8, 6800, "Foundational science doctrine.", listOf("prop_22"), nameDe = "Gravitationswellen-Kartierer", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("prop_24", "Subspace Beacons", TechCategory.PROPULSION, 9, 9000, "Foundational science doctrine.", listOf("prop_23"), nameDe = "Subraum-Baken", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("prop_25", "Fleet Sync Drives", TechCategory.PROPULSION, 9, 9000, "Foundational science doctrine.", listOf("prop_24"), nameDe = "Flotten-Sync-Antriebe", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("prop_26", "Dimensional Slipspace", TechCategory.PROPULSION, 9, 9000, "Foundational science doctrine.", listOf("prop_25"), nameDe = "Dimensionaler Schlupfraum", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("prop_27", "Event Horizon Riders", TechCategory.PROPULSION, 9, 9000, "Foundational science doctrine.", listOf("prop_26"), nameDe = "Ereignishorizont-Reiter", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("prop_28", "Galactic Expressways", TechCategory.PROPULSION, 9, 9000, "Foundational science doctrine.", listOf("prop_27"), nameDe = "Galaktische Autobahnen", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("weap_4", "Targeting Overdrive", TechCategory.WEAPONS, 4, 1800, "Economy and administration doctrine. Effect: +8% weapon damage.", listOf("weap_3"), nameDe = "Ziel-Ubersteuerung", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("weap_5", "Mass Drivers II", TechCategory.WEAPONS, 4, 1800, "Economy and administration doctrine.", listOf("weap_4"), nameDe = "Massentreiber II", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("weap_6", "Heavy Plasma Lances", TechCategory.WEAPONS, 4, 1800, "Economy and administration doctrine. Effect: +8% weapon damage.", listOf("weap_5"), nameDe = "Schwere Plasmalanzen", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("weap_7", "Pulse Cannons", TechCategory.WEAPONS, 4, 1800, "Economy and administration doctrine.", listOf("weap_6"), nameDe = "Impulskanonen", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("weap_8", "Exotic Munitions", TechCategory.WEAPONS, 5, 2600, "Economy and administration doctrine.", listOf("weap_7"), nameDe = "Exotische Munition", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("weap_9", "Scatter Pack Batteries", TechCategory.WEAPONS, 5, 2600, "Economy and administration doctrine.", listOf("weap_8"), nameDe = "Streuverbund-Batterien", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("weap_10", "Focused Beam Arrays", TechCategory.WEAPONS, 5, 2600, "Economy and administration doctrine.", listOf("weap_9"), nameDe = "Fokussierte Strahl-Arrays", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("weap_11", "Mauler Cannons", TechCategory.WEAPONS, 5, 2600, "Economy and administration doctrine.", listOf("weap_10"), nameDe = "Schlachter-Kanonen", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("weap_12", "Graviton Cannons", TechCategory.WEAPONS, 6, 3600, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_11"), nameDe = "Gravitonkanonen", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("weap_13", "Ion Distorters", TechCategory.WEAPONS, 6, 3600, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_12"), nameDe = "Ion-Verzerrer", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("weap_14", "Neutron Blasters", TechCategory.WEAPONS, 6, 3600, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_13"), nameDe = "Neutronenblaster", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("weap_15", "Stream Projectors", TechCategory.WEAPONS, 6, 3600, "Warfare and security doctrine.", listOf("weap_14"), nameDe = "Strom-Projektoren", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("weap_16", "Arc Emitter Upgrades", TechCategory.WEAPONS, 7, 5000, "Warfare and security doctrine.", listOf("weap_15"), nameDe = "Bogen-Emitter-Upgrades", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("weap_17", "Coherent Superbeams", TechCategory.WEAPONS, 7, 5000, "Warfare and security doctrine.", listOf("weap_16"), nameDe = "Koharente Superstrahlen", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("weap_18", "Phased Disruptors", TechCategory.WEAPONS, 7, 5000, "Warfare and security doctrine.", listOf("weap_17"), nameDe = "Phasen-Stoerer", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("weap_19", "Death Ray Prototypes", TechCategory.WEAPONS, 7, 5000, "Warfare and security doctrine.", listOf("weap_18"), nameDe = "Todesstrahl-Prototypen", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("weap_20", "Merculite Refits", TechCategory.WEAPONS, 8, 6800, "Foundational science doctrine.", listOf("weap_19"), nameDe = "Merculit-Nachruestungen", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("weap_21", "Heavy Missile Racks", TechCategory.WEAPONS, 8, 6800, "Foundational science doctrine.", listOf("weap_20"), nameDe = "Schwere Raketen-Racks", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("weap_22", "Mirv Warheads", TechCategory.WEAPONS, 8, 6800, "Foundational science doctrine.", listOf("weap_21"), nameDe = "MIRV-Sprengkoepfe", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("weap_23", "Point Defense Upgrades", TechCategory.WEAPONS, 8, 6800, "Foundational science doctrine.", listOf("weap_22"), nameDe = "Nahbereichs-Upgrades", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("weap_24", "Torpedo Dispersion", TechCategory.WEAPONS, 9, 9000, "Foundational science doctrine.", listOf("weap_23"), nameDe = "Torpedo-Dispersionszuege", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("weap_25", "Plasma Torpedoes", TechCategory.WEAPONS, 9, 9000, "Foundational science doctrine. Effect: +8% weapon damage.", listOf("weap_24"), nameDe = "Plasmatorpedos", descriptionDe = "Grundlagenwissenschaft. Wirkung: +8% Waffenschaden."),
+            TechItem("weap_26", "Stellar Converter Shells", TechCategory.WEAPONS, 9, 9000, "Foundational science doctrine.", listOf("weap_25"), nameDe = "Sternwandler-Geschosse", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("weap_27", "Herald of Oblivion", TechCategory.WEAPONS, 9, 9000, "Foundational science doctrine.", listOf("weap_26"), nameDe = "Vorbote des Verderbens", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("mega_3", "Grand Gate Nexus", TechCategory.MEGASTRUCTURES, 4, 1800, "Economy and administration doctrine.", listOf("mega_2"), nameDe = "Grosses Tor-Nexus", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_4", "Dyson Spine", TechCategory.MEGASTRUCTURES, 4, 1800, "Economy and administration doctrine.", listOf("mega_3"), nameDe = "Dyson-Wirbelsaeule", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_5", "Science Nexus Prime", TechCategory.MEGASTRUCTURES, 4, 1800, "Economy and administration doctrine.", listOf("mega_4"), nameDe = "Wissenschafts-Nexus Prime", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_6", "Titan Works", TechCategory.MEGASTRUCTURES, 4, 1800, "Economy and administration doctrine.", listOf("mega_5"), nameDe = "Titan-Werke", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_7", "Observatory Array", TechCategory.MEGASTRUCTURES, 5, 2600, "Economy and administration doctrine.", listOf("mega_6"), nameDe = "Observatoriums-Array", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_8", "Trade Galleria", TechCategory.MEGASTRUCTURES, 5, 2600, "Economy and administration doctrine.", listOf("mega_7"), nameDe = "Handels-Galleria", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_9", "Salvage Yards", TechCategory.MEGASTRUCTURES, 5, 2600, "Economy and administration doctrine.", listOf("mega_8"), nameDe = "Bergungswerften", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_10", "Colossus Cradle", TechCategory.MEGASTRUCTURES, 5, 2600, "Economy and administration doctrine.", listOf("mega_9"), nameDe = "Koloss-Wiege", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_11", "Star Loom", TechCategory.MEGASTRUCTURES, 6, 3600, "Economy and administration doctrine.", listOf("mega_10"), nameDe = "Sternen-Webstuhl", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_12", "Gaia Foundry", TechCategory.MEGASTRUCTURES, 6, 3600, "Economy and administration doctrine.", listOf("mega_11"), nameDe = "Gaia-Giesserei", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
+            TechItem("mega_13", "Deep Space Citadel", TechCategory.MEGASTRUCTURES, 6, 3600, "Warfare and security doctrine.", listOf("mega_12"), nameDe = "Tiefraum-Zitadelle", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_14", "Hyperlane Stabilizers", TechCategory.MEGASTRUCTURES, 6, 3600, "Warfare and security doctrine.", listOf("mega_13"), nameDe = "Hyperlane-Stabilisatoren", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_15", "Nebula Refineries", TechCategory.MEGASTRUCTURES, 6, 3600, "Warfare and security doctrine.", listOf("mega_14"), nameDe = "Nebel-Raffinerien", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_16", "Quantum Fabricators", TechCategory.MEGASTRUCTURES, 6, 3600, "Warfare and security doctrine.", listOf("mega_15"), nameDe = "Quanten-Fabrikanten", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_17", "Orion Reliquary", TechCategory.MEGASTRUCTURES, 7, 5000, "Warfare and security doctrine.", listOf("mega_16"), nameDe = "Orion-Reliquiar", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_18", "Precursor Beacon", TechCategory.MEGASTRUCTURES, 7, 5000, "Warfare and security doctrine.", listOf("mega_17"), nameDe = "Vorlaeufer-Bake", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_19", "Void Pylons", TechCategory.MEGASTRUCTURES, 7, 5000, "Warfare and security doctrine.", listOf("mega_18"), nameDe = "Void-Pylonen", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_20", "Grand Archive", TechCategory.MEGASTRUCTURES, 7, 5000, "Warfare and security doctrine.", listOf("mega_19"), nameDe = "Grosses Archiv", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_21", "Solar Harness", TechCategory.MEGASTRUCTURES, 8, 6800, "Warfare and security doctrine.", listOf("mega_20"), nameDe = "Solar-Spanner", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_22", "Rift Anchor", TechCategory.MEGASTRUCTURES, 8, 6800, "Warfare and security doctrine.", listOf("mega_21"), nameDe = "Riss-Anker", descriptionDe = "Kriegs- und Sicherheitslehre."),
+            TechItem("mega_23", "Ascension Spire", TechCategory.MEGASTRUCTURES, 8, 6800, "Foundational science doctrine.", listOf("mega_22"), nameDe = "Aufstiegs-Spitze", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("mega_24", "Galactic University", TechCategory.MEGASTRUCTURES, 8, 6800, "Foundational science doctrine.", listOf("mega_23"), nameDe = "Galaktische Universitaet", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("mega_25", "War Foundry Prime", TechCategory.MEGASTRUCTURES, 8, 6800, "Foundational science doctrine.", listOf("mega_24"), nameDe = "Kriegs-Giesserei Prime", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("mega_26", "Sanctuary Ring", TechCategory.MEGASTRUCTURES, 8, 6800, "Foundational science doctrine.", listOf("mega_25"), nameDe = "Zufluchts-Ring", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("mega_27", "Infinity Vault", TechCategory.MEGASTRUCTURES, 9, 9000, "Foundational science doctrine.", listOf("mega_26"), nameDe = "Unendlichkeits-Tresor", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("mega_28", "Reality Anchor", TechCategory.MEGASTRUCTURES, 9, 9000, "Foundational science doctrine.", listOf("mega_27"), nameDe = "Realitaets-Anker", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("mega_29", "Eternity Engine", TechCategory.MEGASTRUCTURES, 9, 9000, "Foundational science doctrine.", listOf("mega_28"), nameDe = "Ewigkeits-Maschine", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("mega_30", "Cosmic Keystone", TechCategory.MEGASTRUCTURES, 9, 9000, "Foundational science doctrine.", listOf("mega_29"), nameDe = "Kosmischer Schlussstein", descriptionDe = "Grundlagenwissenschaft."),
+            TechItem("mega_31", "Harmonic Convergence", TechCategory.MEGASTRUCTURES, 9, 9000, "Foundational science doctrine. Effect: unifies all megastructure output.", listOf("mega_30"), nameDe = "Harmonische Konvergenz", descriptionDe = "Grundlagenwissenschaft. Wirkung: vereint alle Megastruktur-Ertraege."),
+            TechItem("prop_29", "Interspecies Trade Lanes", TechCategory.PROPULSION, 9, 9000, "Foundational science doctrine. Effect: +10% trade income.", listOf("prop_28"), nameDe = "Interspezies-Handelsrouten", descriptionDe = "Grundlagenwissenschaft. Wirkung: +10% Handelseinkommen."),
+            TechItem("prop_30", "Trans-Galactic Express", TechCategory.PROPULSION, 9, 9000, "Foundational science doctrine. Effect: +1 sensor range.", listOf("prop_29"), nameDe = "Trans-Galaktischer Express", descriptionDe = "Grundlagenwissenschaft. Wirkung: +1 Sensorreichweite."),
+            TechItem("weap_28", "Nova Lance Array", TechCategory.WEAPONS, 9, 9000, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_27"), nameDe = "Nova-Lanzen-Array", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("weap_29", "Omega Warheads", TechCategory.WEAPONS, 9, 9000, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_28"), nameDe = "Omega-Sprengkoepfe", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
     )
 
     val BUILDINGS: Map<BuildingType, Building> = mapOf(

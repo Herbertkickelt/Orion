@@ -119,7 +119,8 @@ fun SeatView.toUiGameBoard(
         ),
         victoryType = terminalResult,
         pendingProposal = public.pendingProposal?.let {
-            DiplomaticProposal(it.from.value, it.kind, it.turn, targetEmpireId = myId)
+            DiplomaticProposal(it.from.value, it.kind, it.turn, targetEmpireId = myId,
+                techId = it.quote?.tech?.value, priceBc = it.quote?.priceBc ?: 0)
         }
     )
 
@@ -212,6 +213,7 @@ private fun Survey.toStarSystem(
         wormholeTargetId = knownWormholeTo?.value,
         hasAsteroidBelt = belt,
         miningStationOwner = live?.mineOwner?.value,
+        outpostOwnerId = live?.outpostOwner?.value,
         culturalInfluence = emptyMap(),
         guardian = live?.guardian?.let { guardian ->
             PlanetGuardian(
@@ -250,6 +252,7 @@ private fun planetFrom(
         pollution = colony?.pollution ?: 0,
         morale = colony?.morale ?: 85,
         autoGovernor = colony?.governor ?: false,
+        specialization = colony?.specialization ?: PlanetSpecialization.NONE,
         rarityYield = sighting.surfaceResource,
         landmark = sighting.landmark,
         blockadedBy = if (colony?.blockaded == true) HOSTILE_CONTACT else null

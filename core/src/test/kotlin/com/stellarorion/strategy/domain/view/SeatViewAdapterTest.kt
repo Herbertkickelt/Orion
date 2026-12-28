@@ -1,5 +1,6 @@
 package com.stellarorion.strategy.domain.view
 
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.*
@@ -280,7 +281,7 @@ class SeatViewAdapterTest {
     fun rivalPrivateStateAndFleetRoutesDoNotEnterAdaptedState() {
         val base = GameEngine.createNewGame(
             RaceId.TERRAN,
-            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 0, randomEventsEnabled = false)
+            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 0, randomEventsEnabled = false), EngineRuntime.seeded(41)
         )
         val ownId = base.empires.first { it.isPlayer }.id
         val rivalId = base.empires.first { it.isPlayer && it.id != ownId }.id

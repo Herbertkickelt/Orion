@@ -70,6 +70,7 @@ object SeatProjector {
                         Occupation(PlanetId(p.id), p.owner?.let(::EmpireId))
                     },
                     mineOwner = sys.miningStationOwner?.let(::EmpireId),
+                    outpostOwner = sys.outpostOwnerId?.let(::EmpireId),
                     base = sys.starbase?.let { sb -> VisibleBase(sb.level, sb.name) },
                     mega = sys.megastructure?.takeIf { it.isComplete }?.id,
                     guardian = sys.guardian?.let { g -> VisibleGuardian(g.name, g.power, g.defeated) }
@@ -109,6 +110,7 @@ object SeatProjector {
                     building = p.currentBuild?.let { toBuildLine(it, meEmp) },
                     queue = p.buildQueue.map { toBuildLine(it, meEmp) },
                     cultureScore = p.cultureScore,
+                    specialization = p.specialization,
                     pops = p.pops.map { MyPop(it.id, it.species, it.job, it.happiness) }
                 )
             }
@@ -145,20 +147,24 @@ object SeatProjector {
         )
 
         val pendingProposal = if (isMyDecision && phase == ActivePhase.STRATEGY) {
-            world.pendingProposal?.takeIf { it.targetEmpireId == empireId }?.let {
-                PublicProposal(EmpireId(it.fromEmpireId), it.kind, it.createdTurn)
+            world.pendingProposal?.takeIf { p -> p.targetEmpireId == empireId &&
+                world.empires.any { !it.isPlayer && it.id == p.fromEmpireId }
+            }?.let { p ->
+                val quote = p.techQuote()
+                if (p.kind == TreatyKind.TECH_TRADE && quote == null) null
+                else PublicProposal(EmpireId(p.fromEmpireId), p.kind, p.createdTurn, quote)
             }
         } else null
 
-        val winningEmpire = if (world.status == GameStateStatus.VICTORY) {
-            if (world.victoryType?.startsWith("Score Supremacy") == true) {
-                world.empires.maxByOrNull { it.empireScore }
-            } else {
-                world.empires.firstOrNull { it.id == world.playerEmpireId }
-            }
-        } else null
+        val victorId = when {
+            world.status != GameStateStatus.VICTORY && world.status != GameStateStatus.DEFEAT -> null
+            world.victorEmpireId != null -> world.victorEmpireId
+            world.status != GameStateStatus.VICTORY -> null
+            world.victoryType?.startsWith("Score Supremacy") == true -> world.empires.maxByOrNull { it.empireScore }?.id
+            else -> world.playerEmpireId
+        }?.takeIf { id -> world.empires.any { it.id == id } }
         val outcome = when (world.status) {
-            GameStateStatus.VICTORY -> if (winningEmpire?.id == empireId) CampaignOutcome.VICTORY else CampaignOutcome.DEFEAT
+            GameStateStatus.VICTORY -> if (victorId == empireId) CampaignOutcome.VICTORY else CampaignOutcome.DEFEAT
             GameStateStatus.DEFEAT -> CampaignOutcome.DEFEAT
             else -> null
         }
@@ -173,7 +179,7 @@ object SeatProjector {
             actingSeat = actingSeat,
             terminalResult = terminalResult,
             outcome = outcome,
-            winner = winningEmpire?.id?.let(::EmpireId),
+            winner = victorId?.let(::EmpireId),
             researchMode = world.settings.researchMode,
             crisisAnnounced = world.crisis.isActive,
             senate = senatePanel,
@@ -243,7 +249,9 @@ object SeatProjector {
                 status = if (GameEngine.isAtWar(emp, other)) DiplomaticStatus.WAR else emp.status[other.id] ?: DiplomaticStatus.PEACE,
                 score = emp.relations[other.id] ?: 50,
                 trading = emp.tradeRoutes.any { it.partnerEmpireId == other.id },
-                researchPact = emp.researchPactPartners.contains(other.id)
+                researchPact = emp.researchPactPartners.contains(other.id),
+                buyQuotes = OrderRules.buyWindow(world, emp, other),
+                sellQuotes = OrderRules.sellWindow(world, emp, other)
             )
         }
         return MyEmpire(
@@ -260,6 +268,8 @@ object SeatProjector {
             policies = emp.activePolicies.toSet(),
             tax = TaxPercent.from(emp.taxRate),
             score = emp.empireScore,
+            scoreHistory = world.statsHistory.asReversed().asSequence().filter { it.empireId == emp.id }
+                .take(ScorePoint.MAX_HISTORY).map { ScorePoint(it.turn, it.score) }.toList().asReversed(),
             council = council,
             recruits = recruits,
             research = research,

@@ -60,7 +60,14 @@ import com.stellarorion.strategy.data.local.SaveSlotEntity
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.view.*
 import com.stellarorion.strategy.network.*
+import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
+import com.stellarorion.strategy.ui.localizedCons
+import com.stellarorion.strategy.ui.localizedName
+import com.stellarorion.strategy.ui.localizedDescription
+import com.stellarorion.strategy.ui.localizedPros
+import com.stellarorion.strategy.ui.techDescription
+import com.stellarorion.strategy.ui.techName
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -1003,10 +1010,12 @@ fun SaveLoadDialog(
 fun CodexDialog(
     achievements: List<AchievementEntity>,
     currentTheme: HudThemeMode,
+    scoreHistory: List<ScorePoint>,
     onSetTheme: (HudThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
     var tab by remember { mutableIntStateOf(0) }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -1043,7 +1052,7 @@ fun CodexDialog(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Races (28)", "Hulls (8)", "Tech", "Trophies").forEachIndexed { idx, title ->
+                    listOf("Races (28)", "Hulls (8)", "Tech", "Trophies", str.charts).forEachIndexed { idx, title ->
                         OutlinedButton(
                             onClick = { tab = idx },
                             modifier = Modifier.weight(1f).heightIn(min = 42.dp),
@@ -1057,6 +1066,30 @@ fun CodexDialog(
 
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (tab) {
+                        4 -> {
+                            item { Text(str.statisticsTitle, style = MaterialTheme.typography.titleMedium, color = accent) }
+                            item {
+                                val maxTurn = (scoreHistory.maxOfOrNull { it.turn } ?: 1).coerceAtLeast(1)
+                                val maxScore = (scoreHistory.maxOfOrNull { it.score } ?: 1).coerceAtLeast(1)
+                                Surface(color = OrionColors.SpaceBlack, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().height(190.dp)) {
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val w = size.width
+                                        val h = size.height
+                                        for (g in 1..3) drawLine(OrionColors.BorderSubtle.copy(alpha = 0.4f), Offset(0f, h * g / 4), Offset(w, h * g / 4), 1f)
+                                        var previous: Offset? = null
+                                        for (point in scoreHistory) {
+                                            val at = Offset(w * point.turn / maxTurn, h - 6f - (h - 12f) * point.score / maxScore)
+                                            previous?.let { drawLine(accent, it, at, strokeWidth = 2.5f) }
+                                            drawCircle(accent, radius = 3f, center = at)
+                                            previous = at
+                                        }
+                                    }
+                                }
+                                val latest = scoreHistory.lastOrNull()
+                                val caption = str.ownScorePerTurn + (latest?.let { ". ${str.turn} ${it.turn}: ${it.score}" } ?: "")
+                                Text(caption, style = MaterialTheme.typography.labelSmall, color = OrionColors.TextSecondary)
+                            }
+                        }
                         0 -> items(RaceId.entries.filter { it != RaceId.CUSTOM }) { rId ->
                             val r = GameData.RACES.getValue(rId)
                             Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(8.dp)) {
@@ -1068,11 +1101,12 @@ fun CodexDialog(
                                         modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp))
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("${r.name} [${r.category.displayName}]", fontWeight = FontWeight.Bold, color = Color(r.colorHex))
+                                        val lang = LocalAppLanguage.current
+                                        Text("${r.localizedName(lang)} [${r.category.displayName}]", fontWeight = FontWeight.Bold, color = Color(r.colorHex))
                                         Text("Leader: ${r.leader}", style = MaterialTheme.typography.labelMedium)
-                                        Text(r.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                        Text(r.localizedDescription(lang), style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                                         r.subspecies.forEach { sub ->
-                                            Text("• ${sub.name}: ${sub.pros} / ${sub.cons}", fontSize = 11.sp, color = OrionColors.AmberGold)
+                                            Text("• ${sub.name}: ${sub.localizedPros(lang)} / ${sub.localizedCons(lang)}", fontSize = 11.sp, color = OrionColors.AmberGold)
                                         }
                                     }
                                 }
@@ -1090,8 +1124,9 @@ fun CodexDialog(
                         2 -> items(GameData.TECHNOLOGIES) { t ->
                             Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(8.dp)) {
                                 Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
-                                    Text("${t.name} (${t.category.displayName})", fontWeight = FontWeight.Bold, color = accent)
-                                    Text(t.description, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                    val language = LocalAppLanguage.current
+                                    Text("${t.techName(language)} (${t.category.displayName})", fontWeight = FontWeight.Bold, color = accent)
+                                    Text(t.techDescription(language), fontSize = 12.sp, color = OrionColors.TextSecondary)
                                 }
                             }
                         }

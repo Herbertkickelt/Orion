@@ -18,17 +18,17 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 1 | **Diplomatie-Verträge**: Handelsabkommen, Forschungspakt, NAP, Allianzen, Kriegserklärung mit Casus Belli, Reputation/Kredibilität | Stellaris, ES2, MoO2 | ✅ Kern implementiert: 4 Vertragsarten, KI-Angebote, Verrat mit Galaxie-Reputation; fehlt noch: Vertragshandel (Verträge gegen Zugeständnisse), Drohungen |
 | 2 | **Taktischer Kampf mit Richtungsschilden & Schiffsorientation**: 5-Punkte-Schilde, Rückzug, Sonderbefehle pro Schiff | MoO2 (Benchmark) | ✅ Kern implementiert: 4 Richtungsschilde (Heck = halbe Stärke), freie Drehung pro Runde, Nasen-Marker + Schildbögen im HUD, Treffer melden getroffene Seite; fehlt: 6-Seiten-Schilde für große Rümpfe, Rückzugs-Duelle |
 | 3 | **Asymmetrische Rassen-Mechaniken**: jede Fraktion verändert REGELN (nicht nur Boni) — z. B. Silicoids brauchen keine Planeten, Unns siedeln direkt | MoO2, Stellaris (Civics), ES2 | 🔶 Traits ja, Regel-Änderungen nein |
-| 4 | **Spionage & Infiltration**: Agenten ausbilden, Tech-Diebstahl, Sabotage, Gegen-spionage, Aufdeckungsrisiko | MoO2, GC4, Stellaris | 🔶 Kern vorhanden: 3 Missionen (Tech-Diebstahl/Sabotage/Unruhe) mit EP-Kosten & Erfolgsquote; fehlt: Agenten-Ausbildung, Gegen-spionage, Aufdeckung mit Reputationsschaden |
+| 4 | **Spionage & Infiltration**: Agenten ausbilden, Tech-Diebstahl, Sabotage, Gegen-spionage, Aufdeckungsrisiko | MoO2, GC4, Stellaris | ✅ Kern implementiert: 4 Missionen + Agenten-Ausbildung (bis zu 5 Agenten, Grundchance 55 %, +10 Prozentpunkte je Agent bis zur Obergrenze von 95 %), Gegenspionage (Netzwerk des Verteidigers kann eine gescheiterte Mission aufdecken → Beziehungsschaden); KI-Spionage-Operationen nur bei finanziertem KI-Netzwerk (KI startet mit 20 EP, erhält EP nach derselben Einkommensformel und braucht 40); fehlt: Doppelagenten |
 | 5 | **Galaktischer Rat mit Abstimmungen**: Resolutionen (Handelsembargo, Friedens-zwang), Ratspräsident, Vetorechte | MoO2 OGC | ✅ Kern implementiert: 7 Resolutionen mit Effekt-Gesetzen, kolonialbasierte Stimmgewichte, Ratspräsident (2x Gewicht), KI-Abstimmungsverhalten, Auto-Auflösung; fehlt: harte Vetos, Sanktionen gegen Einzelne |
 | 6 | **Endgame-Krisen mit Drama**: Extragalaktischer Invasor, Maschinen-Aufstand, Bürgerkrieg — zwingt zu Koalitionen | Stellaris, GC4 | 🔶 Crisis-System vorhanden, aber keine Koalitions-Dynamik |
 | 7 | **Handel & zivile Wirtschaft**: Handelsrouten zwischen Imperien, Frachter, Zoll, Schwarzer Markt | DW2, Stellaris | 🔶 Galaktischer Markt ja, bilaterale Routen fehlen |
-| 8 | **Tech-Trading & Schrott-Salvage**: Forschung handeln, Wracks bergen für Einmal-Techs | MoO2, ISG | ❌ fehlend |
-| 9 | **Rassen-Übergreifende Population**: Fremde Pops in Kolonien, Migration, Assimilation, Cloning | MoO2, Stellaris | 🔶 Custom-Rassen ja, Pop-Migration nein |
+| 8 | **Tech-Trading & Schrott-Salvage**: Forschung handeln, Wracks bergen für Einmal-Techs | MoO2, ISG | ✅ Kern implementiert: Tech-Kauf/Verkauf über den Technologie-Markt im Diplomatie-Tab (Preis abhängig von Beziehung + Verkäufer-Doctrine: SCIENTIST +25%, TRADER −10%, AGGRESSOR +40% und nur ab Rel 50), KI bietet Tech-Sales als Angebote an; fehlt: Wrack-Salvage |
+| 9 | **Rassen-Übergreifende Population**: Fremde Pops in Kolonien, Migration, Assimilation, Cloning | MoO2, Stellaris | 🔶 Interne Migration implementiert: überfüllte, unzufriedene Kolonien wandern in stabilere Eigenkolonien; fehlt: fremde Pops/Assimilation |
 | 10 | **FTL-Vielfalt**: Wurmloch-Löcher im Hyperlanen-Netz, Sprungbruch-Ausnahmen, Gate-Bau | Stellaris, ES2 | 🔶 Wurmlöcher existieren (1-Runden-Transit, KI/Auto-Explore nutzen sie jetzt); fehlt: Wurmloch-Gates als Bauwerk |
 | 11 | **Planeten-Invasion-Tiefe**: Bodentruppen rekrutieren, Ausrüstung (Panzer/Artillerie), Terrormitteln vs. Befreiung | MoO2 | 🔶 Invasion ja, Truppen-Management nein |
 | 12 | **Raummonster & Wächter**: Guardian of Orion, Amöben, Kristall-Schwärme als Risiken/Chancen | MoO2, Stellaris | ✅ Kern implementiert: Guardian of Orion (PWR 180/2500 BC) + 2 Zufalls-Wächter, Flottenvernichtung bei Unterlegenheit, Kolonisierungs-Sperre, KI meidet schwache Ziele, Map-Marker (Android + Desktop); fehlt: taktische Wächter-Kämpfe, wandernde Monster |
-| 13 | **Story-Arcs & Questketten**: Fraktions-Kampagnen mit Entscheidungen über 50+ Runden | ES2 (Faction Quests) | 🔶 Einzel-Events ja, kein Ketten-Aufbau |
-| 14 | **Antares-Attacken**: periodische Invasionen aus dem Antares-Portal, Belohnungs-Tech | MoO2 | 🔶 Crisis-Raum ja, Portal-Narrativ fehlt |
+| 13 | **Story-Arcs & Questketten**: Fraktions-Kampagnen mit Entscheidungen über 50+ Runden | ES2 (Faction Quests) | ✅ Kern implementiert: Story-Arc „Der Antares-Schlüssel" (4 Stufen: 3 Anomalien vermessen → Wächter töten → 3 Verträge → 6 Kolonien, je 500–1000 BC Belohnung, Öffnet das Antares-Portal); fehlt: mehrere parallele Arcts, Fraktions-spezifische Ketten |
+| 14 | **Antares-Attacken**: periodische Invasionen aus dem Antares-Portal, Belohnungs-Tech | MoO2 | ✅ Kern implementiert: Wellen alle 8 Runden nach Arc-Abschluss (PWR 100+40/Welle), Sieg → BC-Salvat, jede 2. Welle → dauerhafte Antares-Tech (+10% Kampf); Niederlage → Kolonialüberfall; fehlt: taktische Portal-Schlacht |
 | 15 | **Artefakt-Planeten & Vorläufer-Ruinen**: einmalige Mega-Boni beim Survey | MoO2 (Artifacts), ISG | 🔶 Landmarks ja, kein Artefakt-System |
 
 ## A-Tier — Wichtige Systeme (zweite Priorität)
@@ -37,15 +37,15 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 |---|---|---|---|
 | 16 | **Helden/Admiral-Talente mit Meta-Progression** über Kampagnen (Rogue-like) | ES2, ISG | 🔶 Admirale mit Level, keine Talente |
 | 17 | **Moral/Unruhe & Sklaverei**: eroberte Pops rebellieren, Polizei-Edikte | MoO2 | 🔶 Morale vorhanden, Unruhe-Events dünn |
-| 18 | **Flottenkommando-Punkte & Führungslimit**: verhindert Flotten-Spam | MoO2 | ❌ fehlend |
+| 18 | **Flottenkommando-Punkte & Führungslimit**: verhindert Flotten-Spam | MoO2 | ✅ implementiert: Kapazität 20 + 5/Kolonie, Kriegsschiffe darüber kosten +3 BC Unterhalt each, Fleet-Screen zeigt KOMMANDO x/y mit Over-Limit-Warnung |
 | 19 | **Strategische Ressourcen**: Exotic Materials schalten Schiffskomponenten frei | Stellaris, GC4 | 🔶 Alloys ja, seltene Ressourcen-Vorkommen fehlen |
 | 20 | **Megastruktur-Ökonomie**: Dyson-Sphäre, Ringwelt mit Bau-Fortschritt über Ären | Stellaris, GC4 | 🔶 Megastructures vorhanden — Ausbau zu Era-Projekten |
 | 21 | **Auto-Kampf-Simulation** mit vorhersehbarem, fairem Ergebnis + Kampfvorschau | MoO2 Auto-Combat | 🔶 vorhanden — Vorschau-Schätzung fehlt |
-| 22 | **KI-Persönlichkeiten sichtbar**: Aggressor/Händler/Wissenschaftler mit erkennbarem Verhalten & Diplomatie-Stil | Stellaris, MoO2 | 🔶 AI-Profile intern, nicht im Diplo-UI sichtbar |
-| 23 | **Terraforming-Stufen & Planeten-Spezialisierung** (Fabrikwelt/Forschungswelt) | MoO2, GC4 | 🔶 Terraform-Queue ja, Spezialisierungs-Modi fehlen |
-| 24 | **Grenzen & Outpost-Expansion**: Einfluss-Zonen, Outposts auf leeren Systemen | GC4, Stellaris | 🔶 Starbases ja, kein Einfluss-Border-System |
+| 22 | **KI-Persönlichkeiten sichtbar**: Aggressor/Händler/Wissenschaftler mit erkennbarem Verhalten & Diplomatie-Stil | Stellaris, MoO2 | ✅ implementiert: 5 Doctrinen (Aggressor/Trader/Wissenschaftler/Diplomat/Expansionist) mit messbaren Effekten (Kriegsschwelle ±20, Angebots-Frequenz ×0.5–1.5, Handel +10%) + Anzeige im Diplomatie-UI (DE/EN) |
+| 23 | **Terraforming-Stufen & Planeten-Spezialisierung** (Fabrikwelt/Forschungswelt) | MoO2, GC4 | ✅ Spezialisierung implementiert: Fabrikwelt (+25% Prod), Forschungswelt (+25% RP), Handelszentrum (+15 BC), Umschalter in der Kolonie-Ansicht; Terraforming-Stufen bereits 🔶 vorhanden |
+| 24 | **Grenzen & Outpost-Expansion**: Einfluss-Zonen, Outposts auf leeren Systemen | GC4, Stellaris | 🔶 Outposts implementiert: Kolonieschiff → Außenposten auf leeren Systemen (+2 BC, +50 Einfluss, Grenz-Overlay zeigt sie); fehlt: komplettes Einfluss-Punktesystem mit Grenz-Kriechen |
 | 25 | **Victory-Refinement**: Diplomatie-Sieg per Rat, Wissens-Sieg, Besitz-Sieg mit Anteils-% | MoO2, Stellaris | ✅ mehrere Pfade vorhanden |
-| 26 | **Replay & Statistik-Grafiken**: Pop/Forschung/Produktion-Verlauf pro Imperium | Stellaris, GC4 | ❌ fehlend |
+| 26 | **Replay & Statistik-Grafiken**: Pop/Forschung/Produktion-Verlauf pro Imperium | Stellaris, GC4 | 🔶 Score-Verlauf des eigenen Kommandanten (bis zu 40 Runden) im Codex-Tab „Charts"; fehlt: weitere Kennzahlen, Replay-Playback |
 | 27 | **Datgetriebene Moddbarkeit**: Rassen/Techs/Events aus JSON laden | Stellaris (Kläranlage der Genrefähigkeit) | 🔶 Engine datenbasiert, kein Mod-Ordner |
 | 28 | **Tutorial-Kampagne** (geführte 10 Runden) + Kontext-Hilfe überall | Stellaris, ES2 | ❌ fehlend |
 | 29 | **In-Game-Enzyklopädie mit Querverweisen** (Codex vertiefen: „Wer hat X?") | MoO2, Stellaris Wiki-Ersatz | 🔶 Codex vorhanden, Querverweise fehlen |
@@ -59,10 +59,10 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 32 | **Flotten-Manager**: Verstärkung-Button, Merge-Vorlagen, Sammelpunkt | Stellaris | 🔶 Merge-Funktion in Orbit, kein Manager |
 | 33 | **Benachrichtigungs-Zentrale**: aufgeschobene Meldungen, Filter, „Später erledigen" | Stellaris | 🔶 Event-Log ja, kein Task-Queue |
 | 34 | **Hotkeys & Power-User-Steuerung**: Tastatur-Navigation, Schnellbefehle | alle PC-4X | ❌ fehlend |
-| 35 | **Galaxie-Generator-Optionen**: Alter, Anomalie-Dichte, Monster an/aus, Ressourcen-Reichtum | Stellaris, ISG | 🔶 Größe/Form ja, Detailregler fehlen |
-| 36 | **Kart-Overlays erweitern**: Ressourcen-, Sicherheits-, Bevölkerungs-Dichte-Ansicht | GC4 | 🔶 4 Overlays vorhanden |
+| 35 | **Galaxie-Generator-Optionen**: Alter, Anomalie-Dichte, Monster an/aus, Ressourcen-Reichtum | Stellaris, ISG | ✅ Kern implementiert: Wurmlöcher an/aus, Wächter an/aus, Anomalie-Dichte OFF/NORMAL/HIGH (Umschalter) in den Kampagnen-Parametern; fehlt: Ressourcen-Reichtum-Regler, Galaxie-Alter |
+| 36 | **Kart-Overlays erweitern**: Ressourcen-, Sicherheits-, Bevölkerungs-Dichte-Ansicht | GC4 | ✅ implementiert: 7 Overlays (Standard/Sensoren/Handel/Grenzen + Neu: Ressourcen-Ringe nach Reichtum, Bevölkerungs-Heatmap, Sicherheits-Ringe grün/rot) |
 | 37 | **Audio-Tiefe**: pro-Rasse-Themes, taktische Kampf-Musik, Voice-Alerts | MoO2 (Remaster), ES2 | 🔶 Sound-Engine vorhanden, Themes dünn |
-| 38 | **Farbblind-Modus & Symbol-Unterscheidung** | moderne UX | ❌ fehlend |
+| 38 | **Farbblind-Modus & Symbol-Unterscheidung** | moderne UX | ✅ implementiert: Einstellungen → Farbblind-freundliche Signale (Okabe-Ito Himmelblau/Zinnober statt Grün/Rot, global wirksam) |
 | 39 | **Achievement-Meta mit hart zu bekommenden Trophäen** („Solo gegen 7 auf Impossible") | Stellaris, Paradox | 🔶 Achievements vorhanden |
 | 40 | **Screenshot/Fotomodus mit HUD-Frei** | Stellaris, ES2 | ❌ fehlend |
 
@@ -70,15 +70,15 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 
 | # | Thema | Maßstab | Status |
 |---|---|---|---|
-| 41 | **MP: Rejoin & Resync** bei Verbindungsabbruch (Zustand neu anfordern) | Stellaris MP | ❌ fehlend |
+| 41 | **MP: Rejoin & Resync** bei Verbindungsabbruch (Zustand neu anfordern) | Stellaris MP | ✅ Sicherer Wiedereinstieg per neuer Einladung und Host-Freigabe; der Gast erhält die aktuelle SeatView seines Sitzes |
 | 42 | **MP: Teams & Allianz-Sieg, Zuschauer-Modus** | alle 4X-MP | ❌ fehlend |
 | 43 | **MP: Zug-Timer & Async-Pausen-Spiel** (Play-by-Email-Stil) | zivilisierte MP-Runden | 🔶 Turn-Token vorhanden, Timer fehlt |
-| 44 | **Determinismus-Validierung**: Seed-basierter CI-Test (gleicher Seed = gleiche 200 Runden) | Paradox-Standards | 🔶 CRC-Checksums vorhanden, kein CI-Test |
+| 44 | **Determinismus-Validierung**: Seed-basierter CI-Test (gleicher Seed = gleiche 200 Runden) | Paradox-Standards | 🔶 Seed-basierte Laufzeittests in CI: gleicher Seed ergibt 16 identische Rundenzustände; abwechselnd gespielte Kampagnen bleiben unabhängig |
 | 45 | **Controller/Steam-Deck-Support** | Stellaris | ❌ fehlend |
-| 46 | **Save-Kompatibilitäts-Migration** (alte Saves auto-upgraden bei Feature-Release) | Paradox | 🔶 fallbackToDestructiveMigration — gefährlich |
+| 46 | **Save-Kompatibilitäts-Migration** (alte Saves auto-upgraden bei Feature-Release) | Paradox | ✅ Additive, nichtdestruktive Migration v1 → v2 mit Android-Instrumentationstest (nicht Teil des JVM-CI-Laufs); kein destruktiver Fallback; ein App-Downgrade auf eine ältere Datenbankversion schlägt bewusst fehl, statt Daten zu löschen |
 | 47 | **Cloud-Sync-Account** (optional, geräteübergreifend ohne manuelles JSON) | moderne Erwartung | 🔶 JSON-Sync manuell vorhanden |
 | 48 | **Mod-Ordner & Workshop-Anbindung** | Stellaris | ❌ fehlend |
-| 49 | **Übersetzung der Spieldaten** (Tech-/Rassen-/Event-Texte DE) — UI ist DE-fähig, Inhalte noch EN | zivilisierte Localisierung | 🔶 UI-Layer DE, Daten-Layer EN |
+| 49 | **Übersetzung der Spieldaten** (Tech-/Rassen-/Event-Texte DE) — UI ist DE-fähig, Inhalte noch EN | zivilisierte Localisierung | 🔶 Rassen-Layer DE: alle 29 Rassen (Namen + Beschreibungen) und Unterarten-Vor-/Nachteile auf Deutsch; fehlt: Tech-Beschreibungen, Event-Texte, Gebäude |
 | 50 | **Szenario-Editor & Custom-Maps** (Galaxien teilen, Start-Szenarien) | GC4, alte MoO2-Community-Tools | ❌ fehlend |
 
 ---

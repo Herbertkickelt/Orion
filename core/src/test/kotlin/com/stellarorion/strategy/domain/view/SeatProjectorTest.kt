@@ -1,5 +1,6 @@
 package com.stellarorion.strategy.domain.view
 
+import com.stellarorion.strategy.domain.engine.EngineRuntime
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.BlueprintSpec
@@ -12,6 +13,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SeatProjectorTest {
+    private val runtime = EngineRuntime.seeded(73)
 
     private val strictJson = Json {
         ignoreUnknownKeys = false
@@ -31,7 +33,7 @@ class SeatProjectorTest {
     fun encodedViewExcludesRivalPrivateSentinelsAndGlobalLogs() {
         val base = GameEngine.createNewGame(
             RaceId.TERRAN,
-            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 1, randomEventsEnabled = false)
+            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 1, randomEventsEnabled = false), runtime
         )
         val p1 = base.empires.first { it.isPlayer }.id
         val p2 = base.empires.first { it.isPlayer && it.id != p1 }.id
@@ -117,7 +119,7 @@ class SeatProjectorTest {
     fun unseenLiveBiomeChangeIsHiddenUntilCurrentlyObserved() {
         val base = GameEngine.createNewGame(
             RaceId.TERRAN,
-            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 0, randomEventsEnabled = false)
+            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 0, randomEventsEnabled = false), runtime
         )
         val p1 = base.empires.first { it.isPlayer }.id
         val p2 = base.empires.first { it.isPlayer && it.id != p1 }.id
@@ -176,7 +178,7 @@ class SeatProjectorTest {
 
     @Test
     fun wormholeRequiresTwoSurveysAndFogOffRevealsLiveGeographyButNotPrivateState() {
-        val base = GameEngine.createNewGame(RaceId.TERRAN, GameSettings(humanPlayerCount = 2, aiCount = 0))
+        val base = GameEngine.createNewGame(RaceId.TERRAN, GameSettings(humanPlayerCount = 2, aiCount = 0), runtime)
         val host = base.playerEmpireId
         val rival = base.empires.single { it.id != host }.id
         val mapping = mapOf(Seat.HOST to host, Seat.TWO to rival)
@@ -214,7 +216,7 @@ class SeatProjectorTest {
     fun decisionPriorityIsBattleOverLandingOverEventOverStrategy() {
         val base = GameEngine.createNewGame(
             RaceId.TERRAN,
-            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 0, randomEventsEnabled = false)
+            GameSettings(galaxySize = GalaxySize.SMALL, humanPlayerCount = 2, aiCount = 0, randomEventsEnabled = false), runtime
         )
         val p1 = base.empires.first { it.isPlayer }.id
         val p2 = base.empires.first { it.isPlayer && it.id != p1 }.id
