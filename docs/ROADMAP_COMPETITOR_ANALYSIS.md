@@ -49,7 +49,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 27 | **Datgetriebene Moddbarkeit**: Rassen/Techs/Events aus JSON laden | Stellaris (Kläranlage der Genrefähigkeit) | 🔶 Engine datenbasiert, kein Mod-Ordner |
 | 28 | **Tutorial-Kampagne** (geführte 10 Runden) + Kontext-Hilfe überall | Stellaris, ES2 | ❌ fehlend |
 | 29 | **In-Game-Enzyklopädie mit Querverweisen** (Codex vertiefen: „Wer hat X?") | MoO2, Stellaris Wiki-Ersatz | 🔶 Codex vorhanden, Querverweise fehlen |
-| 30 | **Leistungs-Schutz für Spätspiel**: 500+ Runden ohne FPS-Einbruch | DW2-Kritikpunkt | 🔶 unbekannt — Benchmark fehlt |
+| 30 | **Leistungs-Schutz für Spätspiel**: 200-Runden-Perf-Test im CI | DW2-Kritikpunkt | ✅ implementiert: LateGameBenchmarkTest — 200 Runden grosse Galaxie mit 7 KI (Seed), Zeitbudget 120s, + Save-Roundtrip-Checksum-Test; läuft automatisch im :core:test CI-Job |
 
 ## B-Tier — UX & Polish
 
@@ -78,7 +78,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 46 | **Save-Kompatibilitäts-Migration** (alte Saves auto-upgraden bei Feature-Release) | Paradox | ✅ abgesichert: destructive Migration nur noch bei Downgrade — Upgrades ohne Migration crashen in Dev statt Saves zu löschen |
 | 47 | **Cloud-Sync-Account** (optional, geräteübergreifend ohne manuelles JSON) | moderne Erwartung | 🔶 JSON-Sync manuell vorhanden |
 | 48 | **Mod-Ordner & Workshop-Anbindung** | Stellaris | ❌ fehlend |
-| 49 | **Uebersetzung der Spieldaten** | zivilisierte Localisierung | ✅ Kern implementiert: alle 211 Techs DE, alle 14 Gebaeude DE, 29 Rassen DE, Unterarten DE; fehlt: Event-Texte EN |
+| 49 | **Übersetzung der Spieldaten** | zivilisierte Localisierung | ✅ Kern implementiert: 211 Techs DE, 14 Gebäude DE, 29 Rassen + Unterarten DE, **10 Ereignisse + Auswahl-Optionen DE** (Ereignis-Dialog rendert sprachabhängig); fehlt: Chronik-Systemmeldungen EN (dynamisch) |
 | 50 | **Szenario-Editor & Custom-Maps** (Galaxien teilen, Start-Szenarien) | GC4, alte MoO2-Community-Tools | ❌ fehlend |
 
 ---

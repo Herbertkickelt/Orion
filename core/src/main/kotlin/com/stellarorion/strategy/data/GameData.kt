@@ -572,6 +572,8 @@ object GameData {
             id = "event_boom",
             title = "Interstellar Economic Boom",
             description = "A surge in merchant activity across trade lanes injected 400 BC into your treasury.",
+            titleDe = "Interstellarer Wirtschaftsboom",
+            descriptionDe = "Eine Händlerschwemme auf den Handelsrouten spülte 400 BC in deine Schatzkammer.",
             effectType = RandomEventEffect.BONUS_BC,
             effectValue = 400
         ),
@@ -579,6 +581,8 @@ object GameData {
             id = "event_breakthrough",
             title = "Ancient Precursor Cache",
             description = "Scout probes discovered a derelict precursor lab, boosting your active research by 250 RP.",
+            titleDe = "Uralter Vorläufer-Schatz",
+            descriptionDe = "Aufklärer entdeckten ein Vorläufer-Labor: +250 FP aktive Forschung.",
             effectType = RandomEventEffect.TECH_BOOST,
             effectValue = 250
         ),
@@ -586,6 +590,8 @@ object GameData {
             id = "event_pirates",
             title = "Space Pirate Raid",
             description = "A rogue armada of deep-space marauders raided outer lanes, costing 75 BC in defense.",
+            titleDe = "Überfall der Weltraumpiraten",
+            descriptionDe = "Eine Raubarmada plünderte die äußeren Routen: 75 BC Verteidigungskosten.",
             effectType = RandomEventEffect.PIRATE_ATTACK,
             effectValue = 75
         ),
@@ -593,6 +599,8 @@ object GameData {
             id = "event_comet",
             title = "Rich Mineral Comet Sighting",
             description = "A rare neutronium comet entered orbit, adding 200 BC in orbital mining yield.",
+            titleDe = "Mineralreicher Komet",
+            descriptionDe = "Ein seltener Neutronium-Komet trat in den Orbit: +200 BC durch Orbitbergbau.",
             effectType = RandomEventEffect.COMET_DISCOVERY,
             effectValue = 200
         ),
@@ -600,6 +608,8 @@ object GameData {
             id = "event_alloys",
             title = "Derelict Fleet Salvage",
             description = "Recovery tugs dismantled a forgotten dreadnought hulk, yielding +90 Refined Alloys.",
+            titleDe = "Wrackbergung einer Altflotte",
+            descriptionDe = "Bergungsschlepper zerlegten ein vergessenes Dreadnought-Wrack: +90 Legierungen.",
             effectType = RandomEventEffect.ALLOY_CACHE,
             effectValue = 90
         ),
@@ -607,6 +617,8 @@ object GameData {
             id = "event_antimatter",
             title = "Subspace Antimatter Surge",
             description = "Orbital collectors harvested a passing particle wake for +12 Antimatter Pods.",
+            titleDe = "Subraum-Antimaterie-Welle",
+            descriptionDe = "Orbitalsammler ernteten eine Teilchenwake: +12 Antimaterie-Pods.",
             effectType = RandomEventEffect.ANTIMATTER_SURGE,
             effectValue = 12
         ),
@@ -614,6 +626,8 @@ object GameData {
             id = "event_plague",
             title = "Nebula Spore Outbreak",
             description = "Quarantine sweeps across outer colonies cost 60 BC in emergency medical containment.",
+            titleDe = "Nebel-Sporenausbruch",
+            descriptionDe = "Quarantänemaßnahmen in Außenkolonien: 60 BC Notfallmedizin.",
             effectType = RandomEventEffect.PLAGUE_OUTBREAK,
             effectValue = 60
         ),
@@ -621,6 +635,8 @@ object GameData {
             id = "choice_precursor_ai",
             title = "Dormant Precursor AI Core",
             description = "Deep-core surveyors unearthed a sentient machine vault humming beneath an outer world.",
+            titleDe = "Schlafender Vorläufer-KI-Kern",
+            descriptionDe = "Tiefkern-Surveyoren fanden einen sentienten Maschinentresor unter einer Außenwelt.",
             effectType = RandomEventEffect.CHOICE_DILEMMA,
             effectValue = 0,
             choices = listOf(
@@ -633,6 +649,8 @@ object GameData {
             id = "choice_refugee_convoy",
             title = "Nomadic Ark Fleet Arrives",
             description = "A damaged civilian convoy requests sanctuary in imperial space, offering star charts and engineers.",
+            titleDe = "Nomadische Arkenflotte",
+            descriptionDe = "Ein beschädigtes Zivilkonvoi bittet um Asyl und bietet Sternkarten und Ingenieure.",
             effectType = RandomEventEffect.CHOICE_DILEMMA,
             effectValue = 0,
             choices = listOf(
@@ -645,11 +663,17 @@ object GameData {
             id = "choice_solar_flare",
             title = "Hyper-Magnetic Solar Storm",
             description = "Unprecedented coronal ejections threaten orbital stations unless emergency countermeasures deploy.",
+            titleDe = "Hyper-Magnetischer Sonnensturm",
+            descriptionDe = "Ohnegleiche koronale Auswürfe bedrohen Orbitalstationen.",
             effectType = RandomEventEffect.CHOICE_DILEMMA,
             effectValue = 0,
             choices = listOf(
-                EventChoice("c_sf_harvest", "Harvest Flare Energy", "+300 BC, -80 Alloys repair cost", bcDelta = 300, alloysDelta = -80),
-                EventChoice("c_sf_shield", "Brace Planetary Grids", "-90 BC, +10 Colony Morale", bcDelta = -90, moraleDelta = 10)
+                EventChoice("c_sf_harvest", "Harvest Flare Energy", "+300 BC, -80 Alloys repair cost",
+                labelDe = "Flare-Energie ernten",
+                effectSummaryDe = "+300 BC, -80 Legierungen Reparatur", bcDelta = 300, alloysDelta = -80),
+                EventChoice("c_sf_shield", "Brace Planetary Grids", "-90 BC, +10 Colony Morale",
+                labelDe = "Planetare Netze koppeln",
+                effectSummaryDe = "-90 BC, +10 Koloniemoral", bcDelta = -90, moraleDelta = 10)
             )
         )
     )

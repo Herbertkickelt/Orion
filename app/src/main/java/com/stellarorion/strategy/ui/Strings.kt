@@ -425,6 +425,18 @@ fun com.stellarorion.strategy.domain.model.LeaderTalent.localizedDescription(l: 
 fun com.stellarorion.strategy.domain.model.Building.localizedName(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
 
+fun com.stellarorion.strategy.domain.model.RandomEvent.localizedTitle(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (titleDe ?: title) else title
+
+fun com.stellarorion.strategy.domain.model.RandomEvent.localizedDescription(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description
+
+fun com.stellarorion.strategy.domain.model.EventChoice.localizedLabel(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (labelDe ?: label) else label
+
+fun com.stellarorion.strategy.domain.model.EventChoice.localizedEffectSummary(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (effectSummaryDe ?: effectSummary) else effectSummary
+
 fun com.stellarorion.strategy.domain.model.Building.localizedDescription(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description
 

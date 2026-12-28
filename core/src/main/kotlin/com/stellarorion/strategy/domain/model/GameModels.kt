@@ -711,6 +711,9 @@ data class EventChoice(
     val id: String,
     val label: String,
     val effectSummary: String,
+    /** German localization (roadmap #49). */
+    val labelDe: String? = null,
+    val effectSummaryDe: String? = null,
     val bcDelta: Int = 0,
     val alloysDelta: Int = 0,
     val rpDelta: Int = 0,
@@ -728,6 +731,9 @@ data class RandomEvent(
     val id: String,
     val title: String,
     val description: String,
+    /** German localization (roadmap #49). */
+    val titleDe: String? = null,
+    val descriptionDe: String? = null,
     val effectType: RandomEventEffect,
     val effectValue: Int,
     val choices: List<EventChoice> = emptyList()

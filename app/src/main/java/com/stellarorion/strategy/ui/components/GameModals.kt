@@ -56,6 +56,8 @@ import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.network.DiscoveredHost
 import com.stellarorion.strategy.network.MultiplayerUiState
 import com.stellarorion.strategy.ui.LocalAppLanguage
+import com.stellarorion.strategy.ui.localizedLabel
+import com.stellarorion.strategy.ui.localizedEffectSummary
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.localizedCons
 import com.stellarorion.strategy.ui.localizedName
@@ -873,8 +875,8 @@ fun EventDialog(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(ch.label, fontWeight = FontWeight.Bold, color = accent)
-                                Text(ch.effectSummary, style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)
+                                Text(ch.localizedLabel(lang), fontWeight = FontWeight.Bold, color = accent)
+                                Text(ch.localizedEffectSummary(lang), style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)
                             }
                         }
                     }
