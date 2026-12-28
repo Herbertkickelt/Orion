@@ -384,6 +384,9 @@ fun StarmapScreen(
                         sys.isOrion -> OrionColors.AmberGold
                         !isExplored -> Color(0xFF475569)
                         sys.spectralClass == StarSpectralClass.BLUE_O -> Color(0xFF38BDF8)
+                        sys.spectralClass == StarSpectralClass.WHITE_A -> Color(0xFFE8E8E8)
+                        sys.spectralClass == StarSpectralClass.YELLOW_G -> Color(0xFFFBBF24)
+                        sys.spectralClass == StarSpectralClass.ORANGE_K -> Color(0xFFFB923C)
                         sys.spectralClass == StarSpectralClass.RED_M -> Color(0xFFF87171)
                         sys.spectralClass == StarSpectralClass.PULSAR -> Color(0xFFD946EF)
                         sys.spectralClass == StarSpectralClass.BLACK_HOLE -> Color(0xFF6366F1)
