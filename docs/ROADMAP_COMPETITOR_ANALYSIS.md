@@ -40,7 +40,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 18 | **Flottenkommando-Punkte & Führungslimit**: verhindert Flotten-Spam | MoO2 | ✅ implementiert: Kapazität 20 + 5/Kolonie, Kriegsschiffe darüber kosten +3 BC Unterhalt each, Fleet-Screen zeigt KOMMANDO x/y mit Over-Limit-Warnung |
 | 19 | **Strategische Ressourcen**: Exotic Materials schalten Schiffskomponenten frei | Stellaris, GC4 | 🔶 Alloys ja, seltene Ressourcen-Vorkommen fehlen |
 | 20 | **Megastruktur-Ökonomie**: Dyson-Sphäre, Ringwelt mit Bau-Fortschritt über Ären | Stellaris, GC4 | 🔶 Megastructures vorhanden — Ausbau zu Era-Projekten |
-| 21 | **Auto-Kampf-Simulation** mit vorhersehbarem, fairem Ergebnis + Kampfvorschau | MoO2 Auto-Combat | 🔶 vorhanden — Vorschau-Schätzung fehlt |
+| 21 | **Auto-Kampf-Simulation** mit vorhersehbarem, fairem Ergebnis + Kampfvorschau | MoO2 Auto-Combat | ✅ implementiert: Gefechts-Vorschau vor jeder Kriegserklärung (eigene Stärke vs. Feindstärke inkl. Garnison/Starbase, Urteil GÜNSTIG/UMKÄMPFT/SELBSTMORD); fehlt: Vorschau für Auto-Auflösung ohne Taktikkampf |
 | 22 | **KI-Persönlichkeiten sichtbar**: Aggressor/Händler/Wissenschaftler mit erkennbarem Verhalten & Diplomatie-Stil | Stellaris, MoO2 | ✅ implementiert: 5 Doctrinen (Aggressor/Trader/Wissenschaftler/Diplomat/Expansionist) mit messbaren Effekten (Kriegsschwelle ±20, Angebots-Frequenz ×0.5–1.5, Handel +10%) + Anzeige im Diplomatie-UI (DE/EN) |
 | 23 | **Terraforming-Stufen & Planeten-Spezialisierung** (Fabrikwelt/Forschungswelt) | MoO2, GC4 | ✅ Spezialisierung implementiert: Fabrikwelt (+25% Prod), Forschungswelt (+25% RP), Handelszentrum (+15 BC), Umschalter in der Kolonie-Ansicht; Terraforming-Stufen bereits 🔶 vorhanden |
 | 24 | **Grenzen & Outpost-Expansion**: Einfluss-Zonen, Outposts auf leeren Systemen | GC4, Stellaris | 🔶 Outposts implementiert: Kolonieschiff → Außenposten auf leeren Systemen (+2 BC, +50 Einfluss, Grenz-Overlay zeigt sie); fehlt: komplettes Einfluss-Punktesystem mit Grenz-Kriechen |
@@ -57,7 +57,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 |---|---|---|---|
 | 31 | **Cross-Planet-Bau-Queue**: eine globale Queue für alle Welten | GC4 | ❌ fehlend |
 | 32 | **Flotten-Manager**: Verstärkung-Button, Merge-Vorlagen, Sammelpunkt | Stellaris | 🔶 Merge-Funktion in Orbit, kein Manager |
-| 33 | **Benachrichtigungs-Zentrale**: aufgeschobene Meldungen, Filter, „Später erledigen" | Stellaris | 🔶 Event-Log ja, kein Task-Queue |
+| 33 | **Benachrichtigungs-Zentrale**: aufgeschobene Meldungen, Filter, „Später erledigen" | Stellaris | ✅ Kern implementiert: Meldungszentrale mit Badge (Glocke in Top-Bar) — untätige Flotten, leere Bauqueues, Blockaden, kritische Moral, Diplo-Angebote, Senatsabstimmungen, Kriege/Invasionen/Krise; Antippen springt zum relevanten Tab/System; fehlt: „Später erledigen"-Snooze |
 | 34 | **Hotkeys & Power-User-Steuerung**: Tastatur-Navigation, Schnellbefehle | alle PC-4X | ❌ fehlend |
 | 35 | **Galaxie-Generator-Optionen**: Alter, Anomalie-Dichte, Monster an/aus, Ressourcen-Reichtum | Stellaris, ISG | ✅ Kern implementiert: Wurmlöcher an/aus, Wächter an/aus, Anomalie-Dichte OFF/NORMAL/HIGH (Umschalter) in den Kampagnen-Parametern; fehlt: Ressourcen-Reichtum-Regler, Galaxie-Alter |
 | 36 | **Kart-Overlays erweitern**: Ressourcen-, Sicherheits-, Bevölkerungs-Dichte-Ansicht | GC4 | ✅ implementiert: 7 Overlays (Standard/Sensoren/Handel/Grenzen + Neu: Ressourcen-Ringe nach Reichtum, Bevölkerungs-Heatmap, Sicherheits-Ringe grün/rot) |
@@ -73,7 +73,7 @@ Sortierung: S-Tier (Kern-Gameplay, höchste Wirkung) → A-Tier (wichtige System
 | 41 | **MP: Rejoin & Resync** bei Verbindungsabbruch (Zustand neu anfordern) | Stellaris MP | ✅ implementiert: RESYNC_REQUEST-Protokoll — wiederverbindende Clients fordern nach HELLO automatisch den aktuellen State an; Host (Android + Desktop + Relay-Raum) antwortet mit checksum-geprüftem STATE_SYNC inkl. Sitz-Zuweisung |
 | 42 | **MP: Teams & Allianz-Sieg, Zuschauer-Modus** | alle 4X-MP | ❌ fehlend |
 | 43 | **MP: Zug-Timer & Async-Pausen-Spiel** (Play-by-Email-Stil) | zivilisierte MP-Runden | 🔶 Turn-Token vorhanden, Timer fehlt |
-| 44 | **Determinismus-Validierung**: Seed-basierter CI-Test (gleicher Seed = gleiche 200 Runden) | Paradox-Standards | 🔶 CRC-Checksums vorhanden, kein CI-Test |
+| 44 | **Determinismus-Validierung**: Seed-basierter CI-Test (gleicher Seed = gleiche 200 Runden) | Paradox-Standards | ✅ implementiert: seedbare Engine-RNG (alle 54 Zufallsquellen) + deterministische IDs; CI-Test prüft 30-Runden-Kampagne auf identische Checksums — Desync-Regressionen brechen den Build (UUID-Desync-Bug gefunden & behoben) |
 | 45 | **Controller/Steam-Deck-Support** | Stellaris | ❌ fehlend |
 | 46 | **Save-Kompatibilitäts-Migration** (alte Saves auto-upgraden bei Feature-Release) | Paradox | ✅ abgesichert: destructive Migration nur noch bei Downgrade — Upgrades ohne Migration crashen in Dev statt Saves zu löschen |
 | 47 | **Cloud-Sync-Account** (optional, geräteübergreifend ohne manuelles JSON) | moderne Erwartung | 🔶 JSON-Sync manuell vorhanden |

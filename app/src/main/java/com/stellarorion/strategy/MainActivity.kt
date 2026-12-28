@@ -102,6 +102,10 @@ fun StellarOrionApp(vm: GameViewModel) {
     val showTurnSummary by vm.showTurnSummary.collectAsState()
     val mpState by vm.multiplayerState.collectAsState()
     val prefs by vm.appPreferences.collectAsState()
+    val notifications by vm.notifications.collectAsState()
+    var combatPreview by remember { mutableStateOf<com.stellarorion.strategy.domain.engine.GameEngine.CombatPreview?>(null) }
+    var pendingCombatTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showNotifications by remember { mutableStateOf(false) }
     val str = LocalAppStrings.current
 
     var showSaveLoad by remember { mutableStateOf(false) }
@@ -154,6 +158,8 @@ fun StellarOrionApp(vm: GameViewModel) {
                     soundEnabled = soundEnabled,
                     mpConnected = mpState.isConnected,
                     isWide = isWide,
+                    alertCount = notifications.size,
+                    onOpenNotifications = { showNotifications = true },
                     onNextTurn = {
                         if (prefs.confirmEndTurn) showEndTurnConfirm = true else vm.nextTurn()
                     },
@@ -371,6 +377,42 @@ fun StellarOrionApp(vm: GameViewModel) {
             )
         }
 
+        combatPreview?.let { preview ->
+            BattlePreviewDialog(
+                preview = preview,
+                onConfirm = {
+                    val target = pendingCombatTarget
+                    combatPreview = null
+                    pendingCombatTarget = null
+                    if (target != null) vm.triggerCombat(target.first, target.second)
+                },
+                onDismiss = {
+                    combatPreview = null
+                    pendingCombatTarget = null
+                }
+            )
+        }
+
+        if (showNotifications) {
+            NotificationDialog(
+                notifications = notifications,
+                onOpenNotification = { n ->
+                    showNotifications = false
+                    when (n.tab) {
+                        "COLONIES" -> vm.selectTab(AppTab.COLONIES)
+                        "FLEETS" -> vm.selectTab(AppTab.FLEETS)
+                        "DIPLOMACY" -> vm.selectTab(AppTab.DIPLOMACY)
+                        "TECH" -> vm.selectTab(AppTab.TECH)
+                        else -> {
+                            vm.selectTab(AppTab.STARMAP)
+                            n.systemId?.let { vm.selectSystem(it) }
+                        }
+                    }
+                },
+                onDismiss = { showNotifications = false }
+            )
+        }
+
         if (showSettings) {
             SettingsDialog(
                 prefs = prefs,
@@ -459,7 +501,10 @@ private fun ActiveTabViewport(
             onFoundOutpost = { vm.foundOutpost(it) },
             onDispatchFleet = { fId, targetId -> vm.dispatchFleet(fId, targetId) },
             onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
-            onTriggerCombat = { sysId, empId -> vm.triggerCombat(sysId, empId) },
+            onTriggerCombat = { sysId, empId ->
+                combatPreview = vm.previewCombat(sysId, empId)
+                pendingCombatTarget = sysId to empId
+            },
             onTriggerInvasion = { sysId, planetId, empId -> vm.triggerInvasion(sysId, planetId, empId) },
             onOpenColonyTab = { vm.selectTab(AppTab.COLONIES) }
         )
@@ -535,10 +580,13 @@ private fun TopTelemetryBar(
     onOpenCodex: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    alertCount: Int,
     onReturnTitle: () -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
+    val notif = LocalAppStrings.current
     Surface(
         color = OrionColors.PanelSlate,
         border = BorderStroke(1.dp, if (crisisActive) OrionColors.CrimsonDanger else OrionColors.BorderSubtle)
@@ -596,6 +644,17 @@ private fun TopTelemetryBar(
                     }
                 } else {
                     Box {
+                        IconButton(onClick = onOpenNotifications, modifier = Modifier.size(44.dp)) {
+                            BadgedBox(badge = {
+                                if (alertCount > 0) {
+                                    Badge(containerColor = OrionColors.CrimsonDanger) {
+                                        Text("$alertCount", fontSize = 9.sp, color = Color.White)
+                                    }
+                                }
+                            }) {
+                                Icon(Icons.Default.NotificationsActive, contentDescription = notif.bellDesc, tint = OrionColors.TextPrimary)
+                            }
+                        }
                         IconButton(onClick = onOpenSettings, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.Settings, contentDescription = str.settings, tint = OrionColors.TextPrimary)
                         }

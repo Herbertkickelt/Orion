@@ -586,6 +586,101 @@ fun TacticalCombatDialog(
 }
 
 @Composable
+@Composable
+fun NotificationDialog(
+    notifications: List<com.stellarorion.strategy.domain.engine.GameEngine.GameNotification>,
+    onOpenNotification: (com.stellarorion.strategy.domain.engine.GameEngine.GameNotification) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.8f),
+            color = OrionColors.PanelSlate,
+            border = BorderStroke(1.5.dp, accent),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = accent)
+                        Text(str.notificationsTitle, style = MaterialTheme.typography.titleMedium, color = accent)
+                    }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = str.close)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (notifications.isEmpty()) {
+                    Text(str.noAlerts, color = OrionColors.TextSecondary, fontSize = 13.sp)
+                } else {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(notifications, key = { it.kind + it.title }) { n ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().clickable { onOpenNotification(n) },
+                                color = OrionColors.SurfaceElevated,
+                                border = BorderStroke(1.dp, when (n.kind) {
+                                    "WAR", "BLOCKADE" -> OrionColors.CrimsonDanger
+                                    "MORALE" -> OrionColors.AmberGold
+                                    else -> OrionColors.BorderSubtle
+                                }),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
+                                    Text(n.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = OrionColors.TextPrimary)
+                                    Text(n.detail, fontSize = 11.sp, color = OrionColors.TextSecondary)
+                                    Text(n.tab, style = MonoNumericStyle.copy(fontSize = 9.sp), color = accent)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BattlePreviewDialog(
+    preview: com.stellarorion.strategy.domain.engine.GameEngine.CombatPreview,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
+    val verdictText = when (preview.verdict) {
+        "FAVORABLE" -> str.previewFavorable
+        "CONTESTED" -> str.previewRisky
+        else -> str.previewSuicide
+    }
+    val verdictColor = when (preview.verdict) {
+        "FAVORABLE" -> OrionColors.EmeraldSuccess
+        "CONTESTED" -> OrionColors.AmberGold
+        else -> OrionColors.CrimsonDanger
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = OrionColors.PanelSlate,
+        titleContentColor = accent,
+        textContentColor = OrionColors.TextSecondary,
+        title = { Text(str.previewTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${str.previewYourStrength}: ${preview.playerStrength}", color = OrionColors.EmeraldSuccess, fontWeight = FontWeight.Bold)
+                Text("${str.previewEnemyStrength}: ${preview.enemyStrength}", color = OrionColors.CrimsonDanger, fontWeight = FontWeight.Bold)
+                Text(verdictText, color = verdictColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) { Text(str.previewBegin) }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text(str.previewCancel) }
+        }
+    )
+}
+
 fun InvasionDialog(
     invasion: InvasionState,
     onSetTactic: (InvasionTactic) -> Unit,

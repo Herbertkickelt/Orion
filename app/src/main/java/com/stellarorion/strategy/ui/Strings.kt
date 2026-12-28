@@ -173,7 +173,18 @@ data class AppStrings(
     val commandPoints: String,
     val colorblind: String,
     val colorblindDesc: String,
-    val statisticsTitle: String
+    val statisticsTitle: String,
+    val notificationsTitle: String,
+    val bellDesc: String,
+    val previewTitle: String,
+    val previewYourStrength: String,
+    val previewEnemyStrength: String,
+    val previewFavorable: String,
+    val previewRisky: String,
+    val previewSuicide: String,
+    val previewBegin: String,
+    val previewCancel: String,
+    val noAlerts: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -276,7 +287,11 @@ val EnglishStrings = AppStrings(
     techMarket = "TECH MARKET", buyLabel = "Buy", sellLabel = "Sell",
     trainAgent = "Train Agent (300 BC)", commandPoints = "COMMAND",
     colorblind = "Colorblind-friendly signals", colorblindDesc = "Sky blue / vermillion instead of green / red",
-    statisticsTitle = "EMPIRE STATISTICS"
+    statisticsTitle = "EMPIRE STATISTICS",
+    notificationsTitle = "ALERT CENTER", bellDesc = "Alert Center",
+    previewTitle = "BATTLE PREVIEW", previewYourStrength = "Your strength", previewEnemyStrength = "Enemy strength",
+    previewFavorable = "FAVORABLE", previewRisky = "CONTESTED", previewSuicide = "SUICIDAL",
+    previewBegin = "Open Fire", previewCancel = "Hold Position", noAlerts = "All quiet across the empire."
 )
 
 val GermanStrings = AppStrings(
@@ -356,7 +371,11 @@ val GermanStrings = AppStrings(
     techMarket = "TECHNOLOGIE-MARKT", buyLabel = "Kaufen", sellLabel = "Verkaufen",
     trainAgent = "Agent ausbilden (300 BC)", commandPoints = "KOMMANDO",
     colorblind = "Farbblind-freundliche Signale", colorblindDesc = "Himmelblau / Zinnober statt Grün / Rot",
-    statisticsTitle = "IMPERIUMS-STATISTIK"
+    statisticsTitle = "IMPERIUMS-STATISTIK",
+    notificationsTitle = "MELDUNGEN", bellDesc = "Meldungszentrale",
+    previewTitle = "GEFECHTS-VORSCHAU", previewYourStrength = "Deine Stärke", previewEnemyStrength = "Feindstärke",
+    previewFavorable = "GÜNSTIG", previewRisky = "UMKÄMPFT", previewSuicide = "SELBSTMORD",
+    previewBegin = "Feuer eröffnen", previewCancel = "Position halten", noAlerts = "Im Imperium herrscht Ruhe."
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {

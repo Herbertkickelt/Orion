@@ -241,6 +241,100 @@ object GameEngine {
         return state.copy(empires = updated)
     }
 
+    // ==================== COMBAT PREVIEW (roadmap #21) ====================
+
+    data class CombatPreview(
+        val playerStrength: Int,
+        val enemyStrength: Int,
+        val verdict: String,     // FAVORABLE / CONTESTED / SUICIDE
+        val ratio: Double
+    )
+
+    /** Pre-battle strength estimate: orbiting fleets + starbase on both sides. */
+    fun combatPreview(state: GameState, systemId: String, attackerId: String, defenderId: String): CombatPreview {
+        val sys = state.systems.firstOrNull { it.id == systemId }
+        val orbital = { empireId: String ->
+            state.fleets.filter { it.empireId == empireId && it.originSystemId == systemId && it.targetSystemId == null }
+                .sumOf { warshipStrength(it) } +
+                (sys?.starbase?.takeIf { empireId == state.empires.firstOrNull { e -> e.id == empireId }?.id && sys.planets.any { it.owner == empireId } }?.let { it.weaponPower + it.level * 20 } ?: 0)
+        }
+        val playerStrength = orbital(attackerId)
+        val enemyStrength = orbital(defenderId) + (sys?.planets?.filter { it.owner == defenderId }
+            ?.sumOf { p -> garrisonTroops(p, state.empires.firstOrNull { it.id == defenderId }) } ?: 0)
+        val ratio = if (enemyStrength <= 0) 9.99 else playerStrength.toDouble() / enemyStrength
+        val verdict = when {
+            enemyStrength <= 0 -> "FAVORABLE"
+            ratio >= 1.25 -> "FAVORABLE"
+            ratio >= 0.8 -> "CONTESTED"
+            else -> "SUICIDE"
+        }
+        return CombatPreview(playerStrength, enemyStrength, verdict, ratio)
+    }
+
+    // ==================== NOTIFICATION CENTER (roadmap #33) ====================
+
+    data class GameNotification(
+        val kind: String,     // FLEET / COLONY / BLOCKADE / MORALE / DIPLOMACY / SENATE / WAR
+        val title: String,
+        val detail: String,
+        val tab: String,      // AppTab target
+        val systemId: String? = null
+    )
+
+    /** Collects all actionable alerts for the player (roadmap #33). */
+    fun collectNotifications(state: GameState): List<GameNotification> {
+        val out = mutableListOf<GameNotification>()
+        val pid = state.playerEmpireId
+        val player = state.empires.firstOrNull { it.id == pid } ?: return out
+
+        // Idle warship fleets
+        state.fleets.filter { it.empireId == pid && it.targetSystemId == null && warshipStrength(it) > 0 }
+            .forEach { f ->
+                val sys = state.systems.firstOrNull { it.id == f.originSystemId }
+                out += GameNotification("FLEET", "Idle fleet at ${sys?.name ?: f.originSystemId}",
+                    "${f.name} • strength ${warshipStrength(f)}", "FLEETS", f.originSystemId)
+            }
+        // Empty build queues
+        state.systems.flatMap { s -> s.planets.filter { it.owner == pid } }.forEach { p ->
+            if (p.currentBuild == null && p.buildQueue.isEmpty()) {
+                out += GameNotification("COLONY", "${p.name}: build queue empty",
+                    "Production is idle - queue a building, ship or megastructure.", "COLONIES", p.systemId)
+            }
+            if (p.blockadedBy != null) {
+                out += GameNotification("BLOCKADE", "${p.name}: ORBITAL BLOCKADE",
+                    "Trade and blockaded lanes cut output by 35%. Break the siege fleet!", "STARMAP", p.systemId)
+            }
+            if (p.morale < 40) {
+                out += GameNotification("MORALE", "${p.name}: morale critical (${p.morale})",
+                    "Lower taxes, add cultural buildings or the colony may revolt.", "COLONIES", p.systemId)
+            }
+        }
+        // Diplomacy & politics
+        if (state.pendingProposal != null) {
+            val from = state.empires.firstOrNull { it.id == state.pendingProposal.fromEmpireId }
+            out += GameNotification("DIPLOMACY", "Diplomatic proposal from ${from?.name ?: "an empire"}",
+                "${state.pendingProposal.kind.title} awaits your answer.", "DIPLOMACY")
+        }
+        if (state.senate.activeResolution != null) {
+            out += GameNotification("SENATE", "Senate vote open: ${state.senate.activeResolution.title}",
+                "Your weighted vote decides the resolution.", "DIPLOMACY")
+        }
+        // Wars & invasions
+        state.empires.firstOrNull { other -> other.id != pid && isAtWar(player, other) }?.let {
+            out += GameNotification("WAR", "At war with ${it.name}",
+                "Mobilize fleets or negotiate peace.", "DIPLOMACY")
+        }
+        if (state.activeInvasion != null) {
+            out += GameNotification("WAR", "Ground invasion in progress!",
+                "Troops are fighting at the landing zone.", "STARMAP", state.activeInvasion.systemId)
+        }
+        if (state.crisis.isActive) {
+            out += GameNotification("WAR", "CRISIS: ${state.crisis.name}",
+                "Wave ${state.crisis.waveCount} - rally coalition forces!", "STARMAP", state.crisis.targetSystemId)
+        }
+        return out
+    }
+
     // ==================== RESEARCH PASSIVE BONUSES (roadmap #6: tech tree depth) ====================
 
     /** How many of the listed techs the empire has researched (each instance stacks). */

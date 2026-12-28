@@ -90,6 +90,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     val multiplayerState: StateFlow<MultiplayerUiState> = mpManager.uiState
 
+    /** Roadmap #33: live alert feed derived from the game state. */
+    val notifications: StateFlow<List<GameEngine.GameNotification>> =
+        gameState.map { GameEngine.collectNotifications(it) }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Roadmap #21: pre-battle strength estimate. */
+    fun previewCombat(systemId: String, enemyEmpireId: String): GameEngine.CombatPreview {
+        val state = _gameState.value
+        return GameEngine.combatPreview(state, systemId, state.playerEmpireId, enemyEmpireId)
+    }
+
     init {
         // Host-side state source for RESYNC replies (roadmap #41).
         mpManager.stateProvider = { _gameState.value }
