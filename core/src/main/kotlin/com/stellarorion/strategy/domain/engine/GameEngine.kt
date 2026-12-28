@@ -1408,6 +1408,21 @@ object GameEngine {
 
             // Auto-Explore assignment if idle & toggled
             var activeFleet = fleet
+            // Rally point (roadmap #32): idle fleets answer the rally before auto-explore.
+            if (activeFleet.targetSystemId == null && !activeFleet.autoExplore &&
+                fleetEmpire.rallySystemId != null && fleetEmpire.rallySystemId != activeFleet.originSystemId
+            ) {
+                val rallySys = systems.firstOrNull { it.id == fleetEmpire.rallySystemId }
+                if (rallySys != null) {
+                    val origin = systems.firstOrNull { it.id == activeFleet.originSystemId }
+                    activeFleet = activeFleet.copy(
+                        targetSystemId = rallySys.id,
+                        progress = 0,
+                        currentTurn = 0,
+                        totalTurns = travelTurnsBetween(origin, rallySys, fleetEmpire, systems)
+                    )
+                }
+            }
             if (activeFleet.autoExplore && activeFleet.targetSystemId == null) {
                 val nearestUnexplored = systems
                     .filter { !it.exploredBy.contains(activeFleet.empireId) && it.id != activeFleet.originSystemId }

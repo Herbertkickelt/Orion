@@ -657,7 +657,7 @@ fun TalentChoiceDialog(
 fun NotificationDialog(
     notifications: List<com.stellarorion.strategy.domain.engine.GameEngine.GameNotification>,
     onOpenNotification: (com.stellarorion.strategy.domain.engine.GameEngine.GameNotification) -> Unit,
-    onSnooze: (com.stellarorion.strategy.domain.engine.GameEngine.GameNotification) -> Unit,
+    onSnooze: (com.stellarorion.strategy.domain.engine.GameEngine.GameNotification, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
     val accent = LocalHudAccent.current
@@ -700,8 +700,16 @@ fun NotificationDialog(
                                     Text(n.detail, fontSize = 11.sp, color = OrionColors.TextSecondary)
                                     Text(n.tab, style = MonoNumericStyle.copy(fontSize = 9.sp), color = accent)
                                 }
-                                IconButton(onClick = { onSnooze(n) }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Alarm, contentDescription = "Snooze 5 turns", tint = OrionColors.TextSecondary, modifier = Modifier.size(18.dp))
+                                var snoozeMenu by remember { mutableStateOf(false) }
+                                Box {
+                                    IconButton(onClick = { snoozeMenu = true }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Default.Alarm, contentDescription = "Snooze", tint = OrionColors.TextSecondary, modifier = Modifier.size(18.dp))
+                                    }
+                                    DropdownMenu(expanded = snoozeMenu, onDismissRequest = { snoozeMenu = false }) {
+                                        DropdownMenuItem(text = { Text("Snooze 5 turns") }, onClick = { onSnooze(n, 5); snoozeMenu = false })
+                                        DropdownMenuItem(text = { Text("Snooze 10 turns") }, onClick = { onSnooze(n, 10); snoozeMenu = false })
+                                        DropdownMenuItem(text = { Text("Hide until empire change") }, onClick = { onSnooze(n, 9999); snoozeMenu = false })
+                                    }
                                 }
                             }
                         }

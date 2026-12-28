@@ -118,6 +118,8 @@ fun StellarOrionApp(vm: GameViewModel) {
     val turnTimeLeft by vm.turnTimeLeft.collectAsState()
     var combatPreview by remember { mutableStateOf<com.stellarorion.strategy.domain.engine.GameEngine.CombatPreview?>(null) }
     var pendingCombatTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Roadmap #21: AI-initiated battles get the same preview gate as player attacks.
+    var battleConfirmedKey by remember { mutableStateOf<String?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
     val str = LocalAppStrings.current
 
@@ -381,8 +383,20 @@ fun StellarOrionApp(vm: GameViewModel) {
         }
 
         // Modals
+        val activeCombatKey = gameState.activeCombat?.let { "${it.systemId}-${it.attackerEmpireId}-${it.turn}" }
+        val tacticalConfirmed = gameState.activeCombat == null || activeCombatKey == battleConfirmedKey
+
         gameState.activeCombat?.let { combat ->
-            TacticalCombatDialog(
+            if (!tacticalConfirmed) {
+                // Roadmap #21: preview gate before EVERY new battle (also AI raids).
+                val defId = if (combat.attackerEmpireId == gameState.playerEmpireId) combat.defenderEmpireId else combat.attackerEmpireId
+                BattlePreviewDialog(
+                    preview = vm.previewCombat(combat.systemId, defId),
+                    onConfirm = { battleConfirmedKey = combatKey },
+                    onDismiss = { battleConfirmedKey = combatKey }
+                )
+            } else TacticalCombatDialog(
+                combat = combat,
                 combat = combat,
                 playerEmpireId = gameState.playerEmpireId,
                 selectedUnitId = selectedCombatUnitId,
@@ -485,7 +499,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                         }
                     }
                 },
-                onSnooze = { n -> vm.snoozeAlert(n.kind, n.title, n.detail, n.tab, n.systemId, 5) },
+                onSnooze = { n, turns -> vm.snoozeAlert(n.kind, n.title, n.detail, n.tab, n.systemId, turns) },
                 onDismiss = { showNotifications = false }
             )
         }

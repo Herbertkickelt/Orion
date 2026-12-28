@@ -629,6 +629,8 @@ data class Empire(
     val artifacts: List<String> = emptyList(),
     /** Auto-governor build focus (roadmap batch Q): steers auto-queued items. */
     val buildFocus: BuildFocus = BuildFocus.BALANCED,
+    /** Roadmap #32: persistent rally point - idle fleets auto-dispatch here. */
+    val rallySystemId: String? = null,
     val relations: Map<String, Int> = emptyMap(),
     val status: Map<String, DiplomaticStatus> = emptyMap(),
     val tradeRoutes: List<TradeRoute> = emptyList(),

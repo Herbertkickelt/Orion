@@ -74,6 +74,7 @@ fun StarmapScreen(
     onBuildMiningStation: (String) -> Unit,
     onBuildOrUpgradeStarbase: (String) -> Unit,
     onFoundOutpost: (String) -> Unit,
+    onSetRallyPoint: (String) -> Unit,
     onDispatchFleet: (String, String) -> Unit,
     onSetFleetFormation: (String, BattleFormation) -> Unit,
     onTriggerCombat: (String, String) -> Unit,
@@ -413,6 +414,18 @@ fun StarmapScreen(
                         )
                     }
 
+                    // Border outpost ring (roadmap #24): outpost owner color.
+                    val outpostOwner = sys.outpostOwnerId
+                    if (isExplored && outpostOwner != null && sys.planets.all { it.owner != outpostOwner }) {
+                        val oc = Color(gameState.empires.firstOrNull { it.id == outpostOwner }?.colorHex ?: 0xFF94A3B8)
+                        drawCircle(
+                            color = oc.copy(alpha = 0.8f),
+                            radius = 13f,
+                            center = pos,
+                            style = Stroke(width = 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f)))
+                        )
+                    }
+
                     // Guardian marker: crimson diamond above the star while it lives.
                     val liveGuardian = sys.guardian?.takeIf { !it.defeated }
                     if (isExplored && liveGuardian != null) {
@@ -549,6 +562,7 @@ fun StarmapScreen(
                     onBuildMiningStation = onBuildMiningStation,
                     onBuildOrUpgradeStarbase = onBuildOrUpgradeStarbase,
                         onFoundOutpost = onFoundOutpost,
+                        onSetRallyPoint = onSetRallyPoint,
                     onDispatchFleet = onDispatchFleet,
                     onSetFleetFormation = onSetFleetFormation,
                     onTriggerCombat = onTriggerCombat,
@@ -580,6 +594,7 @@ fun StarmapScreen(
                         onBuildMiningStation = onBuildMiningStation,
                         onBuildOrUpgradeStarbase = onBuildOrUpgradeStarbase,
                         onFoundOutpost = onFoundOutpost,
+                        onSetRallyPoint = onSetRallyPoint,
                         onDispatchFleet = onDispatchFleet,
                         onSetFleetFormation = onSetFleetFormation,
                         onTriggerCombat = onTriggerCombat,
@@ -603,6 +618,7 @@ private fun SystemInspectorContent(
     onBuildMiningStation: (String) -> Unit,
     onBuildOrUpgradeStarbase: (String) -> Unit,
     onFoundOutpost: (String) -> Unit,
+    onSetRallyPoint: (String) -> Unit,
     onDispatchFleet: (String, String) -> Unit,
     onSetFleetFormation: (String, BattleFormation) -> Unit,
     onTriggerCombat: (String, String) -> Unit,
@@ -688,6 +704,20 @@ private fun SystemInspectorContent(
                     f.empireId == gameState.playerEmpireId && f.originSystemId == system.id && f.targetSystemId == null &&
                         f.ships.any { it.designId == "colony_ship" && it.count > 0 }
                 }
+            if (system != null) {
+                val isRally = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }?.rallySystemId == system.id
+                OutlinedButton(
+                    onClick = { onSetRallyPoint(system.id) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    border = BorderStroke(1.dp, if (isRally) OrionColors.EmeraldSuccess else OrionColors.AmberGold)
+                ) {
+                    Text(
+                        if (isRally) "✓ Rally Point" else "Set Rally Point",
+                        color = if (isRally) OrionColors.EmeraldSuccess else OrionColors.AmberGold,
+                        fontSize = 12.sp
+                    )
+                }
+            }
             if (canOutpost) {
                 OutlinedButton(
                     onClick = { onFoundOutpost(system.id) },

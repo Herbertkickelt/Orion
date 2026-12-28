@@ -275,6 +275,12 @@ fun ShipDesignerScreen(
                         Column {
                             Text(str.shipyardDesigner, style = MaterialTheme.typography.labelMedium, color = accent)
                             Text(hull.name, style = MaterialTheme.typography.headlineMedium)
+                    hull.requiredTechId?.let { rt ->
+                        if (!playerEmpire.researchedTechs.contains(rt)) {
+                            val techName = GameData.TECHNOLOGIES.firstOrNull { it.id == rt }?.let { it.techName(lang) } ?: rt
+                            Text("Requires: $techName", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
+                        }
+                    }
                         }
                         Text(
                             text = "ATK $attack • DEF $defense • HP $totalHp • SPC $usedSpace/${hull.space} • ${specialEquipped.name}",
@@ -442,6 +448,11 @@ fun FleetScreen(
                 style = MonoNumericStyle.copy(fontSize = 11.sp),
                 color = if (idleCount > 0) OrionColors.AmberGold else OrionColors.EmeraldSuccess
             )
+            val rallyId = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }?.rallySystemId
+            if (rallyId != null) {
+                val rallyName = gameState.systems.firstOrNull { it.id == rallyId }?.name ?: rallyId
+                Text("RALLY: $rallyName", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.EmeraldSuccess)
+            }
         }
         renamingFleetId?.let { fid ->
             item {

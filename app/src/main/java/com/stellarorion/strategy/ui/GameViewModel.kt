@@ -693,6 +693,27 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = "Formation set: ${formation.displayName}"
     }
 
+    /** Roadmap #32: pin/clear the empire rally point on the starmap. */
+    fun setRallyPoint(systemId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            empires = state.empires.map { if (it.id == state.playerEmpireId) it.copy(rallySystemId = systemId) else it }
+        )
+        syncMpState()
+        _statusBanner.value = "Rally point set: ${systemName(systemId)}. Idle fleets will gather there."
+    }
+
+    fun clearRallyPoint() {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            empires = state.empires.map { if (it.id == state.playerEmpireId) it.copy(rallySystemId = null) else it }
+        )
+        syncMpState()
+        _statusBanner.value = "Rally point cleared."
+    }
+
     /** Roadmap #32: scrap a fleet - hulls return to the alloy stockpile. */
     fun scrapFleet(fleetId: String) {
         sound.playClick()

@@ -485,6 +485,10 @@ private fun ColonyDetailHub(
                         Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                                 Text(building.localizedName(lang), fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
+                                if (reqTech != null && !techOk) {
+                                    val techName = GameData.TECHNOLOGIES.firstOrNull { it.id == reqTech }?.let { it.techName(lang) } ?: reqTech
+                                    Text("Requires: $techName", fontSize = 10.sp, color = OrionColors.CrimsonDanger)
+                                }
                                 Text(building.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                                 Text("Cost: ${building.cost} PROD • Upkeep: ${building.maintenance} BC", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)
                             }
