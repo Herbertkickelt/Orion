@@ -595,6 +595,7 @@ fun DiplomacyScreen(
     onSignTradeTreaty: (String) -> Unit,
     onProposeResearchPact: (String) -> Unit,
     onBreakTreaty: (String) -> Unit,
+    onDenounce: (String) -> Unit,
     onBuyTech: (String, String) -> Unit,
     onSellTech: (String, String) -> Unit,
     onTrainAgent: () -> Unit,
@@ -807,9 +808,16 @@ fun DiplomacyScreen(
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         val lang = LocalAppLanguage.current
+                        val isHatred = com.stellarorion.strategy.data.GameData.DIPLOMATIC_HATRED.any {
+                            (it.first == rival.race && it.second == gameState.playerEmpire.race) ||
+                            (it.second == rival.race && it.first == gameState.playerEmpire.race)
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(rival.name, style = MaterialTheme.typography.titleMedium, color = empColor)
                             Text("${rival.category.displayName} • Leader: ${rival.leader} • $systemsCount Systems", style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                            if (isHatred) {
+                                Text("RACIAL HATRED", fontSize = 10.sp, color = OrionColors.CrimsonDanger, fontWeight = FontWeight.Bold)
+                            }
                             Text(
                                 "${rival.personality.localizedTitle(lang)} — ${rival.personality.localizedDesc(lang)}",
                                 style = MaterialTheme.typography.labelSmall,
@@ -935,6 +943,17 @@ fun DiplomacyScreen(
                                 Spacer(Modifier.width(4.dp))
                                 Text("${mission.title} (${mission.costEp} EP)", fontSize = 10.sp)
                             }
+                        }
+                    }
+
+                    // Denounce button (roadmap #2.5)
+                    if (status != DiplomaticStatus.WAR) {
+                        OutlinedButton(
+                            onClick = { onDenounce(rival.id) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                            border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
+                        ) {
+                            Text("Denounce", color = OrionColors.CrimsonDanger, fontSize = 11.sp)
                         }
                     }
 

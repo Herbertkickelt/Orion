@@ -645,6 +645,7 @@ private fun ActiveTabViewport(
             onSignTradeTreaty = { vm.signTradeTreaty(it) },
             onProposeResearchPact = { vm.proposeResearchPact(it) },
             onBreakTreaty = { vm.breakTreaty(it) },
+            onDenounce = { vm.denounceEmpire(it) },
             onBuyTech = { rid, tid -> vm.buyTechFrom(rid, tid) },
             onSellTech = { rid, tid -> vm.sellTechTo(rid, tid) },
             onTrainAgent = { vm.trainSpyAgent() },

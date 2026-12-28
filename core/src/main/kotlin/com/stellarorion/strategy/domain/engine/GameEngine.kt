@@ -46,7 +46,9 @@ object GameEngine {
         Triple("res_fleet_limit", "Orbital Arms Limitation", "Increases warship upkeep by 15% to curb warmongers."),
         Triple("res_peace_summit", "Galactic Peace Summit", "All ongoing wars between council members end at once."),
         Triple("res_colonial_fund", "Colonial Development Fund", "Every empire gains +3 BC per colony each turn."),
-        Triple("res_mutual_defense", "Mutual Defense Doctrine", "Alliance partners grant +10% bonus trade income.")
+        Triple("res_mutual_defense", "Mutual Defense Doctrine", "Alliance partners grant +10% bonus trade income."),
+        Triple("res_sanctions", "Galactic Trade Sanctions", "Sanctioned empires suffer -30% trade income."),
+        Triple("res_denounce", "Denounce Warmongers", "All empires gain +5 relations when denouncing war.")
     )
 
     private val civilianHulls = setOf("colony_ship", "transport_ship", "science_vessel")
@@ -1316,7 +1318,7 @@ object GameEngine {
             val fleetUpkeep = ((fleetUpkeepRaw + overCommandLimit * 3) * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0) - obsidianDiscount) * (1.0 - logisticsAdmirals * 0.10)).roundToInt().coerceAtLeast(0)
             val outpostCount = systems.count { it.outpostOwnerId == emp.id }
             val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus + techCount(emp, "comp_10", "prop_4", "prop_29") * 0.10 +
-                (if (emp.race == RaceId.ORION_SYNDICATE) 0.25 else 0.0) + (if (emp.race == RaceId.AURELIA_ARISTOCRACY) 0.10 else 0.0))).roundToInt() +
+                (if (emp.race == RaceId.ORION_SYNDICATE) 0.25 else 0.0) + (if (emp.race == RaceId.AURELIA_ARISTOCRACY) 0.10 else 0.0)) * (if (senate.enactedLaws.contains("res_sanctions") && senate.sanctionedEmpireIds.contains(emp.id)) 0.7 else 1.0)).roundToInt() +
                 outpostCount * 2 +
                 systems.sumOf { s -> s.planets.count { it.owner == emp.id && it.specialization == PlanetSpecialization.TRADE } } * 15
             // Senate laws: Colonial Development Fund & Mutual Defense Doctrine.
@@ -1576,7 +1578,9 @@ object GameEngine {
         senate = resolveStaleSenateSession(senate, empires, systems, fleets, nextTurn, logs, summary)
         if (senate.activeResolution == null && nextTurn >= senate.nextSessionTurn) {
             val resDef = senatePool[(nextTurn / 6) % senatePool.size]
-            val president = empires.maxByOrNull { it.empireScore }
+            val president = if (nextTurn % 20 == 0 || senate.presidentEmpireId.isBlank() ||
+                empires.none { it.id == senate.presidentEmpireId }
+            ) empires.maxByOrNull { it.empireScore } else empires.firstOrNull { it.id == senate.presidentEmpireId }
             senate = senate.copy(
                 activeResolution = SenateResolution(
                     id = resDef.first,
@@ -2013,6 +2017,17 @@ object GameEngine {
                     }
                     // TERRAN doctrine (roadmap #3): diplomatic envoys warm relations each turn.
                     if (human.race == RaceId.TERRAN) rel += 1f
+                    // Diplomatic hatred (roadmap #5.4): lore-enemies start hostile.
+                    if (GameData.DIPLOMATIC_HATRED.contains(emp.race to human.race) ||
+                        GameData.DIPLOMATIC_HATRED.contains(human.race to emp.race)) {
+                        rel -= 5f
+                        if (turnNum <= 5 && rel < 25 && !atWar) {
+                            status = status + (human.id to DiplomaticStatus.WAR)
+                            empires.replaceAll { e -> if (e.id == human.id) e.copy(status = e.status + (emp.id to DiplomaticStatus.WAR)) else e }
+                            logs.add("Turn $turnNum [WAR]: ${emp.name} and ${human.name} declare war at first contact (racial hatred)!")
+                            summary.add("RACIAL WAR: ${emp.name} vs ${human.name}!")
+                        }
+                    }
                     rel = rel.coerceIn(0f, 100f)
                     relations = relations + (human.id to rel.toInt())
                     val pactProtected = stance == DiplomaticStatus.NON_AGGRESSION || stance == DiplomaticStatus.ALLIANCE ||

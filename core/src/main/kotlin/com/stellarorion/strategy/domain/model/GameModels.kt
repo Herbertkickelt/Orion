@@ -545,7 +545,9 @@ data class SenateState(
     val activeResolution: SenateResolution? = null,
     val enactedLaws: List<String> = emptyList(),
     /** Empire currently chairing the council (highest empire score) — double vote weight. */
-    val presidentEmpireId: String = ""
+    val presidentEmpireId: String = "",
+    /** Sanctioned empires: trade -30% while sanctions active (roadmap #2.4). */
+    val sanctionedEmpireIds: List<String> = emptyList()
 )
 
 @Serializable

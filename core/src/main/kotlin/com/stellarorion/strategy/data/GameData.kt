@@ -34,6 +34,18 @@ object GameData {
     /** Hull definition behind a fleet ship slot, or null for custom designs. */
     fun hullForShip(designId: String): ShipHull? = SHIP_HULLS.entries.firstOrNull { it.key.name.equals(designId, ignoreCase = true) }?.value
 
+    /** Roadmap #5.4: lore-based hatred pairs - these races refuse diplomacy. */
+    val DIPLOMATIC_HATRED: Set<Pair<RaceId, RaceId>> = setOf(
+        RaceId.DRACONIS to RaceId.SYLVARI,
+        RaceId.SYLVARI to RaceId.DRACONIS,
+        RaceId.INFERNO_LEGION to RaceId.SYLVARI,
+        RaceId.SYLVARI to RaceId.INFERNO_LEGION,
+        RaceId.VOID_SYNDICATE to RaceId.AETHERION,
+        RaceId.AETHERION to RaceId.VOID_SYNDICATE,
+        RaceId.TACHYON_CORSAIRS to RaceId.AEGIS_BASTION,
+        RaceId.AEGIS_BASTION to RaceId.TACHYON_CORSAIRS
+    )
+
     val ACHIEVEMENTS_CATALOG: List<AchievementDef> = listOf(
         AchievementDef("first_colony", "Frontier Pioneer", "Establish your first new interstellar colony."),
         AchievementDef("first_starbase", "Orbital Bastion", "Construct or upgrade a system Starbase."),

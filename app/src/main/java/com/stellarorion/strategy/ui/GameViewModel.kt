@@ -1318,6 +1318,26 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = "${tech.name} sold to ${empireName(rivalId)} for $price BC."
     }
 
+    /** Roadmap #2.5: publicly denounce an empire (reputation damage both ways). */
+    fun denounceEmpire(targetEmpireId: String) {
+        sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        if (player.status[targetEmpireId] == DiplomaticStatus.WAR) return
+        _gameState.value = state.copy(
+            empires = state.empires.map { emp ->
+                when (emp.id) {
+                    state.playerEmpireId -> emp.copy(relations = emp.relations + (targetEmpireId to ((emp.relations[targetEmpireId] ?: 50) - 10).coerceIn(0, 100)))
+                    targetEmpireId -> emp.copy(relations = emp.relations + (state.playerEmpireId to ((emp.relations[state.playerEmpireId] ?: 50) - 10).coerceIn(0, 100)))
+                    else -> emp.copy(relations = emp.relations + (targetEmpireId to ((emp.relations[targetEmpireId] ?: 50) - 5).coerceIn(0, 100)))
+                }
+            }
+        )
+        syncMpState()
+        logMessage("DENOUNCED ${empireName(targetEmpireId)}: Galaxy-wide reputation hit.")
+        _statusBanner.value = "${empireName(targetEmpireId)} publicly denounced! Relations -10."
+    }
+
     /** Betrayal: tear up every treaty with the target. Reputation tanks across the galaxy. */
     fun breakTreaty(targetEmpireId: String) {
         sound.playClick()
