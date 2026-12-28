@@ -45,7 +45,7 @@ object GameData {
         AchievementDef("empire_30", "Stellar Overlord", "Control 30 colonies at once."),
         AchievementDef("tech_omniscience", "Omniscient Mind", "Complete 40 technologies in one campaign."),
         AchievementDef("trade_web", "Merchant Prince", "Hold 4 trade routes at the same time."),
-        AchievementDef("antares_champion", "Antares Champion", "Repel 4 Antares incursion waves.")
+        AchievementDef("antares_champion", "Antares Champion", "Repel 4 Antares incursion waves."),
         AchievementDef("hotseat_launch", "Multi-Commander", "Start a Hotseat Multiplayer galactic campaign."),
         AchievementDef("hire_leader", "Council of Heroes", "Recruit an Admiral, Governor, or Lead Scientist."),
         AchievementDef("megastructure_built", "Cosmic Engineer", "Construct a Dyson Sphere, Ring World, or Science Nexus."),
