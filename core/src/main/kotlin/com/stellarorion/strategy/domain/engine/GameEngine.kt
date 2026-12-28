@@ -1123,6 +1123,20 @@ object GameEngine {
                         }
                     }
 
+                    // M2 Governor-KI: distribute pops per directive (after growth/migration).
+                    if (planet.autoGovernor && newPops.isNotEmpty()) {
+                        val targetWorkers = (newPops.size * 0.55).roundToInt()
+                        val targetScientists = (newPops.size * 0.30).roundToInt()
+                        newPops = newPops.mapIndexed { pi, pop ->
+                            val targetJob = when {
+                                pi < targetWorkers -> PopJob.WORKER
+                                pi < targetWorkers + targetScientists -> PopJob.SCIENTIST
+                                else -> PopJob.FARMER
+                            }
+                            if (pop.job != targetJob) pop.copy(job = targetJob) else pop
+                        }
+                    }
+
                     var curBuild = planet.currentBuild
                     var nextQueue = planet.buildQueue
                     // Cross-planet queue: idle colony pulls the first queued item.
