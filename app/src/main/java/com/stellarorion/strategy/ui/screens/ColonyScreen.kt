@@ -316,20 +316,20 @@ private fun ColonyDetailHub(
                                 Text(planet.name, style = MaterialTheme.typography.headlineMedium, color = OrionColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     text = buildAnnotatedString {
-                        append("${planet.type.name} • ${planet.mineralRichness.name}")
-                        planet.rarityYield?.let { r ->
-                            val glowColor = when (r) {
-                                "Neutronium" -> Color(0xFF94A3B8)
-                                "Xenon" -> Color(0xFF22D3EE)
-                                "Antimatter" -> Color(0xFFF472B6)
-                                "Terraxite" -> Color(0xFFD97706)
-                                else -> Color(0xFF94A3B8)
-                            }
-                            withStyle(SpanStyle(color = glowColor, fontWeight = FontWeight.Bold)) {
-                                append(" ◆ $r")
-                            }
-                        }
-                    }
+                                        append("${planet.type.name} • ${planet.mineralRichness.name}")
+                                        planet.rarityYield?.let { r ->
+                                            val glowColor = when (r) {
+                                                "Neutronium" -> Color(0xFF94A3B8)
+                                                "Xenon" -> Color(0xFF22D3EE)
+                                                "Antimatter" -> Color(0xFFF472B6)
+                                                "Terraxite" -> Color(0xFFD97706)
+                                                else -> Color(0xFF94A3B8)
+                                            }
+                                            withStyle(SpanStyle(color = glowColor, fontWeight = FontWeight.Bold)) {
+                                                append(" ◆ $r")
+                                            }
+                                        }
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = OrionColors.AmberGold
                                 )
