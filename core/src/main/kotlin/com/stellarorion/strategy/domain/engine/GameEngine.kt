@@ -140,11 +140,19 @@ object GameEngine {
     }
 
     /** Wormhole-linked systems are always a 1-turn hop, regardless of distance. */
-    fun travelTurnsBetween(from: StarSystem?, to: StarSystem?, empire: Empire): Int {
+    fun travelTurnsBetween(from: StarSystem?, to: StarSystem?, empire: Empire, allSystems: List<StarSystem> = emptyList()): Int {
         if (from != null && to != null && (from.wormholeTargetId == to.id || to.wormholeTargetId == from.id)) return 1
+        // Wormhole Gates (roadmap #10): both endpoints hosting an empire gate = instant lane.
+        if (from != null && to != null && allSystems.isNotEmpty() &&
+            systemHasGate(from, empire.id) && systemHasGate(to, empire.id)
+        ) return 1
         if (from == null || to == null) return 1
         return travelTurns(hypot(to.x - from.x, to.y - from.y), empire)
     }
+
+    /** A system hosts this empire's Wormhole Gate if an owned colony built one. */
+    fun systemHasGate(sys: StarSystem, empireId: String): Boolean =
+        sys.planets.any { it.owner == empireId && it.buildings.contains(BuildingType.WORMHOLE_GATE) }
 
     fun isWarship(designId: String): Boolean = designId.lowercase() !in civilianHulls
 
@@ -1138,6 +1146,36 @@ object GameEngine {
                 } else sys
             }.toMutableList()
 
+            // Border creep (roadmap #24): culture spills into adjacent unclaimed systems.
+            // At 60+ influence the empire claims the system as a border outpost.
+            val colonySystems = systems.filter { s -> s.planets.any { it.owner == emp.id } }
+            var claimedNow = mutableListOf<String>()
+            systems = systems.map { tgt ->
+                if (tgt.planets.any { it.owner != null } || tgt.outpostOwnerId != null ||
+                    tgt.guardian?.defeated == false
+                ) return@map tgt
+                if (colonySystems.none { hypot(it.x - tgt.x, it.y - tgt.y) < 0.30 }) return@map tgt
+                val influence = (tgt.culturalInfluence[emp.id] ?: 0) + 6
+                val rivalLead = tgt.culturalInfluence.maxOfOrNull { (other, v) ->
+                    if (other != emp.id) v else 0
+                } ?: 0
+                if (influence >= 60 && influence > rivalLead) {
+                    claimedNow.add(tgt.id)
+                    tgt.copy(
+                        outpostOwnerId = emp.id,
+                        culturalInfluence = tgt.culturalInfluence + (emp.id to influence),
+                        exploredBy = (tgt.exploredBy + emp.id).distinct()
+                    )
+                } else {
+                    tgt.copy(culturalInfluence = tgt.culturalInfluence + (emp.id to influence))
+                }
+            }.toMutableList()
+            claimedNow.forEach { sid ->
+                val sysName = systems.firstOrNull { it.id == sid }?.name ?: sid
+                logs.add("Turn $nextTurn [BORDER]: Cultural influence claimed $sysName as a border outpost.")
+                summary.add("Border claimed: $sysName")
+            }
+
             // Leader XP gain & auto-leveling
             var admiralLeveled: String? = null
             val updatedLeaders = emp.leaders.map { ldr ->
@@ -1287,7 +1325,7 @@ object GameEngine {
                         targetSystemId = nearestUnexplored.id,
                         progress = 0,
                         currentTurn = 0,
-                        totalTurns = travelTurnsBetween(origin, nearestUnexplored, fleetEmpire)
+                        totalTurns = travelTurnsBetween(origin, nearestUnexplored, fleetEmpire, systems)
                     )
                 }
             }
@@ -1983,7 +2021,7 @@ object GameEngine {
                     val nextDest = enemyColony ?: unclaimedSys
                     if (nextDest != null) {
                         val origin = systems.firstOrNull { it.id == fleet.originSystemId }
-                        val turns = travelTurnsBetween(origin, nextDest, emp)
+                        val turns = travelTurnsBetween(origin, nextDest, emp, systems)
                         fleet.copy(targetSystemId = nextDest.id, progress = 0, totalTurns = turns, currentTurn = 0)
                     } else fleet
                 } else {

@@ -538,7 +538,10 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         val targetSys = state.systems.firstOrNull { it.id == targetSystemId }
         val fleet = state.fleets.firstOrNull { it.id == fleetId } ?: return
         val originSys = state.systems.firstOrNull { it.id == fleet.originSystemId }
-        val isWormholeJump = originSys?.wormholeTargetId == targetSystemId
+        val ownerId = fleet.empireId
+        val isWormholeJump = originSys?.wormholeTargetId == targetSystemId ||
+            (originSys != null && targetSys != null &&
+                GameEngine.systemHasGate(originSys, ownerId) && GameEngine.systemHasGate(targetSys, ownerId))
         val updatedFleets = state.fleets.map { f ->
             if (f.id == fleetId) {
                 val dist = if (targetSys != null) hypot(targetSys.x - f.x, targetSys.y - f.y).toFloat() else 0.3f
@@ -551,7 +554,7 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         }
         _gameState.value = state.copy(fleets = updatedFleets)
         val targetName = targetSys?.name ?: targetSystemId
-        _statusBanner.value = if (isWormholeJump) "Wormhole transit initiated to $targetName (1 Turn)!" else "Fleet dispatched toward $targetName."
+        _statusBanner.value = if (isWormholeJump) "Gate/wormhole transit to $targetName (1 Turn)!" else "Fleet dispatched toward $targetName."
     }
 
     fun setFleetFormation(fleetId: String, formation: BattleFormation) {

@@ -893,6 +893,7 @@ object GameData {
         BuildingType.ECOLOGY_PURIFIER to Building(BuildingType.ECOLOGY_PURIFIER, "Atmospheric Purifier", 120, 2, BuildingOutputBonus(cleanup = 12, food = 4), "Eliminates industrial pollution (-12 Pollution/turn) & boosts morale.", requiredTechId = "planet_2"),
         BuildingType.SPY_ACADEMY to Building(BuildingType.SPY_ACADEMY, "Imperial Shadow Academy", 160, 3, BuildingOutputBonus(espionage = 12), "Trains covert operatives (+12 EP/turn) for espionage missions.", requiredTechId = "comp_3"),
         BuildingType.MILITARY_ACADEMY to Building(BuildingType.MILITARY_ACADEMY, "War Academy", 180, 2, BuildingOutputBonus(), "Elite drill instructors: +25% garrison troops on this colony (roadmap #11).", requiredTechId = "const_31")
+        BuildingType.WORMHOLE_GATE to Building(BuildingType.WORMHOLE_GATE, "Wormhole Gate", 400, 1, BuildingOutputBonus(), "Fleets jump between your gates in a single turn (roadmap #10).", requiredTechId = "prop_11")
     )
 
     val SHIP_HULLS: Map<HullSize, ShipHull> = mapOf(
