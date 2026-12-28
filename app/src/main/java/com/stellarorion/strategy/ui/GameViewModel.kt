@@ -17,6 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
@@ -1072,6 +1074,28 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         syncMpState()
         logMessage("Spy agent trained: network now at ${player.spyAgents + 1} agents (+10% success, +12% counter-espionage).")
         _statusBanner.value = "Spy agent recruited: network at ${player.spyAgents + 1}/5."
+    }
+
+    // ==================== HOTKEYS (roadmap #34) ====================
+    private val _hotkeyEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val hotkeyEvents: SharedFlow<String> = _hotkeyEvents.asSharedFlow()
+
+    /** Hardware-keyboard hotkeys: N=next turn, 1-6=tabs, M/C/P/S=dialog toggles. */
+    fun onHotkey(keyCode: Int, unicodeChar: Char) {
+        val st = _gameState.value
+        when (unicodeChar.lowercaseChar()) {
+            'n' -> if (st.status == GameStateStatus.PLAYING && !st.awaitingHotseatHandoff) nextTurn()
+            '1' -> selectTab(AppTab.STARMAP)
+            '2' -> selectTab(AppTab.COLONIES)
+            '3' -> selectTab(AppTab.TECH)
+            '4' -> selectTab(AppTab.SHIPYARD)
+            '5' -> selectTab(AppTab.FLEETS)
+            '6' -> selectTab(AppTab.DIPLOMACY)
+            'm' -> _hotkeyEvents.tryEmit("multiplayer")
+            'c' -> _hotkeyEvents.tryEmit("codex")
+            'p' -> _hotkeyEvents.tryEmit("photo")
+            's' -> _hotkeyEvents.tryEmit("settings")
+        }
     }
 
     /** Roadmap #31: imperial build queue operations. */

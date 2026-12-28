@@ -47,7 +47,9 @@ data class AppPreferences(
     val hapticsEnabled: Boolean = true,
     val uiScale: UiScale = UiScale.STANDARD,
     /** Roadmap #38: swap red/green signal colors for colorblind-safe sky/vermillion. */
-    val colorblindMode: Boolean = false
+    val colorblindMode: Boolean = false,
+    /** Roadmap #40: photo mode hides all HUD chrome for clean screenshots. */
+    val photoMode: Boolean = false
 )
 
 /** Loads/saves [AppPreferences] as JSON in a tiny SharedPreferences store. */

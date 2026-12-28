@@ -60,11 +60,20 @@ import com.stellarorion.strategy.ui.theme.StellarOrionTheme
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    private var hotkeyVm: GameViewModel? = null
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        // Roadmap #34: hardware keyboard hotkeys.
+        event?.let { hotkeyVm?.onHotkey(keyCode, it.unicodeChar.toChar()) }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             val vm: GameViewModel = viewModel()
+            hotkeyVm = vm
             val prefs by vm.appPreferences.collectAsState()
             val density = LocalDensity.current
             CompositionLocalProvider(
@@ -115,6 +124,7 @@ fun StellarOrionApp(vm: GameViewModel) {
     var showLogs by remember { mutableStateOf(false) }
     var showMultiplayer by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    val photoMode = prefs.photoMode
     var showEndTurnConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(statusBanner) {
@@ -132,7 +142,36 @@ fun StellarOrionApp(vm: GameViewModel) {
             .fillMaxSize()
             .background(OrionColors.SpaceBlack)
     ) {
-        if (gameState.status == GameStateStatus.TITLE) {
+        // Hotkey events from the VM (hardware keyboard)
+        LaunchedEffect(Unit) {
+            vm.hotkeyEvents.collect { key ->
+                when (key) {
+                    "multiplayer" -> { showMultiplayer = true; showSettings = false; showCodex = false }
+                    "codex" -> { showCodex = true; showSettings = false }
+                    "settings" -> { showSettings = true }
+                    "photo" -> vm.updateAppPreferences { it.copy(photoMode = !it.photoMode) }
+                }
+            }
+        }
+
+        // Photo mode (roadmap #40): starmap/tab content only, minimal exit control.
+        if (photoMode && gameState.status != GameStateStatus.TITLE) {
+            Box(modifier = Modifier.fillMaxSize().background(OrionColors.SpaceBlack)) {
+                ActiveTabViewport(
+                    activeTab = activeTab,
+                    gameState = gameState,
+                    selectedSystemId = selectedSystemId,
+                    mapOverlayMode = mapOverlayMode,
+                    vm = vm
+                )
+                IconButton(
+                    onClick = { vm.updateAppPreferences { it.copy(photoMode = false) } },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(40.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = str.photoExit, tint = OrionColors.TextSecondary.copy(alpha = 0.5f))
+                }
+            }
+        } else if (gameState.status == GameStateStatus.TITLE) {
             TitleSetupScreen(
                 savedCustomRaces = savedCustomRaces,
                 mpConnected = mpState.isConnected,

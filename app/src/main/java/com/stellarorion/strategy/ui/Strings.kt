@@ -188,7 +188,11 @@ data class AppStrings(
     val talentTitle: String,
     val talentPick: String,
     val resyncAwaiting: String,
-    val resyncRequests: String
+    val resyncRequests: String,
+    val photoMode: String,
+    val photoModeDesc: String,
+    val photoExit: String,
+    val hotkeysDesc: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -298,6 +302,9 @@ val EnglishStrings = AppStrings(
     previewBegin = "Open Fire", previewCancel = "Hold Position", noAlerts = "All quiet across the empire.",
     resyncAwaiting = "Awaiting host approval for rejoin/resync...",
     resyncRequests = "RESYNC REQUESTS - APPROVE TO RESTORE THE PLAYER",
+    photoMode = "Photo mode", photoModeDesc = "Hide all HUD chrome for clean screenshots (P or settings)",
+    photoExit = "Exit photo mode",
+    hotkeysDesc = "Hardware keys: N turn • 1-6 tabs • M net • C codex • P photo • S settings",
     talentTitle = "ADMIRAL PROMOTION", talentPick = "Learn"
 )
 
@@ -385,6 +392,9 @@ val GermanStrings = AppStrings(
     previewBegin = "Feuer eröffnen", previewCancel = "Position halten", noAlerts = "Im Imperium herrscht Ruhe.",
     resyncAwaiting = "Warte auf Freigabe des Hosts für Rejoin/Resync...",
     resyncRequests = "RESYNC-ANFRAGEN - FREIGEBEN, UM DEN SPIELER WIEDERHERZUSTELLEN",
+    photoMode = "Fotomodus", photoModeDesc = "Blendet die gesamte Oberfläche für saubere Screenshots aus (Taste P)",
+    photoExit = "Fotomodus beenden",
+    hotkeysDesc = "Hardwaretasten: N Runde • 1-6 Tabs • M Netz • C Codex • P Foto • S Optionen",
     talentTitle = "ADMIRALSBEFÖRDERUNG", talentPick = "Lernen"
 )
 
