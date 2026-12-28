@@ -52,7 +52,11 @@ elif [ "$#" -ge 1 ]; then
     SRC="$1"
     [ -f "$SRC" ] || fail "$SRC nicht gefunden."
     case "$SRC" in
-        *.apk) cp "$SRC" "$TMP/orion.apk" ;;
+        *.apk)
+            cp "$SRC" "$TMP/orion.apk"
+            # Digest-Pruefdatei mitkopieren, falls sie neben der APK liegt.
+            [ -f "$SRC.sha256" ] && cp "$SRC.sha256" "$TMP/orion.apk.sha256"
+            ;;
         *) command -v unzip >/dev/null 2>&1 || fail "unzip fehlt."
            unzip -t "$SRC" >/dev/null || fail "Zip beschaedigt."
            unzip -q -o "$SRC" -d "$TMP" ;;
@@ -95,10 +99,10 @@ for CAND in "$APK.sha256" "$TMP"/*.sha256 "$TMP"/*/*.sha256; do
     [ -f "$CAND" ] && DIGEST_FILE="$CAND" && break
 done
 [ -n "$DIGEST_FILE" ] || fail "Keine .sha256-Pruefdatei im Artifact - Download nicht vertrauenswuerdig."
-cd "$(dirname "$APK")"
-sha256sum -c "$DIGEST_FILE" || fail "SHA-256 stimmt NICHT: Datei korrupt oder manipuliert."
-cd - >/dev/null
-echo "==> [2/3] Digest OK: $(awk '{print $1}' "$DIGEST_FILE")"
+EXPECTED_HASH=$(awk '{print $1}' "$DIGEST_FILE" | head -n1)
+ACTUAL_HASH=$(sha256sum "$APK" | awk '{print $1}')
+[ "$EXPECTED_HASH" = "$ACTUAL_HASH" ] || fail "SHA-256 stimmt NICHT (erwartet $EXPECTED_HASH, ist $ACTUAL_HASH): Datei korrupt oder manipuliert."
+echo "==> [2/3] Digest OK: $ACTUAL_HASH"
 
 # ===== SICHERHEITSPRUEFUNG 3: SIGNER =====
 [ -n "$APKSIGNER" ] || fail "apksigner nicht gefunden (Android build-tools installieren)."
