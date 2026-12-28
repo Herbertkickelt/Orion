@@ -681,6 +681,7 @@ fun BattlePreviewDialog(
     )
 }
 
+@Composable
 fun InvasionDialog(
     invasion: InvasionState,
     onSetTactic: (InvasionTactic) -> Unit,
