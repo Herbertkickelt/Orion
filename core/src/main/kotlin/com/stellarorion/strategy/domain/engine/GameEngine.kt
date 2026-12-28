@@ -871,7 +871,9 @@ object GameEngine {
         val openScienceActive = senate.enactedLaws.contains("res_open_science")
         val armsLimitActive = senate.enactedLaws.contains("res_fleet_limit")
 
-        for (hEmp in humanEmpires) {
+        // Imperial build queue (roadmap #31): declared outside the per-empire loop.
+        var empireQueue = state.empireBuildQueue.toMutableList()
+                for (hEmp in humanEmpires) {
             var emp = empires.first { it.id == hEmp.id }
             var totalBcDelta = 0
             var totalAlloysGain = 0
@@ -938,8 +940,6 @@ object GameEngine {
             // Colonies
             val enslavementActive = emp.activePolicies.contains(PolicyEdict.ENSLAVEMENT)
             var unrestProdMult = 1.0
-            // Imperial build queue (roadmap #31): idle colonies pull queued items.
-            var empireQueue = state.empireBuildQueue.toMutableList()
             var colonyCount = 0
             systems = systems.map { sys ->
                 var changed = false
