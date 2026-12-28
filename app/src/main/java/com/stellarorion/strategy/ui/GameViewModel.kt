@@ -404,7 +404,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         // Meta progression (roadmap #16/#39): campaign end recording.
-        if (state.status == GameStateStatus.PLAYING &&
+        if (st.status == GameStateStatus.PLAYING &&
             result.nextState.status != GameStateStatus.PLAYING
         ) {
             viewModelScope.launch {
