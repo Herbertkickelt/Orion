@@ -2692,6 +2692,22 @@ object GameEngine {
         )
     }
 
+    /** Batch S: named upgrade at vet milestones - stat boost per upgrade. */
+    private fun applyUnitUpgrade(unit: TacticalUnit): TacticalUnit {
+        val upgradeName = when (unit.vetLevel) {
+            2 -> "Veteran"
+            4 -> "Elite"
+            else -> return unit
+        }
+        val baseName = unit.upgradedName?.substringAfter("$upgradeName ")?.trim()
+            ?: unit.name.substringBefore(" (").trim()
+        return unit.copy(
+            upgradedName = "$prefix $baseName (Vet ${unit.vetLevel})".replace("$prefix", upgradeName),
+            maxHp = (unit.maxHp * 1.05).roundToInt(),
+            attack = (unit.attack * 1.05).roundToInt()
+        )
+    }
+
     /** Ends the player's battle turn: every unit of the opposing side then moves and fires once. */
     fun endTacticalTurn(combat: CombatState, playerEmpireId: String): CombatState {
         if (combat.isFinished) return combat
