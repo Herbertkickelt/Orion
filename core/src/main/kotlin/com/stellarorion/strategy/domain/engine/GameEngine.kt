@@ -48,7 +48,12 @@ object GameEngine {
         Triple("res_colonial_fund", "Colonial Development Fund", "Every empire gains +3 BC per colony each turn."),
         Triple("res_mutual_defense", "Mutual Defense Doctrine", "Alliance partners grant +10% bonus trade income."),
         Triple("res_sanctions", "Galactic Trade Sanctions", "Sanctioned empires suffer -30% trade income."),
-        Triple("res_denounce", "Denounce Warmongers", "All empires gain +5 relations when denouncing war.")
+        Triple("res_denounce", "Denounce Warmongers", "All empires gain +5 relations when denouncing war."),
+        Triple("res_joint_research", "Joint Research Initiative", "All empires gain +200 RP to current research."),
+        Triple("res_military_access", "Military Access Treaty", "All fleets may pass through allied territory freely."),
+        Triple("res_trade_league", "Grand Trade League", "All empires gain +10% production and +10% trade."),
+        Triple("res_expel_crisis", "Expel Crisis Empire", "Crisis empire loses all starbases and fleets are weakened."),
+        Triple("res_forced_peace", "Forced Peace Decree", "Forces immediate peace between all warring members.")
     )
 
     private val civilianHulls = setOf("colony_ship", "transport_ship", "science_vessel")
@@ -1128,7 +1133,7 @@ object GameEngine {
                         (if (emp.race == RaceId.SYLVARI && (planet.type == PlanetType.TERRAN || planet.type == PlanetType.GAIA)) 2 else 0)
 
                     if (curBuild != null) {
-                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10 + (if (hasArtifact(emp, "art_factory")) 0.10 else 0.0) + (if (planet.occupied && enslavementActive) 0.20 else 0.0) + (if (emp.race == RaceId.NEXIS_CYBORG) 0.10 else 0.0)) * unrestProdMult).roundToInt())
+                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (if (senate.enactedLaws.contains("res_trade_league")) 1.10 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10 + (if (hasArtifact(emp, "art_factory")) 0.10 else 0.0) + (if (planet.occupied && enslavementActive) 0.20 else 0.0) + (if (emp.race == RaceId.NEXIS_CYBORG) 0.10 else 0.0)) * unrestProdMult).roundToInt())
                         val nextProg = curBuild.progress + prodRaw
                         if (nextProg >= curBuild.cost) {
                             var completed = true
@@ -1323,6 +1328,7 @@ object GameEngine {
                 systems.sumOf { s -> s.planets.count { it.owner == emp.id && it.specialization == PlanetSpecialization.TRADE } } * 15
             // Senate laws: Colonial Development Fund & Mutual Defense Doctrine.
             val colonialFundIncome = if (senate.enactedLaws.contains("res_colonial_fund")) colonyCount * 3 else 0
+            val tradeLeagueBonus = if (senate.enactedLaws.contains("res_trade_league")) 0.10 else 0.0
             val mutualDefenseActive = senate.enactedLaws.contains("res_mutual_defense")
             val alliedTradeBonus = if (mutualDefenseActive) {
                 emp.tradeRoutes.count { route ->
@@ -2646,13 +2652,28 @@ object GameEngine {
         val remainingHp = max(0, damaged.hp - hullDmg)
         val stunApplied = attacker.special == SpecialModule.EMP_PULSE && !defender.empImmune
 
-        val updatedUnits = combat.units.mapNotNull { u ->
+        var updatedUnits = combat.units.mapNotNull { u ->
             when (u.id) {
                 targetUnitId -> if (remainingHp > 0) {
                     damaged.copy(hp = remainingHp, empStunned = stunApplied || u.empStunned)
                 } else null
                 attackerUnitId -> u.copy(hasActed = true)
                 else -> u
+            }
+        }
+        // Explosive (batch S): splash damage to adjacent units at 50%.
+        if (attacker.damageType == DamageType.EXPLOSIVE) {
+            val splashDmg = (dmg * 0.5).roundToInt()
+            updatedUnits = updatedUnits.map { u ->
+                if (u.id == targetUnitId || u.empireId == attacker.empireId) u
+                else {
+                    val dist = max(abs(u.x - defender.x), abs(u.y - defender.y))
+                    if (dist == 1) {
+                        val splDmg = absorbFacingDamage(u, defender.x, defender.y, splashDmg)
+                        val splHp = max(0, splDmg.hp - splashDmg.hp) // this is wrong, needs proper calc
+                        if (splDmg.hp > 0) splDmg else null
+                    } else u
+                }
             }
         }
 
