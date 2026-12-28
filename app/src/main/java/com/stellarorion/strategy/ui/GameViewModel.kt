@@ -1098,6 +1098,17 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         }
     }
 
+    /** Batch Q: empire-wide auto-build focus for auto-governor colonies. */
+    fun setBuildFocus(focus: BuildFocus) {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            empires = state.empires.map { if (it.id == state.playerEmpireId) it.copy(buildFocus = focus) else it }
+        )
+        syncMpState()
+        _statusBanner.value = "Build focus: ${focus.en}."
+    }
+
     /** Roadmap #31: imperial build queue operations. */
     fun queueImperialBuild(type: BuildItemType, itemId: String, cost: Int) {
         sound.playClick()

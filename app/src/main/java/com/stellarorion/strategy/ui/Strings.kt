@@ -426,6 +426,9 @@ fun com.stellarorion.strategy.domain.model.SubspeciesTrait.localizedCons(l: AppL
 fun com.stellarorion.strategy.domain.model.TechItem.techName(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
 
+fun com.stellarorion.strategy.domain.model.BuildFocus.localized(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) de else en
+
 fun com.stellarorion.strategy.domain.model.LeaderTalent.localizedTitle(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) de else en
 

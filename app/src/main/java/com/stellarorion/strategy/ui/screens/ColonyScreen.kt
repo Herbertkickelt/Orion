@@ -58,7 +58,8 @@ fun ColonyScreen(
     onQueueMegastructure: (String, MegastructureType) -> Unit,
     onSetSpecialization: (String, String, PlanetSpecialization) -> Unit,
     onQueueImperial: (BuildItemType, String, Int) -> Unit,
-    onClearImperialQueue: () -> Unit
+    onClearImperialQueue: () -> Unit,
+    onSetBuildFocus: (BuildFocus) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
@@ -127,7 +128,8 @@ fun ColonyScreen(
                     onQueueMegastructure = onQueueMegastructure,
                     onSetSpecialization = onSetSpecialization,
                 onQueueImperial = onQueueImperial,
-                onClearImperialQueue = onClearImperialQueue
+                onClearImperialQueue = onClearImperialQueue,
+                onSetBuildFocus = onSetBuildFocus
                 )
             }
         }
@@ -171,7 +173,8 @@ fun ColonyScreen(
                     onQueueMegastructure = onQueueMegastructure,
                     onSetSpecialization = onSetSpecialization,
                 onQueueImperial = onQueueImperial,
-                onClearImperialQueue = onClearImperialQueue
+                onClearImperialQueue = onClearImperialQueue,
+                onSetBuildFocus = onSetBuildFocus
                 )
             }
         }
@@ -217,7 +220,8 @@ private fun ColonyDetailHub(
     onQueueMegastructure: (String, MegastructureType) -> Unit,
     onSetSpecialization: (String, String, PlanetSpecialization) -> Unit,
     onQueueImperial: (BuildItemType, String, Int) -> Unit,
-    onClearImperialQueue: () -> Unit
+    onClearImperialQueue: () -> Unit,
+    onSetBuildFocus: (BuildFocus) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current

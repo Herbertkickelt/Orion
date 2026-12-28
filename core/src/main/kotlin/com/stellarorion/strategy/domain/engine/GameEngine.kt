@@ -1168,14 +1168,42 @@ object GameEngine {
                     }
 
                     if (curBuild == null && planet.autoGovernor) {
-                        val candidate = listOf(BuildingType.FACTORY, BuildingType.RESEARCH_LAB, BuildingType.ECOLOGY_PURIFIER, BuildingType.ALLOY_FOUNDRY)
-                            .firstOrNull { b ->
-                                val req = GameData.BUILDINGS[b]?.requiredTechId
-                                !updatedBuildings.contains(b) && (req == null || emp.researchedTechs.contains(req))
+                        // Batch Q: focus-driven auto-build (buildings AND ships).
+                        val focus = emp.buildFocus
+                        val unbuiltBuildings = BuildingType.entries.mapNotNull { GameData.BUILDINGS[it] }
+                            .filter { b ->
+                                !updatedBuildings.contains(b.id) &&
+                                    (b.requiredTechId == null || emp.researchedTechs.contains(b.requiredTechId))
                             }
-                        if (candidate != null) {
-                            val bDef = GameData.BUILDINGS.getValue(candidate)
-                            curBuild = BuildQueueItem(BuildItemType.BUILDING, candidate.name, 0, bDef.cost)
+                            .sortedBy { it.cost }
+                        val hasColonyShip = fleets.any { f ->
+                            f.empireId == emp.id && f.originSystemId == sys.id && f.targetSystemId == null &&
+                                f.ships.any { it.designId == "colony_ship" }
+                        }
+                        val colonyQueued = nextQueue.any { it.itemId == "colony_ship" }
+                        val atWar = empires.any { other -> other.id != emp.id && isAtWar(emp, other) }
+                        val warCost = GameData.SHIP_HULLS.getValue(HullSize.DESTROYER).cost
+                        val nextAuto: BuildQueueItem? = when (focus) {
+                            BuildFocus.INFRASTRUCTURE ->
+                                unbuiltBuildings.firstOrNull()?.let {
+                                    BuildQueueItem(BuildItemType.BUILDING, it.id.name, 0, it.cost)
+                                } ?: BuildQueueItem(BuildItemType.SHIP, "destroyer", 0, warCost)
+                            BuildFocus.MILITARY ->
+                                BuildQueueItem(BuildItemType.SHIP, "destroyer", 0, warCost)
+                            BuildFocus.COLONIZATION ->
+                                if (!hasColonyShip && !colonyQueued) {
+                                    BuildQueueItem(BuildItemType.SHIP, "colony_ship", 0, GameData.SHIP_HULLS.getValue(HullSize.SCOUT).cost)
+                                } else unbuiltBuildings.firstOrNull()?.let {
+                                    BuildQueueItem(BuildItemType.BUILDING, it.id.name, 0, it.cost)
+                                }
+                            BuildFocus.BALANCED ->
+                                if (nextTurn % 2 == 0 && unbuiltBuildings.isNotEmpty()) {
+                                    unbuiltBuildings.first().let { BuildQueueItem(BuildItemType.BUILDING, it.id.name, 0, it.cost) }
+                                } else BuildQueueItem(BuildItemType.SHIP, "destroyer", 0, warCost)
+                        }
+                        if (nextAuto != null) {
+                            curBuild = nextAuto
+                            logs.add("Turn $nextTurn: Auto-governor queued ${nextAuto.itemId} on ${planet.name} ($focus).")
                         }
                     }
 

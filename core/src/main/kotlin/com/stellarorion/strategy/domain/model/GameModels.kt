@@ -586,6 +586,15 @@ enum class AiPersonality(
         warThresholdDelta = 10, proposalChanceMult = 0.8f)
 }
 
+/** Empire-wide auto-build focus for auto-governor colonies (roadmap batch Q). */
+@Serializable
+enum class BuildFocus(val en: String, val de: String) {
+    BALANCED("Balanced", "Ausbalanciert"),
+    INFRASTRUCTURE("Infrastructure", "Infrastruktur"),
+    MILITARY("Military", "Militär"),
+    COLONIZATION("Colonization", "Kolonisation")
+}
+
 @Serializable
 data class Empire(
     val id: String,
@@ -618,6 +627,8 @@ data class Empire(
     val antaresTech: Boolean = false,
     /** Discovered ancient artifacts (roadmap #15) - each grants a permanent passive bonus. */
     val artifacts: List<String> = emptyList(),
+    /** Auto-governor build focus (roadmap batch Q): steers auto-queued items. */
+    val buildFocus: BuildFocus = BuildFocus.BALANCED,
     val relations: Map<String, Int> = emptyMap(),
     val status: Map<String, DiplomaticStatus> = emptyMap(),
     val tradeRoutes: List<TradeRoute> = emptyList(),

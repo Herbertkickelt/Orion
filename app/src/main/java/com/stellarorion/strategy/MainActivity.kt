@@ -583,7 +583,8 @@ private fun ActiveTabViewport(
             onQueueMegastructure = { pId, m -> vm.queueMegastructure(pId, m) },
             onSetSpecialization = { sysId, pId, spec -> vm.setPlanetSpecialization(sysId, pId, spec) },
             onQueueImperial = { type, itemId, cost -> vm.queueImperialBuild(type, itemId, cost) },
-            onClearImperialQueue = { vm.clearEmpireBuildQueue() }
+            onClearImperialQueue = { vm.clearEmpireBuildQueue() },
+            onSetBuildFocus = { vm.setBuildFocus(it) }
         )
         AppTab.TECH -> TechTreeScreen(
             gameState = gameState,
