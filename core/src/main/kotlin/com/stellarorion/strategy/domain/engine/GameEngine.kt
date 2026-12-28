@@ -219,6 +219,37 @@ object GameEngine {
         return unit.copy(shieldFacings = facings, shield = facings.sum())
     }
 
+    // ==================== COALITION DYNAMICS (roadmap #6) ====================
+
+    /**
+     * Threats unite the galaxy: every empire (except the threat) signs a
+     * non-aggression pact with every other and warms up relations. Existing
+     * alliances are preserved; peace-only pairs are upgraded.
+     */
+    fun formCoalitionAgainst(empires: MutableList<Empire>, threatId: String, threatName: String, logs: MutableList<String>, summary: MutableList<String>, turn: Int) {
+        val members = empires.filter { it.id != threatId && it.id != "emp_crisis" }
+        val updated = mutableMapOf<String, Empire>()
+        empires.forEach { emp -> updated[emp.id] = emp }
+        var pairs = 0
+        for (a in members) {
+            for (b in members) {
+                if (a.id == b.id) continue
+                val curA = updated[a.id]!!
+                val current = curA.status[b.id]
+                val next = when (current) {
+                    DiplomaticStatus.ALLIANCE, DiplomaticStatus.NON_AGGRESSION -> current
+                    else -> DiplomaticStatus.NON_AGGRESSION
+                }
+                val newRel = ((curA.relations[b.id] ?: 50) + 25).coerceIn(0, 100)
+                if (current != next) pairs++
+                updated[a.id] = curA.copy(status = curA.status + (b.id to next), relations = curA.relations + (b.id to newRel))
+            }
+        }
+        empires.replaceAll { updated[it.id] ?: it }
+        logs.add("Turn $turn [COALITION]: $pairs pacts signed against $threatName. The galaxy stands together!")
+        summary.add("COALITION formed against $threatName (${members.size} members)!")
+    }
+
     // ==================== ANCIENT ARTIFACTS (roadmap #15) ====================
 
     /** Whether the empire owns a given artifact. */
@@ -920,9 +951,9 @@ object GameEngine {
 
                     totalAlloysGain += buildingAlloys + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 6 else 3)
                     when (planet.rarityYield) {
-                        "Neutronium" -> totalNeutroniumGain += 2
-                        "Xenon" -> totalXenonGain += 2
-                        "Antimatter" -> totalAntimatterGain += 1
+                        "Neutronium" -> totalNeutroniumGain += 2 + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 1 else 0)
+                        "Xenon" -> totalXenonGain += 2 + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 1 else 0)
+                        "Antimatter" -> totalAntimatterGain += 1 + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 1 else 0)
                     }
                     totalEpGain += buildingEp
                     totalRpGain += ((buildingRes + (planet.pops.count { it.job == PopJob.SCIENTIST } * 10) + (planet.researchAlloc / 2)) * (1.0 + landmarkBonus) * (if (planet.specialization == PlanetSpecialization.RESEARCH) 1.25 else 1.0)).roundToInt()
@@ -1401,6 +1432,8 @@ object GameEngine {
                 }
                 // Every empire is at war with the Purge: blockades, battle on sight and the diplomacy screen follow from that.
                 empires.replaceAll { it.copy(status = it.status + (crisisEmpireId to DiplomaticStatus.WAR), relations = it.relations + (crisisEmpireId to -100)) }
+                // Coalition dynamics (roadmap #6): the threat unites former rivals.
+                formCoalitionAgainst(empires, crisisEmpireId, state.crisis.name, logs, summary, nextTurn)
                 // The armada carries troops and heads for the nearest human colony.
                 val crisisTarget = systems
                     .filter { s -> s.planets.any { p -> p.owner != null && humans.any { it.id == p.owner } } }
@@ -1532,6 +1565,7 @@ object GameEngine {
                 3 -> if (colonyTotal >= 6) {
                     storyArc = storyArc.copy(stageIndex = 4, completed = true)
                     antares = AntaresState(active = true, wave = 1, nextWaveTurn = nextTurn + 6, wavesDefeated = 0)
+                    formCoalitionAgainst(empires, "emp_antares", "the Antares incursion", logs, summary, nextTurn)
                     logs.add("Turn $nextTurn [ARC]: THE ANTARES KEY IS COMPLETE - the portal at the galactic rim opens! Incursion waves incoming.")
                     summary.add("STORY COMPLETE: The Antares portal has opened!")
                 }
