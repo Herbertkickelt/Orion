@@ -690,9 +690,14 @@ object GameData {
         ArtifactDef("art_seed", "Genesis Seed", "Genesis-Saatgut", "+5% population growth empire-wide.", "+5% Bevoelkerungswachstum im ganzen Imperium.")
     )
 
+    /** Roadmap #27: names of installed mods (for the Codex mod list). */
+    var installedModNames: List<String> = emptyList()
+        private set
+
     /** Roadmap #27: mod packs replace entries by id or append new techs. */
     fun installModPacks(packs: List<ModPack>) {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        installedModNames = packs.map { it.modName }
         for (pack in packs) {
             if (pack.techs.isNotEmpty()) {
                 val overrides = pack.techs.associateBy { it.id }

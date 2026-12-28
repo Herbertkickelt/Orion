@@ -973,7 +973,9 @@ object GameEngine {
                     val buildingAlloys = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.alloys ?: 0 }
                     val buildingCleanup = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.cleanup ?: 0 }
                     val buildingEp = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.espionage ?: 0 }
-                    val buildingCulture = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.culture ?: 0 }
+                    var buildingCulture = planet.buildings.sumOf { GameData.BUILDINGS[it]?.outputBonus?.culture ?: 0 }
+                    // ARCHIVIST doctrine (roadmap #3): galactic culture +25%.
+                    if (emp.race == RaceId.ARCHIVIST_ZERO) buildingCulture = (buildingCulture * 1.25).roundToInt()
                     val buildingUpkeep = planet.buildings.sumOf { GameData.BUILDINGS[it]?.maintenance ?: 0 }
 
                     val richnessMult = when (planet.mineralRichness) {
@@ -988,7 +990,7 @@ object GameEngine {
                     // Asymmetric doctrines (roadmap #3): machines ignore morale, Silicoids ignore pollution.
                     val moraleFactor = if (emp.category == RaceCategory.MECHANICAL) 1.0 else 0.7 + 0.3 * (planet.morale / 100.0)
                     val taxGain = (((popCount * (emp.taxRate / 4.0)) + buildingTrade * tradeMult) * moraleFactor).roundToInt()
-                    val upkeepCost = (buildingUpkeep * (1.0 + emp.bonuses.upkeepMod + govUpkeep)).roundToInt().coerceAtLeast(0)
+                    val upkeepCost = (buildingUpkeep * (1.0 + emp.bonuses.upkeepMod + govUpkeep) * (if (emp.race == RaceId.MYKORRHIZA) 0.90 else 1.0)).roundToInt().coerceAtLeast(0)
                     totalBcDelta += (taxGain - upkeepCost)
 
                     totalAlloysGain += buildingAlloys + (if (planet.mineralRichness == MineralRichness.ULTRA_RICH) 6 else 3)
@@ -1608,8 +1610,9 @@ object GameEngine {
                 // Coalition dynamics (roadmap #6): the threat unites former rivals.
                 formCoalitionAgainst(empires, crisisEmpireId, state.crisis.name, logs, summary, nextTurn)
                 // The armada carries troops and heads for the nearest human colony.
+                // Coalition warfare (roadmap #6): crisis raids ANY empire's colony.
                 val crisisTarget = systems
-                    .filter { s -> s.planets.any { p -> p.owner != null && humans.any { it.id == p.owner } } }
+                    .filter { s -> s.planets.any { p -> p.owner != null && p.owner != crisisEmpireId } }
                     .minByOrNull { hypot(it.x - outerSys.x, it.y - outerSys.y) } ?: systems.first()
                 fleets.add(
                     Fleet(
@@ -2150,13 +2153,18 @@ object GameEngine {
                     val enemies = humans.filter { status[it.id] == DiplomaticStatus.WAR }.map { it.id }.toSet()
                     val aiFleetPower = warshipStrength(fleet)
                     val guardianBlocks = { s: StarSystem -> s.guardian != null && !s.guardian.defeated && aiFleetPower < s.guardian.power }
+                    // Coalition warfare (roadmap #6): crisis fleets are priority targets.
+                    val crisisSys = if (isCrisis) null else systems.firstOrNull { s ->
+                        fleets.any { f -> f.empireId == "emp_crisis" && f.originSystemId == s.id && f.targetSystemId == null } ||
+                            s.planets.any { p -> p.owner == "emp_crisis" }
+                    }
                     val enemyColony = if (enemies.isEmpty()) null else systems
                         .filter { s -> s.planets.any { p -> p.owner != null && enemies.contains(p.owner) } && !guardianBlocks(s) }
                         .minByOrNull { hypot(it.x - fleet.x, it.y - fleet.y) }
                     val unclaimedSys = systems
                         .filter { s -> s.id != fleet.originSystemId && s.planets.any { it.owner == null } && !targeted.contains(s.id) && !guardianBlocks(s) }
                         .minByOrNull { hypot(it.x - fleet.x, it.y - fleet.y) }
-                    val nextDest = enemyColony ?: unclaimedSys
+                    val nextDest = crisisSys ?: enemyColony ?: unclaimedSys
                     if (nextDest != null) {
                         val origin = systems.firstOrNull { it.id == fleet.originSystemId }
                         val turns = travelTurnsBetween(origin, nextDest, emp, systems)
@@ -2368,7 +2376,8 @@ object GameEngine {
         val atkSpdBonus = (if (atkFormation == BattleFormation.FLANK) 1 else 0) + (if (atkAdmiral != null) 1 else 0) + (atkAdmiral?.talents?.count { it == LeaderTalent.RAIDER } ?: 0)
         val atkShieldMod = 1.0 + (atkEmp?.bonuses?.shieldBonus ?: 0.0) +
             (atkEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0) +
-            (atkAdmiral?.talents?.count { it == LeaderTalent.SHIELDGRID } ?: 0) * 0.15
+            (atkAdmiral?.talents?.count { it == LeaderTalent.SHIELDGRID } ?: 0) * 0.15 +
+            (if (atkEmp?.race == RaceId.AETHERION) 0.10 else 0.0)
 
         val atkUnits = rawAtkShips.take(4).mapIndexed { idx, fs ->
             val custom = atkEmp?.customDesigns?.firstOrNull { it.id == fs.designId }
@@ -2376,7 +2385,11 @@ object GameEngine {
             val hullDef = GameData.SHIP_HULLS.getValue(hull)
             val vetMult = 1.0 + (fs.vetLevel * 0.12)
             val baseHp = ((custom?.hp ?: hullDef.hp) * vetMult).roundToInt()
-            val baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6)
+            var baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6)
+            // VALHALLA doctrine (roadmap #3): battleship/dreadnought firepower +15%.
+            if (atkEmp?.race == RaceId.VALHALLA_ENGINES && (hull == HullSize.BATTLESHIP || hull == HullSize.DREADNOUGHT)) {
+                baseAtk = (baseAtk * 1.15).roundToInt()
+            }
             val baseDef = custom?.defense ?: (hullDef.defaultSlots * 4)
             val maxShd = (30 * atkShieldMod + idx * 10).roundToInt()
             TacticalUnit(
@@ -2446,7 +2459,11 @@ object GameEngine {
             val custom = defEmp?.customDesigns?.firstOrNull { it.id == fs.designId }
             val hull = custom?.hull ?: HullSize.entries.firstOrNull { it.name.equals(fs.designId, true) } ?: HullSize.DESTROYER
             val hullDef = GameData.SHIP_HULLS.getValue(hull)
-            val baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6)
+            var baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6)
+            // VALHALLA doctrine: +15% on capital hulls (defender spawn).
+            if (defEmp?.race == RaceId.VALHALLA_ENGINES && (hull == HullSize.BATTLESHIP || hull == HullSize.DREADNOUGHT)) {
+                baseAtk = (baseAtk * 1.15).roundToInt()
+            }
             val baseDef = custom?.defense ?: (hullDef.defaultSlots * 4)
             defUnits.add(
                 TacticalUnit(
@@ -2461,7 +2478,7 @@ object GameEngine {
                     maxHp = custom?.hp ?: hullDef.hp,
                     shield = 120,
                     maxShield = 30,
-                    shieldFacings = spawnShieldFacings((30 * (1.0 + (defEmp?.bonuses?.shieldBonus ?: 0.0) + (defEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0))).roundToInt().coerceAtLeast(10), facing = 3),
+                    shieldFacings = spawnShieldFacings((30 * (1.0 + (defEmp?.bonuses?.shieldBonus ?: 0.0) + (defEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0) + (if (defEmp?.race == RaceId.AETHERION) 0.10 else 0.0))).roundToInt().coerceAtLeast(10), facing = 3),
                     facing = 3,
                     empImmune = defEmp?.race == RaceId.MECHANOID,
                     attack = (baseAtk * defMod).roundToInt(),

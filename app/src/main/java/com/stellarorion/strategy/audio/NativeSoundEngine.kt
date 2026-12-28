@@ -102,6 +102,28 @@ class NativeSoundEngine(private val context: Context) {
         }
     }
 
+    /** #37-Rest: pro-Kategorie-Jingle bei Kampagnenstart. */
+    fun playRaceTheme(category: String) {
+        vibrate(40)
+        if (!soundEnabled) return
+        scope.launch {
+            when (category) {
+                "BIOLOGICAL" -> {
+                    // Organisch: pentatonisch aufsteigend
+                    for (f in listOf(261.63, 293.66, 329.63, 392.0, 440.0)) playToneSync(f, f, 120, 0.26)
+                }
+                "MECHANICAL" -> {
+                    // Metallisch: reine Quinten
+                    for (f in listOf(220.0, 330.0, 440.0, 330.0, 220.0)) playToneSync(f, f, 100, 0.28)
+                }
+                else -> {
+                    // Semi-Mech: Moll-Terzen
+                    for (f in listOf(293.66, 349.23, 440.0, 349.23)) playToneSync(f, f, 110, 0.26)
+                }
+            }
+        }
+    }
+
     /** #37: Discovery sparkle - aufsteigendes Arpeggio (Artefakte/Anomalien). */
     fun playDiscovery() {
         vibrate(20)

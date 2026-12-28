@@ -1242,6 +1242,12 @@ fun CodexDialog(
                                             fontSize = 13.sp, color = OrionColors.AmberGold
                                         )
                                         Text("Trophies: ${achievements.size}", fontSize = 13.sp, color = OrionColors.TextSecondary)
+                                        val mods = GameData.installedModNames
+                                        Text(
+                                            if (mods.isEmpty()) "Mods: none loaded" else "Mods: ${mods.joinToString(", ")}",
+                                            fontSize = 12.sp,
+                                            color = if (mods.isEmpty()) OrionColors.TextSecondary else OrionColors.EmeraldSuccess
+                                        )
                                     }
                                 }
                             }

@@ -332,7 +332,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!hasAnyCampaign && mpManager.uiState.value.lobbyPlayers.size <= 1) {
             initial = initial.copy(tutorialActive = true)
         }
+        // Meta-Entsperrungen (roadmap #16/#39-Rest): Startbonus nach Siegen.
+        val wins = metaStats.value.firstOrNull { it.id == "games_won" }?.value ?: 0
+        if (wins > 0) {
+            val bonusBc = min(1000, wins * 200)
+            val bonusIdx = initial.empires.indexOfFirst { it.id == initial.playerEmpireId }
+            if (bonusIdx >= 0) {
+                val emp = initial.empires[bonusIdx]
+                initial = initial.copy(
+                    empires = initial.empires.toMutableList().also { it[bonusIdx] = emp.copy(bc = emp.bc + bonusBc) }
+                )
+                _statusBanner.value = "Veteran bonus: +$bonusBc BC ($wins previous wins)."
+            }
+        }
         _gameState.value = initial
+        sound.playRaceTheme(race.category.name)
         _selectedSystemId.value = initial.systems.firstOrNull()?.id
         _activeTab.value = AppTab.STARMAP
         _showTurnSummary.value = false
