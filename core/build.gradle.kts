@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.serialization")
@@ -17,11 +19,9 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-
 tasks.withType<Test>().configureEach {
     testLogging {
         events("failed")
-        exceptionFormat = TestExceptionFormat.FULL
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }
