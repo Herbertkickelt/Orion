@@ -876,7 +876,7 @@ object GameData {
             TechItem("weap_28", "Nova Lance Array", TechCategory.WEAPONS, 9, 9000, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_27"), nameDe = "Nova-Lanzen-Array", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
             TechItem("weap_29", "Omega Warheads", TechCategory.WEAPONS, 9, 9000, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_28"), nameDe = "Omega-Sprengkoepfe", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
             TechItem("const_31", "War Academy Doctrine", TechCategory.CONSTRUCTION, 7, 3600, "Warfare and security doctrine. Unlocks the War Academy building (+25% garrison).", listOf("const_13"), nameDe = "Kriegsakademie-Doktrin", descriptionDe = "Kriegs- und Sicherheitslehre. Schaltet die Kriegsakademie frei (+25% Garnison)."),
-            TechItem("planet_31", "Trophy Gardens", "Trophaeen-Gaerten", TechCategory.PLANETOLOGY, 7, 3600, "Foundational science doctrine. Celebrates conquests, boosting colony morale.", listOf("planet_21"), nameDe = null, descriptionDe = "Grundlagenwissenschaft. Feiert Eroberungen und staerkt die Kolonialmoral."),
+            TechItem("planet_31", "Trophy Gardens", TechCategory.PLANETOLOGY, 7, 3600, "Foundational science doctrine. Celebrates conquests, boosting colony morale.", listOf("planet_21"), nameDe = "Trophaeen-Gaerten", descriptionDe = "Grundlagenwissenschaft. Feiert Eroberungen und staerkt die Kolonialmoral."),
     )
 
     val BUILDINGS: Map<BuildingType, Building> = mapOf(
