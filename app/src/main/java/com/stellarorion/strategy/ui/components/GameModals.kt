@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material.icons.filled.RotateRight
@@ -585,7 +586,6 @@ fun TacticalCombatDialog(
     }
 }
 
-@Composable
 @Composable
 fun NotificationDialog(
     notifications: List<com.stellarorion.strategy.domain.engine.GameEngine.GameNotification>,

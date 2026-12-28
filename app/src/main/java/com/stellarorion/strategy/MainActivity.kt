@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Settings
@@ -202,7 +203,11 @@ fun StellarOrionApp(vm: GameViewModel) {
                                 gameState = gameState,
                                 selectedSystemId = selectedSystemId,
                                 mapOverlayMode = mapOverlayMode,
-                                vm = vm
+                                vm = vm,
+                                onPreviewCombat = { sysId, empId ->
+                                    combatPreview = vm.previewCombat(sysId, empId)
+                                    pendingCombatTarget = sysId to empId
+                                }
                             )
                         }
                     }
@@ -213,7 +218,11 @@ fun StellarOrionApp(vm: GameViewModel) {
                             gameState = gameState,
                             selectedSystemId = selectedSystemId,
                             mapOverlayMode = mapOverlayMode,
-                            vm = vm
+                            vm = vm,
+                            onPreviewCombat = { sysId, empId ->
+                                combatPreview = vm.previewCombat(sysId, empId)
+                                pendingCombatTarget = sysId to empId
+                            }
                         )
                     }
                     NavigationBar(
@@ -485,7 +494,8 @@ private fun ActiveTabViewport(
     gameState: GameState,
     selectedSystemId: String?,
     mapOverlayMode: MapOverlayMode,
-    vm: GameViewModel
+    vm: GameViewModel,
+    onPreviewCombat: (String, String) -> Unit
 ) {
     when (activeTab) {
         AppTab.STARMAP -> StarmapScreen(
@@ -501,10 +511,7 @@ private fun ActiveTabViewport(
             onFoundOutpost = { vm.foundOutpost(it) },
             onDispatchFleet = { fId, targetId -> vm.dispatchFleet(fId, targetId) },
             onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
-            onTriggerCombat = { sysId, empId ->
-                combatPreview = vm.previewCombat(sysId, empId)
-                pendingCombatTarget = sysId to empId
-            },
+            onTriggerCombat = { sysId, empId -> onPreviewCombat(sysId, empId) },
             onTriggerInvasion = { sysId, planetId, empId -> vm.triggerInvasion(sysId, planetId, empId) },
             onOpenColonyTab = { vm.selectTab(AppTab.COLONIES) }
         )
