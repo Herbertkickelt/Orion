@@ -48,8 +48,8 @@ class RealStarmapTest {
     @Test
     fun `wormhole endpoints render as pulsar markers`() {
         val byName = newGame().systems.associate { it.name to it.spectralClass }
-        assertEquals(StarSpectralClass.PULSAR, byName["Rigel"], "wormhole pair A (idx 3)")
-        assertEquals(StarSpectralClass.PULSAR, byName["Alnitak"], "wormhole pair B (idx 21)")
+        assertEquals(StarSpectralClass.PULSAR, byName["Sirius"], "wormhole pair A (idx 3)")
+        assertEquals(StarSpectralClass.PULSAR, byName["Bellatrix"], "wormhole pair B (idx 21)")
     }
 
     @Test
