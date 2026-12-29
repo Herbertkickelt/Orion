@@ -365,6 +365,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                                 TreatyKind.TRADE -> "+35 BC/turn for both empires."
                                 TreatyKind.RESEARCH -> "+8% research output per pact for both empires."
                                 TreatyKind.NON_AGGRESSION -> "Neither empire may declare war while the pact holds."
+                                TreatyKind.MILITARY_ACCESS -> "Partners share their star charts every turn."
                                 TreatyKind.ALLIANCE -> "Deep cooperation; allied empires can win a diplomatic victory together."
                                 TreatyKind.TECH_TRADE -> {
                                     val t = com.stellarorion.strategy.data.GameData.TECHNOLOGIES.firstOrNull { it.id == prop.techId }

@@ -1437,6 +1437,7 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
                 TreatyKind.TRADE -> signTradeTreaty(proposal.fromEmpireId)
                 TreatyKind.RESEARCH -> proposeResearchPact(proposal.fromEmpireId)
                 TreatyKind.NON_AGGRESSION -> signNonAggressionPact(proposal.fromEmpireId)
+                TreatyKind.MILITARY_ACCESS -> signMilitaryAccessTreaty(proposal.fromEmpireId)
                 TreatyKind.ALLIANCE -> formAlliance(proposal.fromEmpireId)
                 TreatyKind.TECH_TRADE -> {
                     val techId = proposal.techId
