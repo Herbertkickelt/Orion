@@ -31,7 +31,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 2.3 | **Galactic Defense Force** | 🆕 | mittel | Gemeinsame Senatsflotte, finanziert von allen |
 | 2.4 | **Diplomatic Sanctions** | ✅ | gering | Sanktionen gegen Kriegstreiber (-30% Trade) |
 | 2.5 | **Denounce System** | ✅ | gering | Öffentliche Verurteilung (-10 Rep für Ziel) |
-| 2.6 | **Coalition Wars** | 🆕 | mittel | Senats-Resolution: Gemeinsamer Krieg (alle greifen an) |
+| 2.6 | **Coalition Wars** | ✅ | mittel | Senats-Resolution: Gemeinsamer Krieg (alle greifen an) |
 | 2.7 | **Joint Research** | ✅ | gering | 2+ Imperien forschen gemeinsam (Forschungspakt: +8% RP pro Partner, beidseitig) |
 | 2.8 | **Military Access Treaty** | ✅ | gering | Flotten dürfen durch fremdes Territorium (Partner teilen Sternenkarten) |
 | 2.9 | **Trade League** | ✅ | gering | 3+ Imperien: gemeinsame Handelszone (+20% Trade) |

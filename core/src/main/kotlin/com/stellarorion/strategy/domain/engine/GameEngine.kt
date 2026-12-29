@@ -80,7 +80,8 @@ object GameEngine {
         SenateMotion("res_military_access", "Military Access Treaty", "All fleets may pass through allied territory freely.", SenateTier.LAW),
         SenateMotion("res_trade_league", "Grand Trade League", "All empires gain +10% production and +10% trade.", SenateTier.LAW),
         SenateMotion("res_expel_crisis", "Expel Crisis Empire", "Crisis empire loses all starbases and fleets are weakened.", SenateTier.RESOLUTION),
-        SenateMotion("res_forced_peace", "Forced Peace Decree", "Forces immediate peace between all warring members.", SenateTier.DIRECTIVE)
+        SenateMotion("res_forced_peace", "Forced Peace Decree", "Forces immediate peace between all warring members.", SenateTier.DIRECTIVE),
+        SenateMotion("res_coalition_war", "Coalition War Decree", "The council declares joint war on the most aggressive empire — every member attacks.", SenateTier.DIRECTIVE)
     )
 
     /** Roadmap 2.2: exact-fraction tier check — aye must also outnumber nay. */
@@ -533,6 +534,37 @@ object GameEngine {
         }
     }
 
+    /** Roadmap 2.6: coalition war — the council unites against the most aggressive
+     *  empire (most active wars, ties broken by lowest average relations). */
+    fun enactCoalitionWar(
+        empires: MutableList<Empire>,
+        logs: MutableList<String>,
+        summary: MutableList<String>,
+        nextTurn: Int
+    ) {
+        val members = empires.filter { it.id != "emp_crisis" }
+        if (members.size < 2) return
+        val target = members.maxWithOrNull(
+            compareBy<Empire> { it.status.values.count { s -> s == DiplomaticStatus.WAR } }
+                .thenBy { it.relations.values.sum() }
+        ) ?: return
+        if (target.status.values.count { it == DiplomaticStatus.WAR } == 0 &&
+            members.none { m -> m.id != target.id && m.relations[target.id]?.let { r -> r < 35 } == true }
+        ) {
+            logs.add("Turn $nextTurn [SENATE]: Coalition War motion carried, but no aggressor stands accused — decree stays symbolic.")
+            return
+        }
+        empires.replaceAll { e ->
+            if (e.id == target.id || e.id == "emp_crisis") e
+            else e.copy(
+                status = e.status + (target.id to DiplomaticStatus.WAR),
+                relations = e.relations + (target.id to ((e.relations[target.id] ?: 50) - 40).coerceIn(0, 100))
+            )
+        }
+        logs.add("Turn $nextTurn [SENATE][COALITION]: The council declares joint war on ${target.name}!")
+        summary.add("COALITION WAR: the senate unites against ${target.name}.")
+    }
+
     /** Roadmap 3.2: luxury resources currently enjoyed by an empire. */
     fun luxuryBonuses(state: GameState, empireId: String): List<LuxuryDef> =
         state.systems.flatMap { it.planets }
@@ -768,6 +800,10 @@ object GameEngine {
         val nextLaws = if (passed) (senateIn.enactedLaws + res.effectCode).distinct() else senateIn.enactedLaws
         logs.add("Turn $nextTurn [SENATE]: ${res.title} ${if (passed) "passed" else "defeated"} $votesFor–$votesAgainst (${res.tier.label}, ≥${res.tier.thresholdPct}%).")
         summary.add("Senate: ${res.title} ${if (passed) "PASSED" else "REJECTED"} (${res.tier.label}, $votesFor–$votesAgainst).")
+        // Roadmap 2.6: a passed coalition war decree instantly unites the council.
+        if (passed && res.effectCode == "res_coalition_war") {
+            enactCoalitionWar(empires, logs, summary, nextTurn)
+        }
         return senateIn.copy(
             activeResolution = null,
             enactedLaws = nextLaws
