@@ -539,6 +539,40 @@ object GameEngine {
             .filter { it.owner == empireId && it.luxuryYield != null }
             .mapNotNull { p -> GameData.LUXURY_RESOURCES.firstOrNull { it.id == p.luxuryYield } }
 
+    /** Roadmap 3.3: pirates raid unescorted trade lanes — 3 turns of halted income;
+     *  warships orbiting either endpoint count as escort and hunt the raiders. */
+    fun processTradeRaids(
+        empires: List<Empire>,
+        systems: List<StarSystem>,
+        fleets: List<Fleet>,
+        turn: Int,
+        logs: MutableList<String>
+    ): List<Empire> {
+        return empires.map { emp ->
+            if (emp.tradeRoutes.isEmpty()) emp
+            else {
+                val routes = emp.tradeRoutes.map { route ->
+                    if (route.raidTurns > 0) {
+                        route.copy(raidTurns = route.raidTurns - 1)
+                    } else {
+                        val endpointSysIds = systems
+                            .filter { s -> s.planets.any { it.owner == route.partnerEmpireId } }
+                            .map { it.id } + systems.filter { s -> s.planets.any { it.owner == emp.id } }.map { it.id }
+                        val escorted = fleets.any { f ->
+                            f.empireId == emp.id && f.targetSystemId == null &&
+                                f.originSystemId in endpointSysIds && warshipStrength(f) > 0
+                        }
+                        if (!escorted && engineRandom.nextFloat() < 0.08f) {
+                            logs.add("Turn $turn [PIRACY]: Raiders struck a trade lane of ${emp.name} — income halted for 3 turns. Station warships at an endpoint to hunt them.")
+                            route.copy(raidTurns = 3)
+                        } else route
+                    }
+                }
+                emp.copy(tradeRoutes = routes)
+            }
+        }
+    }
+
     fun applyArtifact(state: GameState, empireId: String, artifact: ArtifactDef): GameState {
         val updated = state.empires.map { emp ->
             if (emp.id != empireId) emp else emp.copy(
@@ -1689,7 +1723,7 @@ object GameEngine {
             val obsidianDiscount = if (emp.race == RaceId.OBSIDIAN_WALKERS) 0.15 else 0.0
             val fleetUpkeep = ((fleetUpkeepRaw + overCommandLimit * 3) * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0) - obsidianDiscount) * (1.0 - logisticsAdmirals * 0.10)).roundToInt().coerceAtLeast(0)
             val outpostCount = systems.count { it.outpostOwnerId == emp.id }
-            val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + luxTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus + techCount(emp, "comp_10", "prop_4", "prop_29") * 0.10 +
+            val tradeRouteIncome = (emp.tradeRoutes.filter { it.raidTurns == 0 }.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + luxTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus + techCount(emp, "comp_10", "prop_4", "prop_29") * 0.10 +
                 (if (emp.race == RaceId.ORION_SYNDICATE) 0.25 else 0.0) + (if (emp.race == RaceId.AURELIA_ARISTOCRACY) 0.10 else 0.0)) * (if (senate.enactedLaws.contains("res_sanctions") && senate.sanctionedEmpireIds.contains(emp.id)) 0.7 else 1.0)).roundToInt() +
                 outpostCount * 2 +
                 systems.sumOf { s -> s.planets.count { it.owner == emp.id && it.specialization == PlanetSpecialization.TRADE } } * 15
@@ -1924,6 +1958,10 @@ object GameEngine {
                 )
             } else activeFleet
         }.filterNotNull().toMutableList()
+
+        // 2.5 Roadmap 3.3: trade lane piracy — unescorted routes get raided
+        // (warships in orbit at either endpoint hunt the raiders and prevent losses).
+        empires = processTradeRaids(empires, systems, fleets, nextTurn, logs).toMutableList()
 
         // Credit guardian salvage to the victors.
         if (guardianRewards.isNotEmpty()) {

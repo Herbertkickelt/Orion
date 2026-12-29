@@ -522,7 +522,9 @@ data class TradeRoute(
     val id: String,
     val empireId: String,
     val partnerEmpireId: String,
-    val value: Int
+    val value: Int,
+    /** Roadmap 3.3: turns of halted income after a pirate raid (0 = lane open). */
+    val raidTurns: Int = 0
 )
 
 @Serializable

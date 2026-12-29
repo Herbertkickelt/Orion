@@ -318,13 +318,14 @@ fun StarmapScreen(
                             val rivalHome = homeOf(rival.id)
                             if (rivalHome == null) return@forEach
                             val hasTrade = player?.tradeRoutes?.any { it.partnerEmpireId == rival.id } == true
+                            val raidedRoute = player?.tradeRoutes?.firstOrNull { it.partnerEmpireId == rival.id && it.raidTurns > 0 }
                             val hasResearch = player?.researchPactPartners?.contains(rival.id) == true
                             val hasAccess = player?.militaryAccessPartners?.contains(rival.id) == true
                             if (hasTrade) drawLine(
-                                color = OrionColors.AmberGold.copy(alpha = 0.6f),
+                                color = if (raidedRoute != null) OrionColors.CrimsonDanger.copy(alpha = 0.75f) else OrionColors.AmberGold.copy(alpha = 0.6f),
                                 start = project(myHome.x, myHome.y),
                                 end = project(rivalHome.x, rivalHome.y),
-                                strokeWidth = 3f,
+                                strokeWidth = if (raidedRoute != null) 3.5f else 3f,
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 8f), dashOffset)
                             )
                             if (hasResearch) drawLine(
