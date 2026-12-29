@@ -912,6 +912,8 @@ object GameEngine {
                         val y = (0.5f + sin(angle) * ry).coerceIn(0.08f, 0.92f)
                         x to y
                     }
+                    // Handled by the early return above; branch kept for exhaustiveness.
+                    GalaxyShape.NEIGHBORHOOD -> 0.5f to 0.5f
                 }
                 if (placed.all { (px, py) -> hypot(cx - px, cy - py) >= 0.095f }) {
                     bestX = cx
