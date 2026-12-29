@@ -129,6 +129,15 @@ enum class LeaderRole(val displayName: String) {
     SCIENTIST("Lead Scientist")
 }
 
+/** Roadmap 3.9: equippable leader items — one per role, bought with BC,
+ *  their passive bonus holds while the item is equipped. */
+@Serializable
+enum class LeaderItem(val title: String, val description: String, val costBc: Int, val role: LeaderRole) {
+    ADMIRALS_FLAGSHIP("Admiral's Flagship", "+10% fleet attack", 220, LeaderRole.ADMIRAL),
+    GOVERNORS_SEAL("Governor's Seal", "+10% colony production", 200, LeaderRole.GOVERNOR),
+    LAB_COAT("Prototype Lab Coat", "+10% research", 180, LeaderRole.SCIENTIST)
+}
+
 @Serializable
 data class Leader(
     val id: String,
@@ -143,7 +152,9 @@ data class Leader(
     /** Roadmap 5.10: racial affinity — these races find the candidate especially prominent. */
     val favoredRaces: List<RaceId> = emptyList(),
     /** Roadmap #16: talents picked on each level-up (admirals only). */
-    val talents: List<LeaderTalent> = emptyList()
+    val talents: List<LeaderTalent> = emptyList(),
+    /** Roadmap 3.9: equipped role item — passive bonus while worn (null = none). */
+    val equippedItem: LeaderItem? = null
 )
 
 /** Admiral talents (roadmap #16): each level-up grants one pick. */
@@ -214,7 +225,15 @@ enum class BuildingType {
     FACTORY, ORBITAL_SHIPYARD, RESEARCH_LAB, PLANETARY_SHIELD, MISSILE_BASE,
     HYDROPONICS_FARM, CULTURAL_CENTER, TRADE_EXCHANGE, DEEP_SPACE_SCANNER,
     ECOLOGY_PURIFIER, SPY_ACADEMY, ALLOY_FOUNDRY, MILITARY_ACADEMY, WORMHOLE_GATE,
-    DEEP_CORE_MINE
+    DEEP_CORE_MINE,
+    // Roadmap 5.6: racial colony buildings — one exclusive structure per race.
+    TERRAN_CHARTER_HALL, MECHANOID_FORGE_CORE, PSILON_ARCHIVE_MATRIX, KLACKON_HIVE_WARRENS,
+    SILICOID_CRYSTAL_FOUNDRY, DRACONIS_PYRE_CITADEL, ZEEDIAN_TELEPATH_SPIRE, ORION_GUILD_EXCHANGE,
+    SYLVARI_BIO_GARDEN, AETHERION_ABYSS_LAB, VESPERA_SHADOW_ROOST, SOLARIX_CORONA_CATHEDRAL,
+    MYKORRHIZA_SPORE_NODE, KAELOR_PACK_LODGE, IGNIS_MAGMA_FORGE, CHRONOS_TEMPORAL_ENGINE,
+    AEGIS_BULWARK_GRID, FERRUM_NANITE_YARD, VALHALLA_WAR_SHRINE, ARCHIVIST_ZERO_VAULT,
+    HELIOS_PHOTON_LATTICE, NEXIS_NEURAL_FOUNDRY, VALKYRIA_CHAPTER_KEEP, SYNAPSE_BIO_REACTOR,
+    TACHYON_RAIDER_COVE, XENO_GRAFT_CLINIC, AURELIA_GILDED_PALACE, OBSIDIAN_MONASTERY
 }
 
 @Serializable
@@ -240,6 +259,8 @@ data class Building(
     val outputBonus: BuildingOutputBonus,
     val description: String,
     val requiredTechId: String? = null,
+    /** Roadmap 5.6: race-exclusive structure — only this race may build it. */
+    val requiredRace: RaceId? = null,
     /** German localization (roadmap #49). */
     val nameDe: String? = null,
     val descriptionDe: String? = null

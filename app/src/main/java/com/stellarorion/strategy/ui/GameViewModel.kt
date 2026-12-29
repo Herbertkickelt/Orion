@@ -1023,6 +1023,14 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = result.message
     }
 
+    /** Roadmap 3.9: buy an equippable role item for an active council leader. */
+    fun buyLeaderItem(leaderId: String, item: LeaderItem) {
+        sound.playClick()
+        val result = GameEngine.buyLeaderItem(_gameState.value, _gameState.value.playerEmpireId, leaderId, item)
+        if (result.ok) _gameState.value = result.state
+        _statusBanner.value = result.message
+    }
+
     fun declareWar(targetEmpireId: String) {
         sound.playClick()
         updateDiplomacy(targetEmpireId, DiplomaticStatus.WAR, -100)
@@ -1474,10 +1482,11 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
             _statusBanner.value = "Requires ${mission.costEp} EP for ${mission.title}."
             return
         }
-        val successChance = (0.55 + player.spyAgents * 0.10 + player.bonuses.espionageBonus).coerceIn(0.3, 0.95)
-        val success = Random.nextDouble() < successChance
-        // Counter-espionage (roadmap #4): the target's spy network can expose the operation.
         val targetEmpire = state.empires.firstOrNull { it.id == targetEmpireId }
+        // Roadmap 5.5: pheromone tracking — swarm races spy better on biological empires.
+        val successChance = (0.55 + player.spyAgents * 0.10 + player.bonuses.espionageBonus +
+            GameEngine.espionageSpecialBonus(player.race, targetEmpire)).coerceIn(0.3, 0.95)
+        val success = Random.nextDouble() < successChance
         val counterChance = if (targetEmpire != null && !targetEmpire.isPlayer) (0.10 + targetEmpire.spyAgents * 0.12).coerceAtMost(0.70) else 0.0
         val exposed = !success && Random.nextDouble() < counterChance
 

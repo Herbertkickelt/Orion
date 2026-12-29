@@ -691,7 +691,8 @@ private fun ActiveTabViewport(
             onSetGovernment = { vm.setGovernment(it) },
             onTogglePolicy = { vm.togglePolicy(it) },
             onSetConquestPolicy = { vm.setConquestPolicy(it) },
-            onHireLeader = { vm.hireLeader(it) }
+            onHireLeader = { vm.hireLeader(it) },
+            onBuyLeaderItem = { lid, item -> vm.buyLeaderItem(lid, item) }
         )
     }
     }

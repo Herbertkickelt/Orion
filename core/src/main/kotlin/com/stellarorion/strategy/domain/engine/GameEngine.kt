@@ -566,6 +566,25 @@ object GameEngine {
         }
     }
 
+    /** Roadmap 3.9: buy a leader role item with BC and equip it at once —
+     *  its passive bonus holds as long as the leader wears it. */
+    fun buyLeaderItem(state: GameState, empireId: String, leaderId: String, item: LeaderItem): MarketTradeResult {
+        val emp = state.empires.firstOrNull { it.id == empireId }
+            ?: return MarketTradeResult(state, "Unknown empire", false)
+        val leader = emp.leaders.firstOrNull { it.id == leaderId }
+            ?: return MarketTradeResult(state, "Unknown leader", false)
+        if (leader.role != item.role) return MarketTradeResult(state, "The ${item.title} fits a ${item.role.displayName} only.", false)
+        if (leader.equippedItem != null) return MarketTradeResult(state, "${leader.name} already carries the ${leader.equippedItem?.title}.", false)
+        if (emp.bc < item.costBc) return MarketTradeResult(state, "Need ${item.costBc} BC for the ${item.title}.", false)
+        val updated = state.empires.map {
+            if (it.id == empireId) it.copy(
+                bc = it.bc - item.costBc,
+                leaders = it.leaders.map { l -> if (l.id == leaderId) l.copy(equippedItem = item) else l }
+            ) else it
+        }
+        return MarketTradeResult(state.copy(empires = updated), "${leader.name} equipped the ${item.title}: ${item.description}.", true)
+    }
+
     /** Roadmap 2.6: coalition war — the council unites against the most aggressive
      *  empire (most active wars, ties broken by lowest average relations). */
     fun enactCoalitionWar(
@@ -619,6 +638,11 @@ object GameEngine {
         }
         return out
     }
+
+    /** Roadmap 5.5: pheromone tracking — swarm races (Klackon, Mykorrhiza, Synapse Hive,
+     *  Vespera) gain their espionage bonus on missions against BIOLOGICAL empires only. */
+    fun espionageSpecialBonus(spyRace: RaceId, target: Empire?): Double =
+        if (target?.category == RaceCategory.BIOLOGICAL) GameData.RACIAL_ESPIONAGE_SPECIALS[spyRace] ?: 0.0 else 0.0
 
     /** Roadmap 3.2: luxury resources currently enjoyed by an empire. */
     fun luxuryBonuses(state: GameState, empireId: String): List<LuxuryDef> =
@@ -1430,8 +1454,8 @@ object GameEngine {
             val policyUpkeep = emp.activePolicies.sumOf { it.upkeepBc }
             totalBcDelta -= policyUpkeep
 
-            // Lead Scientists bonus
-            val leadSciBonus = emp.leaders.filter { it.role == LeaderRole.SCIENTIST }.sumOf { it.bonusVal * (1.0 + (it.level - 1) * 0.25) }
+            // Lead Scientists bonus (roadmap 3.9: Prototype Lab Coat adds +10% research)
+            val leadSciBonus = emp.leaders.filter { it.role == LeaderRole.SCIENTIST }.sumOf { it.bonusVal * (1.0 + (it.level - 1) * 0.25) + (if (it.equippedItem == LeaderItem.LAB_COAT) 0.10 else 0.0) }
 
             // Mining Stations & Completed Megastructures bonus
             systems.forEach { sys ->
@@ -1486,7 +1510,8 @@ object GameEngine {
                     colonyCount++
 
                     val governor = emp.leaders.firstOrNull { it.role == LeaderRole.GOVERNOR && it.assignedTargetId == planet.id }
-                    val govBonus = (governor?.bonusVal ?: 0.0) * (1.0 + ((governor?.level ?: 1) - 1) * 0.2)
+                    // Roadmap 3.9: Governor's Seal adds a flat +10% colony production.
+                    val govBonus = (governor?.bonusVal ?: 0.0) * (1.0 + ((governor?.level ?: 1) - 1) * 0.2) + (if (governor?.equippedItem == LeaderItem.GOVERNORS_SEAL) 0.10 else 0.0)
                     val landmarkBonus = if (planet.landmark != null) 0.15 else 0.0
                     val blockadeMult = if (hostileBlockader != null && emp.race != RaceId.TACHYON_CORSAIRS) 0.55 else 1.0
 
@@ -1750,7 +1775,8 @@ object GameEngine {
                         val unbuiltBuildings = BuildingType.entries.mapNotNull { GameData.BUILDINGS[it] }
                             .filter { b ->
                                 !updatedBuildings.contains(b.id) &&
-                                    (b.requiredTechId == null || emp.researchedTechs.contains(b.requiredTechId))
+                                    (b.requiredTechId == null || emp.researchedTechs.contains(b.requiredTechId)) &&
+                                    GameData.canEmpireBuild(emp, b)
                             }
                             .sortedBy { it.cost }
                         val hasColonyShip = fleets.any { f ->
@@ -2936,7 +2962,8 @@ object GameEngine {
                 val target = humans.filter { h -> (spy.relations[h.id] ?: 50) < 45 && spy.status[h.id] != DiplomaticStatus.ALLIANCE }.randomOrNull(engineRandom)
                 if (target != null) {
                     val mission = EspionageMission.entries.random(engineRandom)
-                    val counterChance = (0.10 + target.spyAgents * 0.12).coerceAtMost(0.70)
+                    // Roadmap 5.5: pheromone tracking — swarm spies slip past biological counter-intel.
+                    val counterChance = ((0.10 + target.spyAgents * 0.12) - espionageSpecialBonus(spy.race, target)).coerceIn(0.02, 0.70)
                     if (engineRandom.nextFloat() < counterChance) {
                         // Counter-espionage: the network is exposed.
                         empires.replaceAll { e ->
@@ -3014,7 +3041,8 @@ object GameEngine {
         val atkFormation = atkFleet?.formation ?: BattleFormation.STANDARD
         val atkAdmiral = atkEmp?.leaders?.firstOrNull { it.id == atkFleet?.admiralId && it.role == LeaderRole.ADMIRAL }
         val govCombat = if (atkEmp?.government == GovernmentType.AUTOCRACY) 0.20 else 0.0
-        val admiralBonus = (atkAdmiral?.bonusVal ?: 0.0) * (1.0 + ((atkAdmiral?.level ?: 1) - 1) * 0.2)
+        // Roadmap 3.9: Admiral's Flagship adds a flat +10% fleet attack.
+        val admiralBonus = (atkAdmiral?.bonusVal ?: 0.0) * (1.0 + ((atkAdmiral?.level ?: 1) - 1) * 0.2) + (if (atkAdmiral?.equippedItem == LeaderItem.ADMIRALS_FLAGSHIP) 0.10 else 0.0)
         val atkMod = 1.0 + (atkEmp?.bonuses?.combat ?: 0.0) + govCombat + admiralBonus + (if (atkFormation == BattleFormation.WEDGE) 0.20 else 0.0) + (if (atkEmp?.antaresTech == true) 0.10 else 0.0) +
             (atkEmp?.let { techCount(it, "weap_4", "weap_6", "weap_12", "weap_13", "weap_14", "weap_25", "weap_28", "weap_29", "comp_13", "comp_20") * 0.08 + (if (hasArtifact(it, "art_warcode")) 0.10 else 0.0) } ?: 0.0) +
             (atkAdmiral?.talents?.count { it == LeaderTalent.GUNNERY } ?: 0) * 0.10

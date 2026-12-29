@@ -700,7 +700,8 @@ fun DiplomacyScreen(
     onSetGovernment: (GovernmentType) -> Unit,
     onTogglePolicy: (PolicyEdict) -> Unit,
     onSetConquestPolicy: (ConquestPolicy) -> Unit,
-    onHireLeader: (String) -> Unit
+    onHireLeader: (String) -> Unit,
+    onBuyLeaderItem: (String, LeaderItem) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
@@ -940,6 +941,26 @@ fun DiplomacyScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("${ldr.name} (${ldr.role.displayName} Lv.${ldr.level})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = OrionColors.EmeraldSuccess)
                                     Text("${ldr.bonusDesc} • XP ${ldr.xp}", fontSize = 11.sp, color = OrionColors.TextSecondary)
+                                    if (ldr.equippedItem != null) {
+                                        Text("⚑ ${ldr.equippedItem?.title} — ${ldr.equippedItem?.description}", fontSize = 11.sp, color = OrionColors.AmberGold)
+                                    }
+                                }
+                                // Roadmap 3.9: role item offer — buy once, passive bonus while equipped.
+                                if (ldr.equippedItem == null) {
+                                    LeaderItem.entries.firstOrNull { it.role == ldr.role }?.let { roleItem ->
+                                        OutlinedButton(
+                                            onClick = { onBuyLeaderItem(ldr.id, roleItem) },
+                                            enabled = player.bc >= roleItem.costBc,
+                                            modifier = Modifier.heightIn(min = 48.dp),
+                                            border = BorderStroke(1.dp, OrionColors.AmberGold.copy(alpha = 0.6f)),
+                                            contentPadding = PaddingValues(horizontal = 10.dp)
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Text("Equip ${roleItem.title}", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text("${roleItem.costBc} BC", style = MonoNumericStyle.copy(fontSize = 11.sp), color = if (player.bc >= roleItem.costBc) OrionColors.AmberGold else OrionColors.TextSecondary)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1115,6 +1136,15 @@ fun DiplomacyScreen(
                     }
 
                     // Covert Espionage Row (agents scale success + counter-espionage)
+                    // Roadmap 5.5: pheromone tracking — swarm races vs biological rivals.
+                    if (player.race in GameData.RACIAL_ESPIONAGE_SPECIALS && rival.category == RaceCategory.BIOLOGICAL) {
+                        Text(
+                            "★ ${GameData.RACIAL_ESPIONAGE_SPECIAL_DESC}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 11.sp,
+                            color = OrionColors.AmberGold
+                        )
+                    }
                     Text(
                         "Spy Network: ${player.spyAgents}/5 agents • Success ${((0.55 + player.spyAgents * 0.10) * 100).toInt()}%",
                         style = MaterialTheme.typography.labelSmall,

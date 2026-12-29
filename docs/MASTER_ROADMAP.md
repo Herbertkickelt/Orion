@@ -51,7 +51,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 3.6 | **Trade Route Web UI** | ✅ | gering | Visuelles Netz aller aktiven Routen auf der Karte |
 | 3.7 | **Colony Food Convoy** | ✅ | mittel | Überschuss-Kolonien versorgen Defizit-Kolonien automatisch |
 | 3.8 | **Consumable Items** | ✅ | gering | Research Data Cube, Diplomatic Gift, Reinforcement Kit |
-| 3.9 | **Leader Items** | 🆕 | gering | Admiral's Flagship, Governor's Seal, Lab Coat |
+| 3.9 | **Leader Items** | ✅ | gering | Admiral's Flagship, Governor's Seal, Lab Coat |
 | 3.10 | **Rogue Trader Posts** | 🆕 | mittel | Neutrale Handelsposten: strategische Ressourcen kaufen |
 
 ---
@@ -79,8 +79,8 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 5.2 | **Racial Ship Hulls** | 🆕 | mittel | 1 Rassen-Rumpf pro Rasse mit eingebautem Bonus |
 | 5.3 | **Racial Government** | ✅ | gering | Start-Regierung erzwungen (Klackon = Hive, Silicoid = Lithocracy) |
 | 5.4 | **Racial Diplomatic Hatred** | ✅ | gering | Draconis ↔ Sylvari: Krieg bei Erstkontakt (Lore-basiert) |
-| 5.5 | **Racial Espionage Special** | 🆕 | gering | Insektoiden: Pheromon-Tracking (+15% EP gegen Biom-Rassen) |
-| 5.6 | **Racial Colony Building** | 🆕 | mittel | 1 exklusives Gebäude pro Rasse (Sylvari: Bio-Garten) |
+| 5.5 | **Racial Espionage Special** | ✅ | gering | Insektoiden: Pheromon-Tracking (+15% EP gegen Biom-Rassen) |
+| 5.6 | **Racial Colony Building** | ✅ | mittel | 1 exklusives Gebäude pro Rasse (Sylvari: Bio-Garten) |
 | 5.7 | **New: Void Nomads** | 🆕 | groß | Flotten-Imperium ohne feste Kolonien (wandert, raidet, handelt) |
 | 5.8 | **New: Silica Network** | 🆕 | groß | Kollektive Intelligenz: geteilte Forschung (alle Kolonien +5%) |
 | 5.9 | **New: Aquatic Merfolk** | 🆕 | mittel | Ozean-Spezialisten: +50% auf Ozean-Welten |

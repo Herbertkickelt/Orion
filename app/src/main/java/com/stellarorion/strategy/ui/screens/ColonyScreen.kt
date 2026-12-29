@@ -483,7 +483,13 @@ private fun ColonyDetailHub(
         // Catalog Category Switcher
         item {
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val tabs = listOf("Buildings (12)", "Hulls (8)", "Designs (${playerEmpire.customDesigns.size})", "Megastructures")
+                val visibleBuildingCount = BuildingType.entries.mapNotNull { GameData.BUILDINGS[it] }
+                    .count { b ->
+                        !planet.buildings.contains(b.id) &&
+                            (b.requiredTechId == null || playerEmpire.researchedTechs.contains(b.requiredTechId)) &&
+                            GameData.canEmpireBuild(playerEmpire, b)
+                    }
+                val tabs = listOf("Buildings ($visibleBuildingCount)", "Hulls (8)", "Designs (${playerEmpire.customDesigns.size})", "Megastructures")
                 tabs.forEachIndexed { idx, label ->
                     val selected = buildCategoryTab == idx
                     OutlinedButton(
@@ -502,10 +508,12 @@ private fun ColonyDetailHub(
         when (buildCategoryTab) {
             0 -> {
                 // Roadmap UX: hide buildings that are already present or still tech-locked.
+                // Roadmap 5.6: racial structures only appear for the race that owns them.
                 val buildings = BuildingType.entries.mapNotNull { GameData.BUILDINGS[it] }
                     .filter { b ->
                         !planet.buildings.contains(b.id) &&
-                            (b.requiredTechId == null || playerEmpire.researchedTechs.contains(b.requiredTechId))
+                            (b.requiredTechId == null || playerEmpire.researchedTechs.contains(b.requiredTechId)) &&
+                            GameData.canEmpireBuild(playerEmpire, b)
                     }
                 if (buildings.isEmpty()) {
                     item { Text("All available structures are already built here.", color = OrionColors.TextSecondary, modifier = Modifier.padding(12.dp), fontSize = 12.sp) }
