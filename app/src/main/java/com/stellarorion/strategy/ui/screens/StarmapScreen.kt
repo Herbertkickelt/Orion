@@ -305,15 +305,41 @@ fun StarmapScreen(
                         )
                     }
                 } else if (mapOverlayMode == MapOverlayMode.TRADE) {
-                    val playerSys = systems.filter { s -> s.planets.any { it.owner == gameState.playerEmpireId } }
-                    if (playerSys.size > 1) {
-                        for (k in 0 until playerSys.size - 1) {
-                            drawLine(
-                                color = OrionColors.AmberGold.copy(alpha = 0.55f),
-                                start = project(playerSys[k].x, playerSys[k].y),
-                                end = project(playerSys[k + 1].x, playerSys[k + 1].y),
-                                strokeWidth = 2.5f,
+                    // Roadmap 3.6: real trade route web — lines to every partner empire's
+                    // holdings; research pacts in green, military access in indigo.
+                    val homeOf = { empireId: String ->
+                        systems.firstOrNull { s -> s.planets.any { it.owner == empireId } }
+                    }
+                    val myHome = homeOf(gameState.playerEmpireId)
+                    val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
+                    if (myHome != null && player != null) {
+                        gameState.empires.forEach { rival ->
+                            if (rival.id == gameState.playerEmpireId) return@forEach
+                            val rivalHome = homeOf(rival.id)
+                            if (rivalHome == null) return@forEach
+                            val hasTrade = player?.tradeRoutes?.any { it.partnerEmpireId == rival.id } == true
+                            val hasResearch = player?.researchPactPartners?.contains(rival.id) == true
+                            val hasAccess = player?.militaryAccessPartners?.contains(rival.id) == true
+                            if (hasTrade) drawLine(
+                                color = OrionColors.AmberGold.copy(alpha = 0.6f),
+                                start = project(myHome.x, myHome.y),
+                                end = project(rivalHome.x, rivalHome.y),
+                                strokeWidth = 3f,
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 8f), dashOffset)
+                            )
+                            if (hasResearch) drawLine(
+                                color = OrionColors.EmeraldSuccess.copy(alpha = 0.5f),
+                                start = project(myHome.x, myHome.y),
+                                end = project(rivalHome.x, rivalHome.y),
+                                strokeWidth = 2.2f,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f), dashOffset)
+                            )
+                            if (hasAccess) drawLine(
+                                color = OrionColors.IndigoAccent.copy(alpha = 0.5f),
+                                start = project(myHome.x, myHome.y),
+                                end = project(rivalHome.x, rivalHome.y),
+                                strokeWidth = 1.8f,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), dashOffset)
                             )
                         }
                     }

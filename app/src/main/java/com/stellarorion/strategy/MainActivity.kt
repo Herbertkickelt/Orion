@@ -418,6 +418,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                 onRotateUnit = { cw -> vm.rotateCombatUnit(cw) },
                 onAttackTarget = { vm.attackCombatTarget(it) },
                 onEndTacticalTurn = { vm.endTacticalTurn() },
+                onRetreat = { vm.retreatCombat() },
                 onConcludeCombat = { vm.concludeCombat() }
             )
         }

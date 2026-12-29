@@ -739,6 +739,8 @@ data class CombatState(
     val isNebula: Boolean = false,
     val isFinished: Boolean = false,
     val winner: String? = null,
+    /** Roadmap 4.8: side that disengaged - surviving fleets escape annihilation. */
+    val retreatedEmpireId: String? = null,
     val lastBeamFromX: Int? = null,
     val lastBeamFromY: Int? = null,
     val lastBeamToX: Int? = null,

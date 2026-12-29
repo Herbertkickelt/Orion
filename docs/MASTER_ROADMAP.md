@@ -48,7 +48,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 3.3 | **Trade Route Piracy** | 🆕 | mittel | Piraten spawnen an Routen, könnnen gejagt werden |
 | 3.4 | **Galactic Market Fluctuation** | ✅ | gering | Preise ändern sich mit Krieg/Frieden/Events |
 | 3.5 | **Black Market** | ✅ | gering | Illegale Käufe: +30% Menge, -10% Reputation |
-| 3.6 | **Trade Route Web UI** | 🆕 | gering | Visuelles Netz aller aktiven Routen auf der Karte |
+| 3.6 | **Trade Route Web UI** | ✅ | gering | Visuelles Netz aller aktiven Routen auf der Karte |
 | 3.7 | **Colony Food Convoy** | 🆕 | mittel | Überschuss-Kolonien versorgen Defizit-Kolonien automatisch |
 | 3.8 | **Consumable Items** | ✅ | gering | Research Data Cube, Diplomatic Gift, Reinforcement Kit |
 | 3.9 | **Leader Items** | 🆕 | gering | Admiral's Flagship, Governor's Seal, Lab Coat |
@@ -63,11 +63,11 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 4.1 | **Damage Type: Explosive** | ✅ | gering | Neue Typ: AO-Schaden (Splash auf angrenzende Einheiten) — Plasma-Torpedo-Designs splashing 35% |
 | 4.2 | **Terrain & Cover** | 🆕 | mittel | Asteroiden = Deckung, Nebel = Tarnung, Planet = Gravitationswelle |
 | 4.3 | **Ship Special Abilities** | 🆕 | mittel | Pro Rumpf-Typ 1 Spez-Fähigkeit (Dreadnought: Bombardement, Scout: Deep Scan) |
-| 4.4 | **Combat Formation Tactics** | 🆕 | gering | Formationen beeinflussen Schild-Ausrichtung automatisch |
+| 4.4 | **Combat Formation Tactics** | ✅ | gering | Formationen beeinflussen Schild-Ausrichtung automatisch |
 | 4.5 | **Auto-Resolve Prediction** | ✅ | gering | Vorschau auch für Auto-Aufgelöste Kämpfe (Stärke-Balken) |
 | 4.6 | **Capture Enemy Ships** | 🆕 | groß | Boarding Pods: kaperte Schiffe und füge sie zur Flotte hinzu |
 | 4.7 | **Fighter Bays** | 🆕 | mittel | Jäger-Drohnen starten pro Kampfrunde |
-| 4.8 | **Retreat Formations** | 🆕 | gering | Rückzug mit Sub-Fleet (nicht ganze Flotte) |
+| 4.8 | **Retreat Formations** | ✅ | gering | Rückzug mit Sub-Fleet (nicht ganze Flotte) |
 
 ---
 

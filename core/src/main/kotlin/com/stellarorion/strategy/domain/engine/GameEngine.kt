@@ -248,6 +248,22 @@ object GameEngine {
     fun spawnShieldFacings(maxShield: Int, facing: Int): List<Int> =
         List(4) { d -> if (d == (facing + 2) % 4) (maxShield + 1) / 2 else maxShield }
 
+    /** Roadmap 4.4: formation tactics steer the shield layout automatically —
+     *  WEDGE boosts the spearhead arc, PHALANX drops the rear penalty, FLANK
+     *  reinforces the side arcs. */
+    fun formationShieldFacings(maxShield: Int, facing: Int, formation: BattleFormation): List<Int> {
+        val rear = (facing + 2) % 4
+        return List(4) { d ->
+            when {
+                formation == BattleFormation.PHALANX -> maxShield
+                formation == BattleFormation.WEDGE && d == facing -> (maxShield * 1.25).roundToInt()
+                formation == BattleFormation.FLANK && d != facing && d != rear -> (maxShield * 1.15).roundToInt()
+                d == rear -> (maxShield + 1) / 2
+                else -> maxShield
+            }
+        }
+    }
+
     fun facingsOf(unit: TacticalUnit): List<Int> =
         unit.shieldFacings.ifEmpty { List(4) { unit.shield } }
 
@@ -2788,7 +2804,7 @@ object GameEngine {
                 maxHp = baseHp,
                 shield = maxShd * 4,
                 maxShield = maxShd,
-                shieldFacings = spawnShieldFacings(maxShd, facing = 1),
+                shieldFacings = formationShieldFacings(maxShd, facing = 1, atkFormation),
                 facing = 1,
                 empImmune = atkEmp?.race == RaceId.MECHANOID,
                 shieldRegen = 10,
@@ -2865,7 +2881,7 @@ object GameEngine {
                     maxHp = custom?.hp ?: hullDef.hp,
                     shield = 120,
                     maxShield = 30,
-                    shieldFacings = spawnShieldFacings((30 * (1.0 + (defEmp?.bonuses?.shieldBonus ?: 0.0) + (defEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0) + (if (defEmp?.race == RaceId.AETHERION) 0.10 else 0.0))).roundToInt().coerceAtLeast(10), facing = 3),
+                    shieldFacings = formationShieldFacings((30 * (1.0 + (defEmp?.bonuses?.shieldBonus ?: 0.0) + (defEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0) + (if (defEmp?.race == RaceId.AETHERION) 0.10 else 0.0))).roundToInt().coerceAtLeast(10), facing = 3, defFormation),
                     facing = 3,
                     empImmune = defEmp?.race == RaceId.MECHANOID,
                     damageType = if (explosive) DamageType.EXPLOSIVE else DamageType.STANDARD,
@@ -2906,6 +2922,17 @@ object GameEngine {
             ),
             turn = 1,
             isNebula = isNebula
+        )
+    }
+
+    fun retreatFromCombat(combat: CombatState, retreatingEmpireId: String): CombatState {
+        if (combat.isFinished) return combat
+        val opponent = if (retreatingEmpireId == combat.attackerEmpireId) combat.defenderEmpireId else combat.attackerEmpireId
+        return combat.copy(
+            isFinished = true,
+            winner = opponent,
+            retreatedEmpireId = retreatingEmpireId,
+            log = combat.log + "T${combat.turn}: [RETREAT] The retreating squadrons break contact — surviving hulls disengage from ${combat.systemId}."
         )
     }
 

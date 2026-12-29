@@ -1756,18 +1756,35 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         val combat = state.activeCombat
         if (combat?.winner != null) {
             val loserId = if (combat.winner == combat.attackerEmpireId) combat.defenderEmpireId else combat.attackerEmpireId
+            // Roadmap 4.8: a retreating side breaks contact — its survivors are NOT annihilated.
+            val escapedId = combat.retreatedEmpireId
             val updatedFleets = state.fleets.filterNot { f ->
-                f.empireId == loserId && f.originSystemId == combat.systemId && f.targetSystemId == null
+                f.empireId == loserId && f.empireId != escapedId && f.originSystemId == combat.systemId && f.targetSystemId == null
             }.map { f ->
                 if (f.empireId == combat.winner && f.originSystemId == combat.systemId) {
                     f.copy(ships = f.ships.map { it.copy(xp = it.xp + 30, vetLevel = min(3, (it.xp + 30) / 30)) })
                 } else f
             }
             _gameState.value = state.copy(fleets = updatedFleets, activeCombat = null)
-            logMessage("Orbital battle at ${systemName(combat.systemId)} concluded.")
+            logMessage(
+                if (escapedId != null) "Surviving squadrons retreated from ${systemName(combat.systemId)}."
+                else "Orbital battle at ${systemName(combat.systemId)} concluded."
+            )
         } else {
             _gameState.value = state.copy(activeCombat = null)
         }
+    }
+
+    /** Roadmap 4.8: disengage from the active tactical battle with the surviving sub-fleet. */
+    fun retreatCombat() {
+        val state = _gameState.value
+        val combat = state.activeCombat ?: return
+        if (combat.isFinished) return
+        sound.playClick()
+        _gameState.value = state.copy(
+            activeCombat = GameEngine.retreatFromCombat(combat, state.playerEmpireId)
+        )
+        syncMpState()
     }
 
     /** Roadmap #11: purchase elite equipment for the pending invasion (20 BC per squad). */

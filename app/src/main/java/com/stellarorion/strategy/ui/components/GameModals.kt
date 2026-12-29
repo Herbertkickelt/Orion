@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
@@ -331,6 +332,7 @@ fun TacticalCombatDialog(
     onRotateUnit: (Boolean) -> Unit,
     onAttackTarget: (String) -> Unit,
     onEndTacticalTurn: () -> Unit,
+    onRetreat: () -> Unit,
     onConcludeCombat: () -> Unit
 ) {
     val accent = LocalHudAccent.current
@@ -650,8 +652,13 @@ fun TacticalCombatDialog(
                         ) {
                             Text("End Turn", fontWeight = FontWeight.Bold)
                         }
-                        OutlinedButton(onClick = onConcludeCombat, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text("Retreat", fontSize = 11.sp)
+                        OutlinedButton(
+                            onClick = onRetreat,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            border = BorderStroke(1.dp, OrionColors.CrimsonDanger.copy(alpha = 0.7f))
+                        ) {
+                            Icon(Icons.Default.Logout, contentDescription = null, tint = OrionColors.CrimsonDanger, modifier = Modifier.size(15.dp))
+                            Text("Retreat", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
                         }
                     } else {
                         Button(
