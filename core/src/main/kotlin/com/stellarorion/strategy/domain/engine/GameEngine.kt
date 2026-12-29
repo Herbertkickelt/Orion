@@ -8,6 +8,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -37,6 +38,29 @@ object GameEngine {
         "Polaris", "Canopus", "Arcturus", "Spica", "Betelgeuse", "Aldebaran", "Procyon", "Fomalhaut",
         "Regulus", "Castor", "Pollux", "Bellatrix", "Alnitak", "Saiph", "Mirfak", "Achernar",
         "Diphda", "Hamal", "Rastaban", "Eltanin", "Sadr", "Alpheratz", "Nunki", "Shaula", "Girtab", "Enif"
+    )
+
+    /** Real spectral classes for the catalog stars (astronomy: Sol G2V, Sirius A1V,
+     *  Betelgeuse M1Ia, Rigel B8Ia, Arcturus K1.5III...). Wormhole endpoints stay PULSAR. */
+    private val realStarClasses = mapOf(
+        "Sol" to StarSpectralClass.YELLOW_G, "Vega" to StarSpectralClass.WHITE_A,
+        "Altair" to StarSpectralClass.WHITE_A, "Sirius" to StarSpectralClass.WHITE_A,
+        "Rigel" to StarSpectralClass.BLUE_O, "Orion" to StarSpectralClass.BLUE_O,
+        "Centauri" to StarSpectralClass.YELLOW_G, "Deneb" to StarSpectralClass.WHITE_A,
+        "Antares" to StarSpectralClass.RED_M, "Capella" to StarSpectralClass.YELLOW_G,
+        "Polaris" to StarSpectralClass.YELLOW_G, "Canopus" to StarSpectralClass.WHITE_A,
+        "Arcturus" to StarSpectralClass.ORANGE_K, "Spica" to StarSpectralClass.BLUE_O,
+        "Betelgeuse" to StarSpectralClass.RED_M, "Aldebaran" to StarSpectralClass.ORANGE_K,
+        "Procyon" to StarSpectralClass.YELLOW_G, "Fomalhaut" to StarSpectralClass.WHITE_A,
+        "Regulus" to StarSpectralClass.BLUE_O, "Castor" to StarSpectralClass.WHITE_A,
+        "Pollux" to StarSpectralClass.ORANGE_K, "Bellatrix" to StarSpectralClass.BLUE_O,
+        "Alnitak" to StarSpectralClass.BLUE_O, "Saiph" to StarSpectralClass.BLUE_O,
+        "Mirfak" to StarSpectralClass.YELLOW_G, "Achernar" to StarSpectralClass.BLUE_O,
+        "Diphda" to StarSpectralClass.ORANGE_K, "Hamal" to StarSpectralClass.ORANGE_K,
+        "Rastaban" to StarSpectralClass.YELLOW_G, "Eltanin" to StarSpectralClass.ORANGE_K,
+        "Sadr" to StarSpectralClass.YELLOW_G, "Alpheratz" to StarSpectralClass.BLUE_O,
+        "Nunki" to StarSpectralClass.BLUE_O, "Shaula" to StarSpectralClass.BLUE_O,
+        "Girtab" to StarSpectralClass.BLUE_O, "Enif" to StarSpectralClass.ORANGE_K
     )
 
     private val senatePool = listOf(
@@ -755,7 +779,7 @@ object GameEngine {
                 planets = planets,
                 isOrion = sysName == "Orion",
                 nebula = i % 5 == 0,
-                spectralClass = if (wormholeTarget != null) StarSpectralClass.PULSAR else spectralPool[i % spectralPool.size],
+                spectralClass = if (wormholeTarget != null) StarSpectralClass.PULSAR else realStarClasses[sysName] ?: spectralPool[i % spectralPool.size],
                 anomaly = anomaly,
                 exploredBy = if (isHomeworld) listOf(ownerEmpire!!.id) else emptyList(),
                 wormholeTargetId = wormholeTarget,
@@ -808,7 +832,49 @@ object GameEngine {
         )
     }
 
+    /** Solar neighborhood catalog (same order as [systemNames]): RA in degrees,
+     *  approximate distance in light years. Drives the NEIGHBORHOOD galaxy layout. */
+    private val neighborhoodStarData = listOf(
+        0f to 0f,         // Sol
+        279.4f to 25f,    // Vega
+        297.7f to 16.7f,  // Altair
+        101.3f to 8.6f,   // Sirius
+        78.6f to 860f,    // Rigel
+        83.6f to 1300f,   // Orion (Trapezium)
+        220.0f to 4.4f,   // Alpha Centauri
+        310.3f to 2600f,  // Deneb
+        247.3f to 550f,   // Antares
+        79.2f to 43f,     // Capella
+        37.9f to 433f,    // Polaris
+        95.9f to 310f,    // Canopus
+        214.2f to 36.7f,  // Arcturus
+        201.3f to 250f,   // Spica
+        88.8f to 640f,    // Betelgeuse
+        68.9f to 65f,     // Aldebaran
+        114.8f to 11.5f,  // Procyon
+        344.4f to 25f,    // Fomalhaut
+        152.1f to 79f,    // Regulus
+        113.6f to 51f,    // Castor
+        116.3f to 34f,    // Pollux
+        81.3f to 250f,    // Bellatrix
+        85.2f to 1200f,   // Alnitak
+        86.9f to 650f,    // Saiph
+        51.1f to 510f,    // Mirfak
+        24.4f to 139f,    // Achernar
+        10.9f to 96f,     // Diphda
+        31.6f to 66f,     // Hamal
+        262.7f to 380f,   // Rastaban
+        269.2f to 154f,   // Eltanin
+        305.6f to 1800f,  // Sadr
+        2.1f to 97f,      // Alpheratz
+        283.8f to 228f,   // Nunki
+        263.4f to 570f,   // Shaula
+        265.5f to 480f,   // Girtab
+        326.0f to 690f    // Enif
+    )
+
     private fun generateGalaxyCoordinates(count: Int, shape: GalaxyShape): List<Pair<Float, Float>> {
+        if (shape == GalaxyShape.NEIGHBORHOOD) return neighborhoodLayout(count)
         val placed = mutableListOf<Pair<Float, Float>>()
         for (i in 0 until count) {
             var bestX = 0.5f
@@ -860,6 +926,40 @@ object GameEngine {
             placed.add(bestX to bestY)
         }
         return placed
+    }
+
+    /** Real solar-neighborhood layout: RA as angle, log-scaled distance from Sol,
+     *  plus a deterministic repulsion pass so projected neighbors (Sirius/Procyon)
+     *  keep map separation. Fixed data — fully deterministic, no RNG. */
+    private fun neighborhoodLayout(count: Int): List<Pair<Float, Float>> {
+        val maxLog = log10(2601.0)
+        val pts = (0 until count).map { i ->
+            val (ra, dist) = neighborhoodStarData[i % neighborhoodStarData.size]
+            val radius = if (dist <= 0f) 0f else (log10(1.0 + dist) / maxLog).toFloat() * 0.42f
+            val ang = (ra * PI / 180.0).toFloat()
+            (0.5f + cos(ang) * radius) to (0.5f + sin(ang) * radius)
+        }.toMutableList()
+        val minSep = 0.075f
+        repeat(24) {
+            for (a in pts.indices) for (b in a + 1 until pts.size) {
+                val dx = pts[b].first - pts[a].first
+                val dy = pts[b].second - pts[a].second
+                val d = hypot(dx, dy)
+                if (d in 1e-4f..(minSep - 1e-4f)) {
+                    val push = (minSep - d) / 2f
+                    val ux = dx / d
+                    val uy = dy / d
+                    pts[a] = (pts[a].first - ux * push) to (pts[a].second - uy * push)
+                    pts[b] = (pts[b].first + ux * push) to (pts[b].second + uy * push)
+                } else if (d <= 1e-4f) {
+                    pts[b] = (pts[b].first + minSep / 2f) to pts[b].second
+                }
+            }
+            for (i in pts.indices) {
+                pts[i] = pts[i].first.coerceIn(0.08f, 0.92f) to pts[i].second.coerceIn(0.08f, 0.92f)
+            }
+        }
+        return pts
     }
 
     private fun roman(n: Int): String = when (n) {

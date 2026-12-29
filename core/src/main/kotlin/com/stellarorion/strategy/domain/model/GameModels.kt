@@ -788,7 +788,8 @@ enum class GalaxyShape(val displayName: String) {
     SPIRAL("Spiral Galaxy"),
     RING("Ring Halo"),
     CLUSTER("Dense Clusters"),
-    ELLIPTICAL("Elliptical Core")
+    ELLIPTICAL("Elliptical Core"),
+    NEIGHBORHOOD("Solar Neighborhood (real star positions)")
 }
 
 @Serializable

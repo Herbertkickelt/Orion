@@ -895,7 +895,8 @@ private fun CampaignConfigPanel(
                         GalaxyShape.SPIRAL to "Spiral",
                         GalaxyShape.RING to "Ring",
                         GalaxyShape.CLUSTER to "Cluster",
-                        GalaxyShape.ELLIPTICAL to "Elliptical"
+                        GalaxyShape.ELLIPTICAL to "Elliptical",
+                        GalaxyShape.NEIGHBORHOOD to "Real Stars"
                     ).forEach { (shape, label) ->
                         val active = galaxyShape == shape
                         OutlinedButton(

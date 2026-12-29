@@ -209,6 +209,10 @@ fun StarmapScreen(
                 }
 
                 val systems = gameState.systems
+                // Roadmap LOD: the map refines itself as you zoom in — decluttered
+                // overview, labels & detail markers appear at tactical zoom.
+                val showLabels = zoom >= 1.2f
+                val showDetailIcons = zoom >= 1.45f
                 // Hyperlanes
                 for (i in systems.indices) {
                     val a = systems[i]
@@ -377,7 +381,7 @@ fun StarmapScreen(
                         )
                     }
 
-                    if (sys.starbase != null) {
+                    if (sys.starbase != null && showDetailIcons) {
                         drawCircle(
                             color = OrionColors.AmberGold.copy(alpha = 0.9f),
                             radius = 16f,
@@ -415,7 +419,7 @@ fun StarmapScreen(
                         center = pos
                     )
 
-                    if (sys.anomaly != null && isExplored && !sys.anomalyScannedBy.contains(gameState.playerEmpireId)) {
+                    if (sys.anomaly != null && isExplored && showDetailIcons && !sys.anomalyScannedBy.contains(gameState.playerEmpireId)) {
                         drawCircle(
                             color = OrionColors.EmeraldSuccess,
                             radius = 4f,
@@ -425,7 +429,7 @@ fun StarmapScreen(
 
                     // Border outpost ring (roadmap #24): outpost owner color.
                     val outpostOwner = sys.outpostOwnerId
-                    if (isExplored && outpostOwner != null && sys.planets.all { it.owner != outpostOwner }) {
+                    if (isExplored && showDetailIcons && outpostOwner != null && sys.planets.all { it.owner != outpostOwner }) {
                         val oc = Color(gameState.empires.firstOrNull { it.id == outpostOwner }?.colorHex ?: 0xFF94A3B8)
                         drawCircle(
                             color = oc.copy(alpha = 0.8f),
@@ -447,17 +451,19 @@ fun StarmapScreen(
                         drawPath(diamond, color = Color.White, style = Stroke(width = 1.5f))
                     }
 
-                    labelPaint.color = when {
-                        sys.id == selectedSystemId -> accent.toArgb()
-                        !isExplored -> Color(0xFF94A3B8).toArgb()
-                        else -> OrionColors.TextPrimary.toArgb()
+                    if (showLabels || sys.id == selectedSystemId) {
+                        labelPaint.color = when {
+                            sys.id == selectedSystemId -> accent.toArgb()
+                            !isExplored -> Color(0xFF94A3B8).toArgb()
+                            else -> OrionColors.TextPrimary.toArgb()
+                        }
+                        drawContext.canvas.nativeCanvas.drawText(
+                            if (isExplored) sys.name else "${sys.name} ?",
+                            pos.x,
+                            pos.y + 30f,
+                            labelPaint
+                        )
                     }
-                    drawContext.canvas.nativeCanvas.drawText(
-                        if (isExplored) sys.name else "${sys.name} ?",
-                        pos.x,
-                        pos.y + 30f,
-                        labelPaint
-                    )
                 }
 
                 // Fleets directional chevron markers
