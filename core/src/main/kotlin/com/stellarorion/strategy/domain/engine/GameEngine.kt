@@ -546,7 +546,7 @@ object GameEngine {
         if (members.size < 2) return
         val target = members.maxWithOrNull(
             compareBy<Empire> { it.status.values.count { s -> s == DiplomaticStatus.WAR } }
-                .thenBy { it.relations.values.sum() }
+                .thenByDescending { it.relations.values.sum() }
         ) ?: return
         if (target.status.values.count { it == DiplomaticStatus.WAR } == 0 &&
             members.none { m -> m.id != target.id && m.relations[target.id]?.let { r -> r < 35 } == true }

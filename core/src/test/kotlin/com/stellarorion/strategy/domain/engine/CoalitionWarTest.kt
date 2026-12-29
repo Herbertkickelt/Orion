@@ -46,10 +46,12 @@ class CoalitionWarTest {
     fun `tie breaks toward the least liked empire`() {
         val hated = empire("hated", relations = mapOf("emp_1" to 10, "emp_2" to 10, "emp_3" to 10))
         val liked = empire("liked", relations = mapOf("emp_1" to 80, "emp_2" to 80, "emp_3" to 80))
-        val others = (1..3).map { empire("emp_$it", wars = 1) }
+        val others = (1..3).map {
+            empire("emp_$it", relations = mapOf("hated" to 10, "liked" to 50, "emp_next" to 60))
+        }
         val empires = (others + hated + liked).toMutableList()
         GameEngine.enactCoalitionWar(empires, mutableListOf(), mutableListOf(), 10)
-        // Both candidates are war-free; the council picks the pariah.
+        // War-free candidates: the council picks the pariah (lowest relations sum).
         assertEquals(DiplomaticStatus.WAR, empires.first { it.id == "emp_1" }.status["hated"])
         assertEquals(null, empires.first { it.id == "emp_1" }.status["liked"])
     }
