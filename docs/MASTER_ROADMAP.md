@@ -28,7 +28,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 |---|---|---|---|---|
 | 2.1 | **Senate President** | ✅ | mittel | Wählbar alle 20 Runden, 2× Votes + Veto (MoO2 OGC) |
 | 2.2 | **Resolution Tiers** | ✅ | mittel | 3 Stufen: Resolution (50%) / Directive (66%) / Law (80%) |
-| 2.3 | **Galactic Defense Force** | 🆕 | mittel | Gemeinsame Senatsflotte, finanziert von allen |
+| 2.3 | **Galactic Defense Force** | ✅ | mittel | Gemeinsame Senatsflotte, finanziert von allen |
 | 2.4 | **Diplomatic Sanctions** | ✅ | gering | Sanktionen gegen Kriegstreiber (-30% Trade) |
 | 2.5 | **Denounce System** | ✅ | gering | Öffentliche Verurteilung (-10 Rep für Ziel) |
 | 2.6 | **Coalition Wars** | ✅ | mittel | Senats-Resolution: Gemeinsamer Krieg (alle greifen an) |
@@ -78,7 +78,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 5.1 | **Racial Tech Branches** | 🆕 | groß | 3-4 exklusive Techs pro Rasse (25 Rassen × 3 = 75 neue Techs) |
 | 5.2 | **Racial Ship Hulls** | 🆕 | mittel | 1 Rassen-Rumpf pro Rasse mit eingebautem Bonus |
 | 5.3 | **Racial Government** | ✅ | gering | Start-Regierung erzwungen (Klackon = Hive, Silicoid = Lithocracy) |
-| 5.4 | **Racial Diplomatic Hatred** | 🆕 | gering | Draconis ↔ Sylvari: Krieg bei Erstkontakt (Lore-basiert) |
+| 5.4 | **Racial Diplomatic Hatred** | ✅ | gering | Draconis ↔ Sylvari: Krieg bei Erstkontakt (Lore-basiert) |
 | 5.5 | **Racial Espionage Special** | 🆕 | gering | Insektoiden: Pheromon-Tracking (+15% EP gegen Biom-Rassen) |
 | 5.6 | **Racial Colony Building** | 🆕 | mittel | 1 exklusives Gebäude pro Rasse (Sylvari: Bio-Garten) |
 | 5.7 | **New: Void Nomads** | 🆕 | groß | Flotten-Imperium ohne feste Kolonien (wandert, raidet, handelt) |

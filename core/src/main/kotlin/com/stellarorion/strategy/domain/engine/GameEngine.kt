@@ -81,13 +81,45 @@ object GameEngine {
         SenateMotion("res_trade_league", "Grand Trade League", "All empires gain +10% production and +10% trade.", SenateTier.LAW),
         SenateMotion("res_expel_crisis", "Expel Crisis Empire", "Crisis empire loses all starbases and fleets are weakened.", SenateTier.RESOLUTION),
         SenateMotion("res_forced_peace", "Forced Peace Decree", "Forces immediate peace between all warring members.", SenateTier.DIRECTIVE),
-        SenateMotion("res_coalition_war", "Coalition War Decree", "The council declares joint war on the most aggressive empire — every member attacks.", SenateTier.DIRECTIVE)
+        SenateMotion("res_coalition_war", "Coalition War Decree", "The council declares joint war on the most aggressive empire — every member attacks.", SenateTier.DIRECTIVE),
+        SenateMotion("res_defense_force", "Galactic Defense Force", "All council members fund a joint peacekeeping flotilla that defends any member colony under attack.", SenateTier.LAW)
     )
 
     /** Roadmap 2.2: exact-fraction tier check — aye must also outnumber nay. */
     fun senatePassesTier(votesFor: Int, votesAgainst: Int, tier: SenateTier): Boolean {
         if (votesFor <= votesAgainst || votesFor + votesAgainst <= 0) return false
         return votesFor * tier.den >= (votesFor + votesAgainst) * tier.num
+    }
+
+    // ==================== GALACTIC DEFENSE FORCE (roadmap 2.3) ====================
+
+    /** Deployment cost of one GDF peacekeeper, paid from the fund at combat start. */
+    private const val GDF_UNIT_COST = 50
+
+    /** Council membership: every empire takes part — only the crisis intruder stands outside. */
+    fun isSenateMember(empireId: String): Boolean = empireId != "emp_crisis"
+
+    /** Does the joint flotilla sortie for this defender? Law enacted, fund stocked, defender a
+     *  paying member — and the flotilla never fires on its own financiers, so it stays neutral
+     *  whenever the attacker is a paying member too (sanctioned aggressors lose that shield). */
+    fun gdfDefends(senate: SenateState, defenderId: String, attackerId: String): Boolean {
+        if (!senate.enactedLaws.contains("res_defense_force")) return false
+        if (senate.gdfFund < GDF_UNIT_COST) return false
+        if (!isSenateMember(defenderId) || senate.sanctionedEmpireIds.contains(defenderId)) return false
+        return !isSenateMember(attackerId) || senate.sanctionedEmpireIds.contains(attackerId)
+    }
+
+    /** Roadmap 2.3: peacekeepers committed to a battle are paid from the fund exactly once -
+     *  the charged flag on the combat guards against double billing the same engagement. */
+    fun commitGdfIntervention(senate: SenateState, combat: CombatState): Pair<SenateState, CombatState> {
+        val committed = combat.units.count { it.designId == "gdf_peacekeeper" }
+        if (committed <= 0 || combat.gdfCharged) return senate to combat
+        return senate.copy(gdfFund = max(0, senate.gdfFund - committed * GDF_UNIT_COST)) to combat.copy(gdfCharged = true)
+    }
+
+    fun commitGdfIntervention(state: GameState, combat: CombatState): GameState {
+        val (senate, chargedCombat) = commitGdfIntervention(state.senate, combat)
+        return state.copy(senate = senate, activeCombat = chargedCombat)
     }
 
     private val civilianHulls = setOf("colony_ship", "transport_ship", "science_vessel")
@@ -565,6 +597,29 @@ object GameEngine {
         summary.add("COALITION WAR: the senate unites against ${target.name}.")
     }
 
+    /** Roadmap 5.4: ancient racial hatred — lore-enemy pairs (Draconis↔Sylvari...) ignite
+     *  their war at first contact: WAR both ways, relations floor at 10. */
+    fun applyRacialHatred(empires: List<Empire>, logs: MutableList<String>, turn: Int): List<Empire> {
+        val out = empires.toMutableList()
+        for (i in out.indices) {
+            for (j in i + 1 until out.size) {
+                val a = out[i]
+                val b = out[j]
+                if ((a.race to b.race) !in GameData.DIPLOMATIC_HATRED) continue
+                out[i] = a.copy(
+                    status = a.status + (b.id to DiplomaticStatus.WAR),
+                    relations = a.relations + (b.id to minOf(a.relations[b.id] ?: 50, 10))
+                )
+                out[j] = b.copy(
+                    status = b.status + (a.id to DiplomaticStatus.WAR),
+                    relations = b.relations + (a.id to minOf(b.relations[a.id] ?: 50, 10))
+                )
+                logs.add("Turn $turn: Ancient racial hatred ignites war between ${a.name} and ${b.name}.")
+            }
+        }
+        return out
+    }
+
     /** Roadmap 3.2: luxury resources currently enjoyed by an empire. */
     fun luxuryBonuses(state: GameState, empireId: String): List<LuxuryDef> =
         state.systems.flatMap { it.planets }
@@ -769,6 +824,12 @@ object GameEngine {
             "res_peace_summit" -> if (atWar) 0.25 else 0.70
             "res_colonial_fund" -> 0.70
             "res_mutual_defense" -> 0.50
+            // Roadmap 2.3: the weak and the embattled want council protection,
+            // undisputed military powers resist a shared flotilla.
+            "res_defense_force" -> when {
+                isTopMilitary && !atWar -> 0.15
+                else -> 0.75
+            }
             else -> 0.50
         }
         return engineRandom.nextFloat() < supportChance
@@ -991,13 +1052,19 @@ object GameEngine {
         }
 
         val allEmpiresRaw = humanEmpires + aiEmpires
-        val allEmpires = allEmpiresRaw.mapIndexed { idx, emp ->
-            val others = allEmpiresRaw.filter { it.id != emp.id }
-            emp.copy(
-                relations = others.associate { it.id to (50 - (idx * 8) + engineRandom.nextInt(-10, 11)) },
-                status = others.associate { it.id to DiplomaticStatus.PEACE }
-            )
-        }
+        // Roadmap 5.4: lore-enemies open the campaign at war — "war at first contact".
+        val hatredLogs = mutableListOf<String>()
+        val allEmpires = applyRacialHatred(
+            allEmpiresRaw.mapIndexed { idx, emp ->
+                val others = allEmpiresRaw.filter { it.id != emp.id }
+                emp.copy(
+                    relations = others.associate { it.id to (50 - (idx * 8) + engineRandom.nextInt(-10, 11)) },
+                    status = others.associate { it.id to DiplomaticStatus.PEACE }
+                )
+            },
+            hatredLogs,
+            1
+        )
 
         val systemCount = when (settings.galaxySize) {
             GalaxySize.SMALL -> 14
@@ -1134,7 +1201,7 @@ object GameEngine {
             systems = revealAroundColonies(systems, allEmpires),
             fleets = initialFleets,
             settings = settings,
-            lastTurnSummary = listOf("Campaign initialized across ${systems.size} charted star systems (${settings.researchMode.displayName}).")
+            lastTurnSummary = listOf("Campaign initialized across ${systems.size} charted star systems (${settings.researchMode.displayName}).") + hatredLogs
         )
     }
 
@@ -1321,6 +1388,8 @@ object GameEngine {
 
         // Imperial build queue (roadmap #31): declared outside the per-empire loop.
         var empireQueue = state.empireBuildQueue.toMutableList()
+        // Roadmap 2.3: GDF levies collected this turn (human share + AI share).
+        var gdfLevyCollected = 0
                 for (hEmp in humanEmpires) {
             var emp = empires.first { it.id == hEmp.id }
             var totalBcDelta = 0
@@ -1808,6 +1877,10 @@ object GameEngine {
                 systems.sumOf { s -> s.planets.count { it.owner == emp.id && it.specialization == PlanetSpecialization.TRADE } } * 15
             // Senate laws: Colonial Development Fund & Mutual Defense Doctrine.
             val colonialFundIncome = if (senate.enactedLaws.contains("res_colonial_fund")) colonyCount * 3 else 0
+            // Roadmap 2.3: Galactic Defense Force levy — every council member funds the joint flotilla
+            // (sanctioned empires are frozen out of council benefits and pay nothing).
+            val gdfLevy = if (senate.enactedLaws.contains("res_defense_force") && hEmp.id !in senate.sanctionedEmpireIds) 2 + colonyCount else 0
+            gdfLevyCollected += gdfLevy
             val tradeLeagueBonus = if (senate.enactedLaws.contains("res_trade_league")) 0.10 else 0.0
             val mutualDefenseActive = senate.enactedLaws.contains("res_mutual_defense")
             val alliedTradeBonus = if (mutualDefenseActive) {
@@ -1860,7 +1933,7 @@ object GameEngine {
 
             val epGain = (totalEpGain * (1.0 + emp.bonuses.espionageBonus + luxEspionage + polShadow + techCount(emp, "comp_16") * 0.15 +
                 (if (emp.race == RaceId.ZEEDIAN) 0.35 else 0.0) + (if (emp.race == RaceId.VESPERA) 0.25 else 0.0))).roundToInt()
-            val netBc = totalBcDelta + tradeRouteIncome + colonialFundIncome + (tradeRouteIncome * alliedTradeBonus).roundToInt() - fleetUpkeep
+            val netBc = totalBcDelta + tradeRouteIncome + colonialFundIncome + (tradeRouteIncome * alliedTradeBonus).roundToInt() - fleetUpkeep - gdfLevy
             val nextScore = (colonyCount * 50) + (updatedResearched.size * 35) + (empFleets.sumOf { f -> f.ships.sumOf { it.count } } * 15) + ((emp.bc + netBc) / 25)
 
             emp = emp.copy(
@@ -2052,7 +2125,7 @@ object GameEngine {
         }
 
         // 3. AI Empires Turn
-        val aiOutcome = runAITurn(empires, systems, fleets, nextTurn, state.settings.difficulty, state.senate.enactedLaws)
+        val aiOutcome = runAITurn(empires, systems, fleets, nextTurn, state.settings.difficulty, senate)
         empires.clear()
         empires.addAll(aiOutcome.empires)
         systems = aiOutcome.systems.toMutableList()
@@ -2069,6 +2142,14 @@ object GameEngine {
         systems = revealAroundColonies(systems, empires).toMutableList()
         // Roadmap 2.8: military access partners share their star charts.
         systems = shareAccessCharts(systems, empires).toMutableList()
+
+        // Roadmap 2.3: the collected GDF levies flow into the joint flotilla fund.
+        val gdfLevyTotal = gdfLevyCollected + aiOutcome.gdfLevy
+        if (senate.enactedLaws.contains("res_defense_force") && gdfLevyTotal > 0) {
+            senate = senate.copy(gdfFund = senate.gdfFund + gdfLevyTotal)
+            logs.add("Turn $nextTurn [SENATE]: Galactic Defense Force levy collected: +$gdfLevyTotal BC (fund: ${senate.gdfFund} BC).")
+            summary.add("GDF LEVY: $gdfLevyTotal BC — defense fund at ${senate.gdfFund} BC.")
+        }
 
         // 4. Galactic Senate: auto-resolve stale sessions, then open new ones.
         senate = resolveStaleSenateSession(senate, empires, systems, fleets, nextTurn, logs, summary)
@@ -2228,9 +2309,21 @@ object GameEngine {
             else -> state.status
         }
 
-        val activeCombat = if (combatTriggeredSystem != null && combatAttackerId != null && combatEnemyId != null) {
-            createCombatState(combatTriggeredSystem!!.id, combatAttackerId!!, combatEnemyId!!, state.copy(empires = empires, systems = systems, fleets = fleets))
+        var activeCombat = if (combatTriggeredSystem != null && combatAttackerId != null && combatEnemyId != null) {
+            createCombatState(combatTriggeredSystem!!.id, combatAttackerId!!, combatEnemyId!!, state.copy(empires = empires, systems = systems, fleets = fleets, senate = senate))
         } else null
+
+        // Roadmap 2.3: peacekeepers committed to this battle are paid from the GDF fund exactly once.
+        if (activeCombat != null && !activeCombat.gdfCharged) {
+            val gdfCommitted = activeCombat.units.count { it.designId == "gdf_peacekeeper" }
+            if (gdfCommitted > 0) {
+                val charged = commitGdfIntervention(senate, activeCombat)
+                senate = charged.first
+                activeCombat = charged.second
+                logs.add("Turn $nextTurn [SENATE]: Galactic Defense Force intervention — $gdfCommitted peacekeepers deployed (fund: ${senate.gdfFund} BC).")
+                summary.add("GDF INTERVENTION: $gdfCommitted peacekeepers defend the member colony!")
+            }
+        }
 
         // 6. Story arc "The Antares Key" (roadmap #13): staged objectives with rewards.
         if (!storyArc.completed) {
@@ -2455,7 +2548,9 @@ object GameEngine {
         val logs: List<String>,
         val summary: List<String>,
         val attack: AIAttack?,
-        val proposal: DiplomaticProposal? = null
+        val proposal: DiplomaticProposal? = null,
+        /** Roadmap 2.3: total GDF levy paid by AI council members this turn. */
+        val gdfLevy: Int = 0
     )
 
     private fun runAITurn(
@@ -2464,7 +2559,7 @@ object GameEngine {
         inputFleets: List<Fleet>,
         turnNum: Int,
         difficulty: Difficulty,
-        senateLaws: List<String>
+        senate: SenateState
     ): AIOutcome {
         val empires = inputEmpires.toMutableList()
         var systems = inputSystems.toMutableList()
@@ -2475,6 +2570,9 @@ object GameEngine {
         val humans = empires.filter { it.isPlayer }
         val humanIds = humans.map { it.id }.toSet()
         var proposal: DiplomaticProposal? = null
+        // Roadmap 2.3: GDF levy basis — colony counts as the turn opens (mirrors the human economy loop).
+        val coloniesAtStart = inputEmpires.associate { it.id to colonyCountOf(inputSystems, it.id) }
+        var gdfLevyTotal = 0
 
         // Coalition coordination (roadmap #6): crisis fleet position for swarm tactics.
         val crisisFleetSystem = fleets.firstOrNull { f -> f.empireId == "emp_crisis" }?.let { f ->
@@ -2743,9 +2841,12 @@ object GameEngine {
                             val raidOwner = raidTarget?.owner
                             if (raidTarget != null && raidOwner != null) {
                                 val defenderId = raidOwner
+                                // Roadmap 2.3: a funded Galactic Defense Force counts as orbital defense —
+                                // the raid becomes a battle (GDF peacekeepers included) instead of an auto-invasion.
                                 val defended = fleets.any { it.empireId == defenderId && it.originSystemId == targetSys.id && it.targetSystemId == null && warshipStrength(it) > 0 } ||
                                     targetSys.starbase != null ||
-                                    targetSys.planets.any { it.owner == defenderId && it.buildings.contains(BuildingType.MISSILE_BASE) }
+                                    targetSys.planets.any { it.owner == defenderId && it.buildings.contains(BuildingType.MISSILE_BASE) } ||
+                                    gdfDefends(senate, defenderId, emp.id)
                                 val transports = remainingShips.filter { it.designId == "transport_ship" }.sumOf { it.count }
                                 if (defended || transports == 0) {
                                     if (defended && warshipStrength(fleet) > 0 && attack == null) {
@@ -2804,13 +2905,17 @@ object GameEngine {
             val colonies = systems.sumOf { s -> s.planets.count { it.owner == emp.id } }
             val shipCount = fleets.filter { it.empireId == emp.id }.sumOf { f -> f.ships.sumOf { it.count } }
             // Senate law: Colonial Development Fund (+3 BC per colony, all empires).
-            val senateFundIncome = if (senateLaws.contains("res_colonial_fund")) colonies * 3 else 0
+            val senateFundIncome = if (senate.enactedLaws.contains("res_colonial_fund")) colonies * 3 else 0
+            // Roadmap 2.3: GDF levy — AI council members pay their share (turn-start colony basis).
+            val gdfLevy = if (senate.enactedLaws.contains("res_defense_force") && emp.id != "emp_crisis" &&
+                !senate.sanctionedEmpireIds.contains(emp.id)) 2 + (coloniesAtStart[emp.id] ?: 0) else 0
+            gdfLevyTotal += gdfLevy
             val aiOutpostIncome = systems.count { it.outpostOwnerId == emp.id } * 2
             val aiTradeHubIncome = systems.sumOf { s -> s.planets.count { it.owner == emp.id && it.specialization == PlanetSpecialization.TRADE } } * 15
             val aiRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.personality.tradeBonus)).roundToInt()
-            val nextScore = (colonies * 50) + (researched.size * 35) + (shipCount * 15) + ((emp.bc + bcDelta + senateFundIncome + aiOutpostIncome + aiTradeHubIncome + aiRouteIncome) / 25)
+            val nextScore = (colonies * 50) + (researched.size * 35) + (shipCount * 15) + ((emp.bc + bcDelta + senateFundIncome + aiOutpostIncome + aiTradeHubIncome + aiRouteIncome - gdfLevy) / 25)
             empires[i] = emp.copy(
-                bc = emp.bc + bcDelta + senateFundIncome + aiOutpostIncome + aiTradeHubIncome + aiRouteIncome,
+                bc = emp.bc + bcDelta + senateFundIncome + aiOutpostIncome + aiTradeHubIncome + aiRouteIncome - gdfLevy,
                 alloys = emp.alloys + alloyDelta - alloysSpent,
                 status = status,
                 relations = relations,
@@ -2881,14 +2986,15 @@ object GameEngine {
             }
         }
 
-        return AIOutcome(empires, systems, fleets, logs, summary, attack, proposal)
+        return AIOutcome(empires, systems, fleets, logs, summary, attack, proposal, gdfLevyTotal)
     }
 
     /**
      * Battle for a system. Only fleets sitting in orbit take part. The attacker needs at least one warship
      * there, otherwise there is nothing to fight with and null is returned. The defender fields its own
-     * orbiting fleet, the starbase and an orbital battery on colonies with a Surface Missile Base; with
-     * nothing to defend, the battle ends at once in the attacker's favour.
+     * orbiting fleet, the starbase and an orbital battery on colonies with a Surface Missile Base — plus
+     * the Galactic Defense Force when the council flotilla may intervene (roadmap 2.3); with nothing to
+     * defend, the battle ends at once in the attacker's favour.
      */
     fun createCombatState(
         systemId: String,
@@ -3039,6 +3145,37 @@ object GameEngine {
             defUnits.add(TacticalUnit("def_batt", "missile_base", "Orbital Missile Battery", defenderId, HullSize.CRUISER, 8, 2, 130, 130, 45, 45, 12, 40, 28, 5, 0, shieldFacings = List(4) { 45 }, isStarbase = true))
         }
 
+        // Roadmap 2.3: Galactic Defense Force — a funded council flotilla sorties for a member
+        // colony attacked by an outsider (sanctioned aggressors included). Deployment cost is
+        // charged from the fund when the battle is committed (see commitGdfIntervention).
+        val gdfSquad = if (gameState != null && gdfDefends(gameState.senate, defenderId, attackerId)) {
+            val count = min(4, gameState.senate.gdfFund / GDF_UNIT_COST)
+            (0 until count).map { idx ->
+                TacticalUnit(
+                    id = "def_gdf_${idx + 1}",
+                    designId = "gdf_peacekeeper",
+                    name = "GDF Peacekeeper",
+                    empireId = defenderId,
+                    hull = HullSize.CRUISER,
+                    x = 6,
+                    y = (2 + idx * 2) % 7,
+                    hp = 120,
+                    maxHp = 120,
+                    shield = 80,
+                    maxShield = 20,
+                    shieldFacings = List(4) { 20 },
+                    shieldRegen = 8,
+                    attack = 25,
+                    defense = 20,
+                    range = 4,
+                    speed = 2,
+                    facing = 3
+                )
+            }
+        } else emptyList()
+        defUnits.addAll(gdfSquad)
+
+        val gdfNote = if (gdfSquad.isNotEmpty()) " The Galactic Defense Force sorties ${gdfSquad.size} peacekeepers to shield the colony!" else ""
         val nebNote = if (isNebula) " Nebula interference (-15% accuracy) detected!" else ""
         if (defUnits.isEmpty()) {
             return CombatState(
@@ -3059,7 +3196,7 @@ object GameEngine {
             defenderEmpireId = defenderId,
             units = atkUnits + defUnits,
             log = listOf(
-                "Tactical combat initiated (${atkFormation.displayName}).$nebNote",
+                "Tactical combat initiated (${atkFormation.displayName}).$nebNote$gdfNote",
                 "Tap cyan cells to MOVE, or tap enemy hulls to FIRE."
             ),
             turn = 1,

@@ -624,7 +624,9 @@ data class SenateState(
     /** Empire currently chairing the council (highest empire score) — double vote weight. */
     val presidentEmpireId: String = "",
     /** Sanctioned empires: trade -30% while sanctions active (roadmap #2.4). */
-    val sanctionedEmpireIds: List<String> = emptyList()
+    val sanctionedEmpireIds: List<String> = emptyList(),
+    /** Roadmap 2.3: Galactic Defense Force — joint flotilla fund financed by member levies. */
+    val gdfFund: Int = 0
 )
 
 @Serializable
@@ -779,6 +781,8 @@ data class CombatState(
     val winner: String? = null,
     /** Roadmap 4.8: side that disengaged - surviving fleets escape annihilation. */
     val retreatedEmpireId: String? = null,
+    /** Roadmap 2.3: GDF peacekeepers for this battle were already billed to the senate fund. */
+    val gdfCharged: Boolean = false,
     val lastBeamFromX: Int? = null,
     val lastBeamFromY: Int? = null,
     val lastBeamToX: Int? = null,

@@ -1568,7 +1568,7 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
             if (aiInFavor) votesFor += weight else votesAgainst += weight
         }
 
-        val passed = votesFor > votesAgainst
+        val passed = GameEngine.senatePassesTier(votesFor, votesAgainst, res.tier)
         val nextLaws = if (passed) (state.senate.enactedLaws + res.effectCode).distinct() else state.senate.enactedLaws
         var nextState = state.copy(
             senate = state.senate.copy(activeResolution = null, enactedLaws = nextLaws)
@@ -1627,7 +1627,9 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         if (!GameEngine.isAtWar(player, enemy)) updateDiplomacy(enemyEmpireId, DiplomaticStatus.WAR, -100)
         val combat = GameEngine.createCombatState(systemId, player.id, enemyEmpireId, _gameState.value) ?: return
         _selectedCombatUnitId.value = combat.units.firstOrNull { it.empireId == player.id }?.id
-        _gameState.value = _gameState.value.copy(activeCombat = combat)
+        // Roadmap 2.3: GDF peacekeepers committed to the battle are paid from the fund once
+        // (commitGdfIntervention returns the state with the charged combat already active).
+        _gameState.value = GameEngine.commitGdfIntervention(_gameState.value, combat)
         unlockAchievement("first_battle")
     }
 

@@ -773,6 +773,14 @@ fun DiplomacyScreen(
                             color = OrionColors.TextSecondary
                         )
                     }
+                    // Roadmap 2.3: Galactic Defense Force — the joint flotilla fund once the law is enacted.
+                    if (gameState.senate.enactedLaws.contains("res_defense_force")) {
+                        Text(
+                            "Galactic Defense Force: ${gameState.senate.gdfFund} BC",
+                            style = MonoNumericStyle.copy(fontSize = 12.sp),
+                            color = OrionColors.EmeraldSuccess
+                        )
+                    }
                 }
             }
         }
