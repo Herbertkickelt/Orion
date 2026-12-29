@@ -2425,6 +2425,8 @@ object GameEngine {
 
         val atkUnits = rawAtkShips.take(4).mapIndexed { idx, fs ->
             val custom = atkEmp?.customDesigns?.firstOrNull { it.id == fs.designId }
+            // Roadmap 4.1: Plasma Torpedo ordnance = explosive splash damage.
+            val explosive = custom?.components?.contains("weapon_plasma") == true
             val hull = custom?.hull ?: HullSize.entries.firstOrNull { it.name.equals(fs.designId, true) } ?: HullSize.DESTROYER
             val hullDef = GameData.SHIP_HULLS.getValue(hull)
             val vetMult = 1.0 + (fs.vetLevel * 0.12)
@@ -2439,7 +2441,7 @@ object GameEngine {
             TacticalUnit(
                 id = "atk_${idx + 1}",
                 designId = fs.designId,
-                name = "${custom?.name ?: hullDef.name} (${fs.count}x)",
+                name = "${custom?.name ?: hullDef.name} (${fs.count}x)" + if (explosive) " [AOE]" else "",
                 empireId = attackerId,
                 hull = hull,
                 x = 1,
@@ -2457,6 +2459,7 @@ object GameEngine {
                 range = if (hull == HullSize.DREADNOUGHT || hull == HullSize.BATTLESHIP) 5 else 4,
                 speed = (if (hull == HullSize.SCOUT || hull == HullSize.DESTROYER) 3 else 2) + atkSpdBonus + (if (atkEmp?.race == RaceId.SOLARIX) 1 else 0),
                 special = custom?.special ?: SpecialModule.NONE,
+                damageType = if (explosive) DamageType.EXPLOSIVE else DamageType.STANDARD,
                 pointDefense = if (custom?.special == SpecialModule.POINT_DEFENSE) 30 else 0,
                 vetLevel = fs.vetLevel
             )
@@ -2501,6 +2504,8 @@ object GameEngine {
         val rawDefShips = defFleet?.ships?.filter { isWarship(it.designId) }.orEmpty()
         rawDefShips.take(3).forEachIndexed { idx, fs ->
             val custom = defEmp?.customDesigns?.firstOrNull { it.id == fs.designId }
+            // Roadmap 4.1: Plasma Torpedo ordnance = explosive splash damage (defender spawn).
+            val explosive = custom?.components?.contains("weapon_plasma") == true
             val hull = custom?.hull ?: HullSize.entries.firstOrNull { it.name.equals(fs.designId, true) } ?: HullSize.DESTROYER
             val hullDef = GameData.SHIP_HULLS.getValue(hull)
             var baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6)
@@ -2513,7 +2518,7 @@ object GameEngine {
                 TacticalUnit(
                     id = "def_${idx + 1}",
                     designId = fs.designId,
-                    name = "${custom?.name ?: hullDef.name} (${fs.count}x)",
+                    name = "${custom?.name ?: hullDef.name} (${fs.count}x)" + if (explosive) " [AOE]" else "",
                     empireId = defenderId,
                     hull = hull,
                     x = 7,
@@ -2525,6 +2530,7 @@ object GameEngine {
                     shieldFacings = spawnShieldFacings((30 * (1.0 + (defEmp?.bonuses?.shieldBonus ?: 0.0) + (defEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0) + (if (defEmp?.race == RaceId.AETHERION) 0.10 else 0.0))).roundToInt().coerceAtLeast(10), facing = 3),
                     facing = 3,
                     empImmune = defEmp?.race == RaceId.MECHANOID,
+                    damageType = if (explosive) DamageType.EXPLOSIVE else DamageType.STANDARD,
                     attack = (baseAtk * defMod).roundToInt(),
                     defense = (baseDef * defDefMod).roundToInt(),
                     range = if (hull == HullSize.DREADNOUGHT || hull == HullSize.BATTLESHIP) 5 else 4,
@@ -2652,18 +2658,36 @@ object GameEngine {
         val remainingHp = max(0, damaged.hp - hullDmg)
         val stunApplied = attacker.special == SpecialModule.EMP_PULSE && !defender.empImmune
 
+        // Roadmap 4.1: EXPLOSIVE ordnance (Plasma Torpedo designs) splashes onto enemy
+        // hulls adjacent to the primary target at 35% of the volley (shields still absorb).
+        val splashDmg = if (attacker.damageType == DamageType.EXPLOSIVE) max(4, (rawDmg * 0.35).roundToInt()) else 0
+        val splashResults = if (attacker.damageType == DamageType.EXPLOSIVE) combat.units.mapNotNull { u ->
+            if (u.id == targetUnitId || u.empireId != defender.empireId ||
+                max(abs(u.x - defender.x), abs(u.y - defender.y)) != 1
+            ) null
+            else {
+                val shielded = absorbFacingDamage(u, defender.x, defender.y, splashDmg)
+                val vFacing = facingIndexToward(u.x, u.y, defender.x, defender.y)
+                val vAbsorbed = min(facingsOf(u)[vFacing], splashDmg)
+                val vHp = max(0, u.hp - (splashDmg - vAbsorbed))
+                u.id to (if (vHp > 0) shielded.copy(hp = vHp) else null)
+            }
+        }.toMap() else emptyMap<String, TacticalUnit?>()
+
         var updatedUnits = combat.units.mapNotNull { u ->
-            when (u.id) {
-                targetUnitId -> if (remainingHp > 0) {
+            when {
+                u.id == targetUnitId -> if (remainingHp > 0) {
                     damaged.copy(hp = remainingHp, empStunned = stunApplied || u.empStunned)
                 } else null
-                attackerUnitId -> u.copy(hasActed = true)
+                u.id == attackerUnitId -> u.copy(hasActed = true)
+                splashResults.containsKey(u.id) -> splashResults[u.id]
                 else -> u
             }
         }
         val pdTag = if (defender.pointDefense > 0) " [PD Flak]" else ""
         val stunTxt = if (stunApplied && remainingHp > 0) " [EMP STUNNED!]" else ""
-        val newLog = combat.log + "T${combat.turn}: ${attacker.name} hits ${defender.name} ($absorbed SHD ${facingName(hitFacing)}, $hullDmg HP)$pdTag$stunTxt."
+        val splashTxt = if (splashResults.isNotEmpty()) " [SPLASH $splashDmg → ${splashResults.size} hull(s)]" else ""
+        val newLog = combat.log + "T${combat.turn}: ${attacker.name} hits ${defender.name} ($absorbed SHD ${facingName(hitFacing)}, $hullDmg HP)$pdTag$stunTxt$splashTxt."
         val attackersLeft = updatedUnits.any { it.empireId == combat.attackerEmpireId }
         val defendersLeft = updatedUnits.any { it.empireId == combat.defenderEmpireId }
 
@@ -2682,7 +2706,11 @@ object GameEngine {
             lastBeamFromY = attacker.y,
             lastBeamToX = defender.x,
             lastBeamToY = defender.y,
-            lastActionType = if (stunApplied) "EMP" else "BEAM"
+            lastActionType = when {
+                splashResults.isNotEmpty() -> "SPLASH"
+                stunApplied -> "EMP"
+                else -> "BEAM"
+            }
         )
     }
 
@@ -2727,12 +2755,29 @@ object GameEngine {
                 val absorbed = min(facingsOf(target)[hitFacing], rawDmg)
                 val hullDmg = rawDmg - absorbed
                 val nextHp = max(0, damaged.hp - hullDmg)
+                // Roadmap 4.1: AI explosive volleys splash onto player units adjacent to the target.
+                val splashDmg = if (currentEnemy.damageType == DamageType.EXPLOSIVE) max(4, (rawDmg * 0.35).roundToInt()) else 0
+                val splashResults = if (currentEnemy.damageType == DamageType.EXPLOSIVE) units.mapNotNull { u ->
+                    if (u.id == target.id || u.empireId != target.empireId ||
+                        max(abs(u.x - target.x), abs(u.y - target.y)) != 1
+                    ) null
+                    else {
+                        val shielded = absorbFacingDamage(u, target.x, target.y, splashDmg)
+                        val vFacing = facingIndexToward(u.x, u.y, target.x, target.y)
+                        val vAbsorbed = min(facingsOf(u)[vFacing], splashDmg)
+                        val vHp = max(0, u.hp - (splashDmg - vAbsorbed))
+                        u.id to (if (vHp > 0) shielded.copy(hp = vHp) else null)
+                    }
+                }.toMap() else emptyMap<String, TacticalUnit?>()
                 units = units.mapNotNull { u ->
-                    if (u.id == target.id) {
-                        if (nextHp > 0) damaged.copy(hp = nextHp) else null
-                    } else u
+                    when {
+                        u.id == target.id -> if (nextHp > 0) damaged.copy(hp = nextHp) else null
+                        splashResults.containsKey(u.id) -> splashResults[u.id]
+                        else -> u
+                    }
                 }.toMutableList()
-                newLogs.add("Enemy ${currentEnemy.name} fires on ${target.name} ($absorbed SHD ${facingName(hitFacing)}, $hullDmg HP)!")
+                val splashTxt = if (splashResults.isNotEmpty()) " [SPLASH $splashDmg → ${splashResults.size} hull(s)]" else ""
+                newLogs.add("Enemy ${currentEnemy.name} fires on ${target.name} ($absorbed SHD ${facingName(hitFacing)}, $hullDmg HP)$splashTxt!")
             }
         }
 

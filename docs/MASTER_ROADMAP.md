@@ -26,15 +26,15 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 
 | # | Feature | Status | Aufwand | Beschreibung |
 |---|---|---|---|---|
-| 2.1 | **Senate President** | 🆕 | mittel | Wählbar alle 20 Runden, 2× Votes + Veto (MoO2 OGC) |
+| 2.1 | **Senate President** | ✅ | mittel | Wählbar alle 20 Runden, 2× Votes + Veto (MoO2 OGC) |
 | 2.2 | **Resolution Tiers** | 🆕 | mittel | 3 Stufen: Resolution (50%) / Directive (66%) / Law (80%) |
 | 2.3 | **Galactic Defense Force** | 🆕 | mittel | Gemeinsame Senatsflotte, finanziert von allen |
-| 2.4 | **Diplomatic Sanctions** | 🆕 | gering | Sanktionen gegen Kriegstreiber (-30% Trade) |
-| 2.5 | **Denounce System** | 🆕 | gering | Öffentliche Verurteilung (-10 Rep für Ziel) |
+| 2.4 | **Diplomatic Sanctions** | ✅ | gering | Sanktionen gegen Kriegstreiber (-30% Trade) |
+| 2.5 | **Denounce System** | ✅ | gering | Öffentliche Verurteilung (-10 Rep für Ziel) |
 | 2.6 | **Coalition Wars** | 🆕 | mittel | Senats-Resolution: Gemeinsamer Krieg (alle greifen an) |
 | 2.7 | **Joint Research** | 🆕 | gering | 2+ Imperien forschen gemeinsam |
 | 2.8 | **Military Access Treaty** | 🆕 | gering | Flotten dürfen durch fremdes Territorium |
-| 2.9 | **Trade League** | 🆕 | gering | 3+ Imperien: gemeinsame Handelszone (+20% Trade) |
+| 2.9 | **Trade League** | ✅ | gering | 3+ Imperien: gemeinsame Handelszone (+20% Trade) |
 | 2.10 | **Federation Fleet** | 🆕 | groß | Gemeinsame Föderations-Flotte (Stellaris) |
 
 ---
@@ -60,11 +60,11 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 
 | # | Feature | Status | Aufwand | Beschreibung |
 |---|---|---|---|---|
-| 4.1 | **Damage Type: Explosive** | 🆕 | gering | Neue Typ: AO-Schaden (Splash auf angrenzende Einheiten) |
+| 4.1 | **Damage Type: Explosive** | ✅ | gering | Neue Typ: AO-Schaden (Splash auf angrenzende Einheiten) — Plasma-Torpedo-Designs splashing 35% |
 | 4.2 | **Terrain & Cover** | 🆕 | mittel | Asteroiden = Deckung, Nebel = Tarnung, Planet = Gravitationswelle |
 | 4.3 | **Ship Special Abilities** | 🆕 | mittel | Pro Rumpf-Typ 1 Spez-Fähigkeit (Dreadnought: Bombardement, Scout: Deep Scan) |
 | 4.4 | **Combat Formation Tactics** | 🆕 | gering | Formationen beeinflussen Schild-Ausrichtung automatisch |
-| 4.5 | **Auto-Resolve Prediction** | 🔶 | gering | Vorschau auch für Auto-Aufgelöste Kämpfe (Stärke-Balken) |
+| 4.5 | **Auto-Resolve Prediction** | ✅ | gering | Vorschau auch für Auto-Aufgelöste Kämpfe (Stärke-Balken) |
 | 4.6 | **Capture Enemy Ships** | 🆕 | groß | Boarding Pods: kaperte Schiffe und füge sie zur Flotte hinzu |
 | 4.7 | **Fighter Bays** | 🆕 | mittel | Jäger-Drohnen starten pro Kampfrunde |
 | 4.8 | **Retreat Formations** | 🆕 | gering | Rückzug mit Sub-Fleet (nicht ganze Flotte) |
@@ -100,9 +100,9 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 6.6 | **Ship 3D Preview** | 🆕 | mittel | Rotierbares Modell im Designer |
 | 6.7 | **Research Breakthrough Animation** | 🆕 | gering | Labor-Icon pulsiert bei Durchbruch |
 | 6.8 | **Colony Selection Pulse** | 🔶 | winzig | Aktive Kolonie pulsiert mit Imperiumsfarbe |
-| 6.9 | **Resource Glow Icons** | 🆕 | gering | Neutronium pulsiert, Xenon funkelt |
+| 6.9 | **Resource Glow Icons** | ✅ | gering | Neutronium pulsiert, Xenon funkelt |
 | 6.10 | **Warp Jump Effect** | 🆕 | gering | Blaulicht + Streifen bei Flottenankunft |
-| 6.11 | **Star Spectral Colors** | 🆕 | gering | O/B blau, F/G gelb, K/M orange |
+| 6.11 | **Star Spectral Colors** | ✅ | gering | O/B blau, F/G gelb, K/M orange |
 | 6.12 | **UI Transition Animations** | 🆕 | gering | Panel-Slide statt hartem Wechsel |
 
 ---

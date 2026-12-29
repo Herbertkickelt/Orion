@@ -431,7 +431,11 @@ fun TacticalCombatDialog(
                             if (fx != null && fy != null && tx != null && ty != null) {
                                 val from = Offset((fx + 0.5f) * cellW, (fy + 0.5f) * cellH)
                                 val to = Offset((tx + 0.5f) * cellW, (ty + 0.5f) * cellH)
-                                val beamColor = if (combat.lastActionType == "EMP") OrionColors.IndigoAccent else OrionColors.AmberGold
+                                val beamColor = when (combat.lastActionType) {
+                                    "EMP" -> OrionColors.IndigoAccent
+                                    "SPLASH" -> OrionColors.CrimsonDanger
+                                    else -> OrionColors.AmberGold
+                                }
                                 drawLine(beamColor.copy(alpha = 0.55f), from, to, strokeWidth = 10f)
                                 drawLine(beamColor, from, to, strokeWidth = 4.5f)
                                 drawLine(Color.White, from, to, strokeWidth = 1.6f)
@@ -783,6 +787,9 @@ fun BattlePreviewDialog(
         "CONTESTED" -> OrionColors.AmberGold
         else -> OrionColors.CrimsonDanger
     }
+    // Roadmap 4.5: strength bars for the battle/auto-resolve prediction.
+    val total = (preview.playerStrength + preview.enemyStrength).coerceAtLeast(1)
+    val playerShare = (preview.playerStrength.toFloat() / total).coerceIn(0.03f, 0.97f)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = OrionColors.PanelSlate,
@@ -792,8 +799,28 @@ fun BattlePreviewDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${str.previewYourStrength}: ${preview.playerStrength}", color = OrionColors.EmeraldSuccess, fontWeight = FontWeight.Bold)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(OrionColors.CrimsonDanger.copy(alpha = 0.35f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(playerShare)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(OrionColors.EmeraldSuccess)
+                    )
+                }
                 Text("${str.previewEnemyStrength}: ${preview.enemyStrength}", color = OrionColors.CrimsonDanger, fontWeight = FontWeight.Bold)
                 Text(verdictText, color = verdictColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(
+                    "POWER RATIO ${"%.2f".format(preview.ratio)} : 1",
+                    style = MonoNumericStyle,
+                    color = OrionColors.TextSecondary
+                )
             }
         },
         confirmButton = {

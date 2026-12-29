@@ -421,6 +421,12 @@ enum class SpecialModule {
     NONE, CLOAKING, TRACTOR_BEAM, REPAIR_BOTS, EMP_PULSE, PLANETARY_BOMBS, POINT_DEFENSE
 }
 
+/** Roadmap 4.1: weapon ordnance class — EXPLOSIVE volleys splash onto adjacent enemy hulls. */
+@Serializable
+enum class DamageType {
+    STANDARD, EXPLOSIVE
+}
+
 @Serializable
 data class ShipComponent(
     val id: String,
@@ -664,6 +670,8 @@ data class TacticalUnit(
     val range: Int,
     val speed: Int = 2,
     val special: SpecialModule = SpecialModule.NONE,
+    /** Roadmap 4.1: ordnance class — EXPLOSIVE = AOE splash on units adjacent to the target. */
+    val damageType: DamageType = DamageType.STANDARD,
     val pointDefense: Int = 0,
     val vetLevel: Int = 0,
     val isStarbase: Boolean = false,
