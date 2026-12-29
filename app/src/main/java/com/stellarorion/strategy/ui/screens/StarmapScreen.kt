@@ -328,6 +328,17 @@ fun StarmapScreen(
                                 strokeWidth = if (raidedRoute != null) 3.5f else 3f,
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 8f), dashOffset)
                             )
+                            // Roadmap 3.1: visible trade freighters shuttle the open lanes
+                            // (pirate raids halt the convoys — crimson lanes stay empty).
+                            if (hasTrade && raidedRoute == null) {
+                                val freighterT = ((pulse - 0.7f) / 0.55f).coerceIn(0f, 1f)
+                                val freighterPos = project(
+                                    myHome.x + (rivalHome.x - myHome.x) * freighterT,
+                                    myHome.y + (rivalHome.y - myHome.y) * freighterT
+                                )
+                                drawCircle(color = OrionColors.AmberGold, radius = 5f, center = freighterPos)
+                                drawCircle(color = Color.White, radius = 2f, center = freighterPos)
+                            }
                             if (hasResearch) drawLine(
                                 color = OrionColors.EmeraldSuccess.copy(alpha = 0.5f),
                                 start = project(myHome.x, myHome.y),
