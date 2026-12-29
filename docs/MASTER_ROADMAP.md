@@ -114,7 +114,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 7.1 | **MP Teams** | ❌ | mittel | 2+ Spieler pro Team, gemeinsamer Sieg |
 | 7.2 | **MP Spectator** | ❌ | gering | Zuschauer ohne Einfluss (Stream-Support) |
 | 7.3 | **MP Order-Based Sync** | 🆕 | groß | Clients senden Befehle statt State (Per-Player-Views) |
-| 7.4 | **Protected Release Job** | ❌ | gering | Signierung nur bei Tag/Dispatch (Environment-geprüft) |
+| 7.4 | **Protected Release Job** | ✅ | gering | Signierung nur bei Tag/Dispatch (Environment-geprüft) |
 | 7.5 | **Mod UI Manager** | 🔶 | mittel | Codex zeigt Mods, Mod-Toggle, Mod-Events |
 | 7.6 | **Controller Support** | ❌ | mittel | Gamepad-Navigation für Android TV / Steam Deck |
 | 7.7 | **Scenario Editor** | ❌ | groß | Custom-Maps, Start-Szenarien, Gewinn-Bedingungen |
