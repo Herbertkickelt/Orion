@@ -677,7 +677,7 @@ private fun ActiveTabViewport(
             onTrainAgent = { vm.trainSpyAgent() },
             onExecuteEspionage = { id, m -> vm.executeEspionageMission(id, m) },
             onVoteSenate = { vm.voteSenate(it) },
-            onTradeMarket = { res, buy -> vm.tradeMarketResource(res, buy) },
+            onTradeMarket = { res, buy, black -> vm.tradeMarketResource(res, buy, black) },
             onSetTaxRate = { vm.setTaxRate(it) },
             onSetGovernment = { vm.setGovernment(it) },
             onTogglePolicy = { vm.togglePolicy(it) },

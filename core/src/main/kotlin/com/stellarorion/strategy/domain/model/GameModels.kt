@@ -733,6 +733,14 @@ data class CombatState(
     val lastActionType: String = "BEAM"
 )
 
+/** Roadmap 3.4: galactic market — per-resource price multiplier drifting with war/peace/crisis. */
+@Serializable
+data class GalacticMarketState(
+    val priceMod: Map<String, Double> = emptyMap()
+) {
+    fun mod(resource: String): Double = (priceMod[resource] ?: 1.0).coerceIn(0.6, 1.8)
+}
+
 @Serializable
 enum class InvasionTactic(val displayName: String, val desc: String) {
     STANDARD("Combined Arms", "Balanced attrition & shield assault"),
@@ -868,6 +876,8 @@ data class GameState(
     val activeEvent: RandomEvent? = null,
     val senate: SenateState = SenateState(),
     val crisis: CrisisState = CrisisState(),
+    /** Roadmap 3.4: live galactic market multipliers. */
+    val market: GalacticMarketState = GalacticMarketState(),
     val lastTurnSummary: List<String> = emptyList(),
     val settings: GameSettings = GameSettings(),
     val victoryType: String? = null,

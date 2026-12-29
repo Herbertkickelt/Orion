@@ -997,27 +997,14 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = "Blueprint '${design.name}' saved to imperial dockyards."
     }
 
-    fun tradeMarketResource(resource: String, buy: Boolean) {
+    fun tradeMarketResource(resource: String, buy: Boolean, blackMarket: Boolean = false) {
         sound.playClick()
         val state = _gameState.value
-        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
-        val updated = when (resource) {
-            "alloys" -> if (buy && player.bc >= 80) player.copy(bc = player.bc - 80, alloys = player.alloys + 40)
-            else if (!buy && player.alloys >= 40) player.copy(bc = player.bc + 60, alloys = player.alloys - 40) else null
-            "neutronium" -> if (buy && player.bc >= 120) player.copy(bc = player.bc - 120, neutronium = player.neutronium + 10)
-            else if (!buy && player.neutronium >= 10) player.copy(bc = player.bc + 90, neutronium = player.neutronium - 10) else null
-            "xenon" -> if (buy && player.bc >= 120) player.copy(bc = player.bc - 120, xenon = player.xenon + 10)
-            else if (!buy && player.xenon >= 10) player.copy(bc = player.bc + 90, xenon = player.xenon - 10) else null
-            "antimatter" -> if (buy && player.bc >= 160) player.copy(bc = player.bc - 160, antimatter = player.antimatter + 5)
-            else if (!buy && player.antimatter >= 5) player.copy(bc = player.bc + 120, antimatter = player.antimatter - 5) else null
-            else -> null
+        val result = GameEngine.tradeMarketResource(state, state.playerEmpireId, resource, buy, blackMarket)
+        if (result.ok) {
+            _gameState.value = result.state
         }
-        if (updated == null) {
-            _statusBanner.value = "Insufficient funds or resource stock for market exchange."
-            return
-        }
-        _gameState.value = state.copy(empires = state.empires.map { if (it.id == player.id) updated else it })
-        _statusBanner.value = "${if (buy) "Purchased" else "Sold"} $resource on Galactic Market."
+        _statusBanner.value = result.message
     }
 
     fun declareWar(targetEmpireId: String) {

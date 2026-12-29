@@ -331,6 +331,128 @@ object GameEngine {
         return next
     }
 
+    /** Roadmap 3.4: fixed base market rates — resource to (buy BC, sell BC, quantity). */
+    val MARKET_BASE: Map<String, Triple<Int, Int, Int>> = mapOf(
+        "alloys" to Triple(80, 60, 40),
+        "neutronium" to Triple(120, 90, 10),
+        "xenon" to Triple(120, 90, 10),
+        "antimatter" to Triple(160, 120, 5)
+    )
+
+    /** Roadmap 3.4: current buy cost under live market pressure. */
+    fun marketBuyCost(resource: String, market: GalacticMarketState): Int {
+        val base = MARKET_BASE[resource] ?: return 0
+        return (base.first * market.mod(resource)).roundToInt().coerceAtLeast(1)
+    }
+
+    /** Roadmap 3.4: current sell revenue under live market pressure. */
+    fun marketSellRevenue(resource: String, market: GalacticMarketState): Int {
+        val base = MARKET_BASE[resource] ?: return 0
+        return (base.second * market.mod(resource)).roundToInt().coerceAtLeast(1)
+    }
+
+    /** Roadmap 3.4: war demand and the endgame crisis inflate strategic prices,
+     *  peace lets them drift back toward par. Fully deterministic (no RNG). */
+    private fun updateGalacticMarket(
+        empires: List<Empire>,
+        crisis: CrisisState,
+        previous: GalacticMarketState,
+        nextTurn: Int,
+        logs: MutableList<String>
+    ): GalacticMarketState {
+        val warPairs = empires.sumOf { e -> e.status.values.count { it == DiplomaticStatus.WAR } } / 2
+        val targets = mapOf(
+            "alloys" to 1.0 + warPairs * 0.08,
+            "antimatter" to 1.0 + warPairs * 0.08 + (if (crisis.isActive) 0.25 else 0.0),
+            "neutronium" to 1.0 + warPairs * 0.04,
+            "xenon" to 1.0 + warPairs * 0.03
+        )
+        val next = targets.mapValues { (res, target) ->
+            val old = previous.mod(res)
+            (old + (target - old) * 0.35).coerceIn(0.6, 1.8)
+        }
+        val notable = next.filterKeys { res ->
+            abs((next[res] ?: 1.0) - previous.mod(res)) > 0.10
+        }
+        if (notable.isNotEmpty() && nextTurn % 3 == 0) {
+            val hottest = notable.maxByOrNull { it.value } ?: notable.entries.first()
+            val direction = if (hottest.value > previous.mod(hottest.key)) "rising" else "falling"
+            logs.add("Turn $nextTurn [MARKET]: $direction demand — ${hottest.key.replaceFirstChar { it.uppercase() }} now at ${(hottest.value * 100).roundToInt()}% of par.")
+        }
+        return GalacticMarketState(priceMod = next)
+    }
+
+    /** Roadmap 3.4 + 3.5: engine-authoritative market trade; the black market
+     *  delivers +30% cargo on purchases but costs 10 relations with everyone. */
+    data class MarketTradeResult(val state: GameState, val message: String, val ok: Boolean)
+
+    fun tradeMarketResource(
+        state: GameState,
+        empireId: String,
+        resource: String,
+        buy: Boolean,
+        blackMarket: Boolean = false
+    ): MarketTradeResult {
+        val base = MARKET_BASE[resource] ?: return MarketTradeResult(state, "Unknown resource: $resource", false)
+        val emp = state.empires.firstOrNull { it.id == empireId }
+            ?: return MarketTradeResult(state, "Unknown empire", false)
+        if (!buy && blackMarket) return MarketTradeResult(state, "The black market only handles purchases.", false)
+        val mod = state.market.mod(resource)
+        return if (buy) {
+            val qty = (base.third * (if (blackMarket) 1.3 else 1.0)).roundToInt()
+            val cost = (base.first * mod).roundToInt()
+            if (emp.bc < cost) MarketTradeResult(state, "Need $cost BC to buy $qty $resource.", false)
+            else {
+                val updatedEmpires = if (blackMarket) {
+                    state.empires.map { e ->
+                        if (e.id == empireId) e.copy(bc = e.bc - cost, alloys = e.alloys + if (resource == "alloys") qty else e.alloys,
+                            neutronium = e.neutronium + if (resource == "neutronium") qty else e.neutronium,
+                            xenon = e.xenon + if (resource == "xenon") qty else e.xenon,
+                            antimatter = e.antimatter + if (resource == "antimatter") qty else e.antimatter)
+                        else e.copy(relations = e.relations + (empireId to ((e.relations[empireId] ?: 50) - 10).coerceIn(0, 100)))
+                    }
+                } else {
+                    state.empires.map { e ->
+                        if (e.id == empireId) e.copy(bc = e.bc - cost, alloys = e.alloys + if (resource == "alloys") qty else e.alloys,
+                            neutronium = e.neutronium + if (resource == "neutronium") qty else e.neutronium,
+                            xenon = e.xenon + if (resource == "xenon") qty else e.xenon,
+                            antimatter = e.antimatter + if (resource == "antimatter") qty else e.antimatter)
+                        else e
+                    }
+                }
+                val tag = if (blackMarket) " on the black market (relations -10)" else " on the Galactic Market"
+                MarketTradeResult(
+                    state.copy(empires = updatedEmpires),
+                    "Purchased $qty $resource for $cost BC$tag.",
+                    true
+                )
+            }
+        } else {
+            val qty = base.third
+            val stock = when (resource) {
+                "alloys" -> emp.alloys
+                "neutronium" -> emp.neutronium
+                "xenon" -> emp.xenon
+                "antimatter" -> emp.antimatter
+                else -> 0
+            }
+            if (stock < qty) MarketTradeResult(state, "Need $qty $resource in stock to sell.", false)
+            else {
+                val revenue = (base.second * mod).roundToInt()
+                val updatedEmpires = state.empires.map { e ->
+                    if (e.id == empireId) e.copy(
+                        bc = e.bc + revenue,
+                        alloys = e.alloys - if (resource == "alloys") qty else 0,
+                        neutronium = e.neutronium - if (resource == "neutronium") qty else 0,
+                        xenon = e.xenon - if (resource == "xenon") qty else 0,
+                        antimatter = e.antimatter - if (resource == "antimatter") qty else 0
+                    ) else e
+                }
+                MarketTradeResult(state.copy(empires = updatedEmpires), "Sold $qty $resource for $revenue BC.", true)
+            }
+        }
+    }
+
     fun applyArtifact(state: GameState, empireId: String, artifact: ArtifactDef): GameState {
         val updated = state.empires.map { emp ->
             if (emp.id != empireId) emp else emp.copy(
@@ -1008,6 +1130,7 @@ object GameEngine {
         var systems = state.systems.toMutableList()
         var fleets = state.fleets.toMutableList()
         var senate = state.senate
+        var market = state.market
         var storyArc = state.storyArc
         var antares = state.antares
         var pendingTalent = state.pendingTalent
@@ -1749,6 +1872,9 @@ object GameEngine {
             logs.add("Turn $nextTurn [SENATE]: ${resDef.title} brought to Galactic Vote as ${resDef.tier.label} (≥${resDef.tier.thresholdPct}%). President: ${president?.name ?: "—"}.")
         }
 
+        // 4.5 Galactic Market (roadmap 3.4): war demand & crisis repricing.
+        market = updateGalacticMarket(empires, crisis, market, nextTurn, logs)
+
         // 5. Endgame Crisis Trigger
         if (state.settings.enableCrisis && !crisis.isActive && nextTurn >= 24) {
             val outerSys = systems.lastOrNull()
@@ -2017,6 +2143,7 @@ object GameEngine {
             empireBuildQueue = empireQueue,
             senate = senate,
             crisis = crisis,
+            market = market,
             storyArc = storyArc,
             antares = antares,
             statsHistory = statsHistory,

@@ -632,7 +632,7 @@ fun DiplomacyScreen(
     onTrainAgent: () -> Unit,
     onExecuteEspionage: (String, EspionageMission) -> Unit,
     onVoteSenate: (Boolean) -> Unit,
-    onTradeMarket: (String, Boolean) -> Unit,
+    onTradeMarket: (String, Boolean, Boolean) -> Unit,
     onSetTaxRate: (Int) -> Unit,
     onSetGovernment: (GovernmentType) -> Unit,
     onTogglePolicy: (PolicyEdict) -> Unit,
@@ -737,13 +737,46 @@ fun DiplomacyScreen(
                         onValueChange = { onSetTaxRate(it.roundToInt()) },
                         valueRange = 0f..50f
                     )
+                    // Roadmap 3.4: live prices — war/crisis demand shows as ▲ (red), glut as ▼ (green).
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("alloys" to "Alloys (80 BC)", "neutronium" to "Neutr. (120 BC)", "xenon" to "Xenon (120 BC)", "antimatter" to "AntiM (160 BC)").forEach { (key, label) ->
-                            OutlinedButton(onClick = { onTradeMarket(key, true) }, modifier = Modifier.heightIn(min = 42.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                                Text("Buy $label", fontSize = 11.sp, color = OrionColors.EmeraldSuccess)
+                        listOf("alloys", "neutronium", "xenon", "antimatter").forEach { key ->
+                            val buyPrice = GameEngine.marketBuyCost(key, gameState.market)
+                            val sellPrice = GameEngine.marketSellRevenue(key, gameState.market)
+                            val mod = gameState.market.mod(key)
+                            val trend = when {
+                                mod > 1.05 -> " ▲"
+                                mod < 0.95 -> " ▼"
+                                else -> ""
                             }
-                            OutlinedButton(onClick = { onTradeMarket(key, false) }, modifier = Modifier.heightIn(min = 42.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                                Text("Sell $key", fontSize = 11.sp, color = OrionColors.AmberGold)
+                            val trendColor = when {
+                                mod > 1.05 -> OrionColors.CrimsonDanger
+                                mod < 0.95 -> OrionColors.EmeraldSuccess
+                                else -> OrionColors.TextSecondary
+                            }
+                            OutlinedButton(onClick = { onTradeMarket(key, true, false) }, modifier = Modifier.heightIn(min = 42.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                                Text("Buy ${key.replaceFirstChar { it.uppercase() }} ($buyPrice BC)", fontSize = 11.sp, color = OrionColors.EmeraldSuccess)
+                                Text(trend, fontSize = 11.sp, color = trendColor)
+                            }
+                            OutlinedButton(onClick = { onTradeMarket(key, false, false) }, modifier = Modifier.heightIn(min = 42.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                                Text("Sell $key ($sellPrice BC)", fontSize = 11.sp, color = OrionColors.AmberGold)
+                            }
+                        }
+                    }
+                    // Roadmap 3.5: black market — +30% cargo, -10 relations.
+                    Text(
+                        "BLACK MARKET: +30% cargo per purchase, every empire's opinion of you drops by 10",
+                        style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.CrimsonDanger
+                    )
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("alloys", "neutronium", "xenon", "antimatter").forEach { key ->
+                            val buyPrice = GameEngine.marketBuyCost(key, gameState.market)
+                            OutlinedButton(
+                                onClick = { onTradeMarket(key, true, true) },
+                                modifier = Modifier.heightIn(min = 42.dp),
+                                border = BorderStroke(1.dp, OrionColors.CrimsonDanger.copy(alpha = 0.6f)),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) {
+                                Text("BM ${key.take(5)} ($buyPrice)", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
                             }
                         }
                     }
