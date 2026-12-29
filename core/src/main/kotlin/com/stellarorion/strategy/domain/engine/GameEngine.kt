@@ -1745,8 +1745,8 @@ object GameEngine {
                 nextSessionTurn = nextTurn + 6,
                 presidentEmpireId = president?.id ?: ""
             )
-            summary.add("Senate Session: ${resDef.second}")
-            logs.add("Turn $nextTurn [SENATE]: ${resDef.second} brought to Galactic Vote. President: ${president?.name ?: "—"}.")
+            summary.add("Senate Session: ${resDef.title} [${resDef.tier.label}]")
+            logs.add("Turn $nextTurn [SENATE]: ${resDef.title} brought to Galactic Vote as ${resDef.tier.label} (≥${resDef.tier.thresholdPct}%). President: ${president?.name ?: "—"}.")
         }
 
         // 5. Endgame Crisis Trigger
