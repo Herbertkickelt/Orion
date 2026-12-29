@@ -111,7 +111,8 @@ enum class PolicyEdict(val title: String, val desc: String, val upkeepBc: Int) {
     WAR_ECONOMY("Total War Mobilization", "+25% Production, -10 Colony Morale", 15),
     SCIENCE_GRANTS("Federal Research Grants", "+25% Science output empire-wide", 20),
     ECO_SUBSIDIES("Biosphere Reclamation", "-40% Pollution, +15% Bio Growth", 12),
-    SHADOW_DECREE("Black-Ops Surveillance", "+35% Espionage Generation", 14)
+    SHADOW_DECREE("Black-Ops Surveillance", "+35% Espionage Generation", 14),
+    ENSLAVEMENT("Occupation Drills", "Occupied colonies: +20% production, -12 morale, unrest risk", 18)
 }
 
 @Serializable
@@ -131,8 +132,24 @@ data class Leader(
     val bonusDesc: String,
     val bonusVal: Double,
     val hireCostBc: Int,
-    val assignedTargetId: String? = null
+    val assignedTargetId: String? = null,
+    /** Roadmap #16: talents picked on each level-up (admirals only). */
+    val talents: List<LeaderTalent> = emptyList()
 )
+
+/** Admiral talents (roadmap #16): each level-up grants one pick. */
+@Serializable
+enum class LeaderTalent(
+    val en: String, val de: String,
+    val descEn: String, val descDe: String
+) {
+    GUNNERY("Gunnery Mastery", "Gunnery-Meisterschaft", "+10% weapon damage from this fleet", "+10% Waffenschaden dieser Flotte"),
+    SHIELDGRID("Shield Grid", "Schildgitter", "+15% shield capacity from this fleet", "+15% Schildkapazitaet dieser Flotte"),
+    TACTICS("Defensive Tactics", "Defensive Taktik", "+10% defense from this fleet", "+10% Verteidigung dieser Flotte"),
+    RAIDER("Raider Maneuvers", "Raidermanoever", "+1 ship speed from this fleet", "+1 Schiffstempo dieser Flotte"),
+    LOGISTICS("Fleet Logistics", "Flottenlogistik", "-10% fleet upkeep", "-10% Flottenunterhalt"),
+    BOARDING("Assault Boarding", "Sturm-Entern", "+15 troops per transport in invasions", "+15 Truppen pro Transporter bei Invasionen")
+}
 
 @Serializable
 enum class TechCategory(val displayName: String) {
@@ -186,7 +203,8 @@ data class TechItem(
 enum class BuildingType {
     FACTORY, ORBITAL_SHIPYARD, RESEARCH_LAB, PLANETARY_SHIELD, MISSILE_BASE,
     HYDROPONICS_FARM, CULTURAL_CENTER, TRADE_EXCHANGE, DEEP_SPACE_SCANNER,
-    ECOLOGY_PURIFIER, SPY_ACADEMY, ALLOY_FOUNDRY
+    ECOLOGY_PURIFIER, SPY_ACADEMY, ALLOY_FOUNDRY, MILITARY_ACADEMY, WORMHOLE_GATE,
+    DEEP_CORE_MINE
 }
 
 @Serializable
@@ -211,7 +229,10 @@ data class Building(
     val maintenance: Int,
     val outputBonus: BuildingOutputBonus,
     val description: String,
-    val requiredTechId: String? = null
+    val requiredTechId: String? = null,
+    /** German localization (roadmap #49). */
+    val nameDe: String? = null,
+    val descriptionDe: String? = null
 )
 
 @Serializable
@@ -230,7 +251,9 @@ data class Megastructure(
     val cost: Int,
     val progress: Int,
     val isComplete: Boolean,
-    val bonus: String
+    val bonus: String,
+    /** Roadmap #20: era upgrade stage - each stage multiplies the structure output. */
+    val stage: Int = 1
 )
 
 @Serializable
@@ -305,7 +328,9 @@ data class Planet(
     val landmark: String? = null,
     val blockadedBy: String? = null,
     /** Economic focus chosen by the player, independent of the governor. */
-    val specialization: PlanetSpecialization = PlanetSpecialization.NONE
+    val specialization: PlanetSpecialization = PlanetSpecialization.NONE,
+    /** Roadmap #17: conquered by invasion - restless population, unrest events. */
+    val occupied: Boolean = false
 )
 
 @Serializable
@@ -442,6 +467,8 @@ enum class BattleFormation(val displayName: String) {
 data class Fleet(
     val id: String,
     val empireId: String,
+    /** Roadmap #32: commander-assigned task force name. */
+    val name: String? = null,
     val x: Float,
     val y: Float,
     val targetSystemId: String? = null,
@@ -519,7 +546,9 @@ data class SenateState(
     val enactedLaws: List<String> = emptyList(),
     /** Empire currently chairing the council (highest empire score) — double vote weight. */
     val presidentEmpireId: String = "",
-    val humanVotes: Map<String, Boolean> = emptyMap()
+    val humanVotes: Map<String, Boolean> = emptyMap(),
+    /** Sanctioned empires: trade -30% while sanctions active (roadmap #2.4). */
+    val sanctionedEmpireIds: List<String> = emptyList()
 )
 
 @Serializable
@@ -561,6 +590,15 @@ enum class AiPersonality(
         warThresholdDelta = 10, proposalChanceMult = 0.8f)
 }
 
+/** Empire-wide auto-build focus for auto-governor colonies (roadmap batch Q). */
+@Serializable
+enum class BuildFocus(val en: String, val de: String) {
+    BALANCED("Balanced", "Ausbalanciert"),
+    INFRASTRUCTURE("Infrastructure", "Infrastruktur"),
+    MILITARY("Military", "Militär"),
+    COLONIZATION("Colonization", "Kolonisation")
+}
+
 @Serializable
 data class Empire(
     val id: String,
@@ -591,6 +629,12 @@ data class Empire(
     val personality: AiPersonality = AiPersonality.DIPLOMAT,
     /** Permanent +10% combat bonus awarded on every second defeated Antares wave. */
     val antaresTech: Boolean = false,
+    /** Discovered ancient artifacts (roadmap #15) - each grants a permanent passive bonus. */
+    val artifacts: List<String> = emptyList(),
+    /** Auto-governor build focus (roadmap batch Q): steers auto-queued items. */
+    val buildFocus: BuildFocus = BuildFocus.BALANCED,
+    /** Roadmap #32: persistent rally point - idle fleets auto-dispatch here. */
+    val rallySystemId: String? = null,
     val relations: Map<String, Int> = emptyMap(),
     val status: Map<String, DiplomaticStatus> = emptyMap(),
     val tradeRoutes: List<TradeRoute> = emptyList(),
@@ -632,6 +676,8 @@ data class TacticalUnit(
     val hasActed: Boolean = false,
     /** Free rotation already used this combat round. */
     val hasRotated: Boolean = false,
+    /** MECHANOID doctrine: immune to EMP stuns (roadmap #3). */
+    val empImmune: Boolean = false,
     val empStunned: Boolean = false,
     val overdriveUsed: Boolean = false
 )
@@ -674,6 +720,8 @@ data class InvasionState(
     val bombardmentAvailable: Boolean = false,
     // Transport hulls that carried the troops; they are consumed when the invasion concludes.
     val transportsCommitted: Int = 0,
+    /** Roadmap #11: BC-funded troop equipment already applied to [attackerTroops]. */
+    val equipmentBc: Int = 0,
     val log: List<String>,
     val isFinished: Boolean = false,
     val success: Boolean = false
@@ -684,6 +732,9 @@ data class EventChoice(
     val id: String,
     val label: String,
     val effectSummary: String,
+    /** German localization (roadmap #49). */
+    val labelDe: String? = null,
+    val effectSummaryDe: String? = null,
     val bcDelta: Int = 0,
     val alloysDelta: Int = 0,
     val rpDelta: Int = 0,
@@ -701,6 +752,9 @@ data class RandomEvent(
     val id: String,
     val title: String,
     val description: String,
+    /** German localization (roadmap #49). */
+    val titleDe: String? = null,
+    val descriptionDe: String? = null,
     val effectType: RandomEventEffect,
     val effectValue: Int,
     val choices: List<EventChoice> = emptyList()
@@ -762,7 +816,9 @@ data class GameSettings(
     val anomalyDensity: Int = 1,
     val maxTurnsScoreLimit: Int = 80,
     val subspeciesId: String? = null,
-    val customRace: CustomRaceConfig? = null
+    val customRace: CustomRaceConfig? = null,
+    /** Roadmap #43: MP turn timer in seconds (0 = off). */
+    val turnTimerSeconds: Int = 0
 )
 
 @Serializable
@@ -786,10 +842,23 @@ data class GameState(
     val pendingProposal: DiplomaticProposal? = null,
     val storyArc: StoryArcState = StoryArcState(),
     val antares: AntaresState = AntaresState(),
+    /** Per-turn empire snapshots for the statistics charts (roadmap #26). */
     val statsHistory: List<TurnStat> = emptyList(),
     val victorEmpireId: String? = null,
     /** Retained between dilemmas so the next one goes to the following human. */
-    val lastChoiceEmpireId: String? = null
+    val lastChoiceEmpireId: String? = null,
+    /** Roadmap #16: an admiral leveled up - the player picks a talent. */
+    val pendingTalent: PendingTalentChoice? = null,
+    /** Roadmap #33: snoozed alerts resurface when turn >= untilTurn. */
+    val snoozedAlerts: List<SnoozedAlert> = emptyList(),
+    /** Roadmap #28: guided first-campaign tutorial (auto on first campaign). */
+    val tutorialActive: Boolean = false,
+    /** Highest tutorial step reached. */
+    val tutorialStep: Int = 0,
+    /** Highest step the player acknowledged. */
+    val tutorialAckStep: Int = -1,
+    /** Roadmap #31: imperial build queue - items auto-assign to idle colonies. */
+    val empireBuildQueue: List<BuildQueueItem> = emptyList()
 ) {
     val eventDecisionEmpireId: String
         get() = when (activeEvent?.effectType) {
@@ -797,6 +866,28 @@ data class GameState(
             else -> playerEmpireId
         }
 }
+
+/**
+ * Roadmap #27: mod pack JSON schema. Mods override existing entries by id
+ * (same id = replacement) or append new techs. Buildings can only override
+ * existing enum entries; new techs extend the tree freely.
+ */
+@Serializable
+data class ModPack(
+    val modName: String = "unnamed mod",
+    val techs: List<TechItem> = emptyList(),
+    val buildings: List<Building> = emptyList()
+)
+
+/** Ancient artifact (roadmap #15): one-time unique empire bonus. */
+@Serializable
+data class ArtifactDef(
+    val id: String,
+    val name: String,
+    val nameDe: String,
+    val descEn: String,
+    val descDe: String
+)
 
 /** One snapshot row per empire per turn (capped by the engine). */
 @Serializable
@@ -809,12 +900,31 @@ data class TurnStat(
     val score: Int
 )
 
+/** Roadmap #33: a snoozed alert resurfaces automatically after the hide period. */
+@Serializable
+data class SnoozedAlert(
+    val kind: String,
+    val title: String,
+    val detail: String,
+    val tab: String,
+    val systemId: String? = null,
+    val untilTurn: Int
+)
+
 /** Staged quest chain: "The Antares Key". */
 @Serializable
 data class StoryArcState(
     val arcId: String = "antares_key",
     val stageIndex: Int = 0,
     val completed: Boolean = false
+)
+
+/** Talent pick offered when the player's admiral levels up. */
+@Serializable
+data class PendingTalentChoice(
+    val leaderId: String,
+    val leaderName: String,
+    val options: List<LeaderTalent>
 )
 
 /** Antares portal waves: periodic raids with escalating power and salvage tech rewards. */

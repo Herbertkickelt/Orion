@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Settings
@@ -66,11 +68,20 @@ import com.stellarorion.strategy.ui.theme.StellarOrionTheme
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    private var hotkeyVm: GameViewModel? = null
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        // Roadmap #34: hardware keyboard hotkeys.
+        event?.let { hotkeyVm?.onHotkey(keyCode, it.unicodeChar.toChar()) }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             val vm: GameViewModel = viewModel()
+            hotkeyVm = vm
             val prefs by vm.appPreferences.collectAsState()
             val density = LocalDensity.current
             CompositionLocalProvider(
@@ -105,6 +116,7 @@ fun StellarOrionApp(vm: GameViewModel) {
     val eventLogs by vm.eventLogs.collectAsState()
     val savedCustomRaces by vm.savedCustomRaces.collectAsState()
     val achievements by vm.achievements.collectAsState()
+    val metaStats by vm.metaStats.collectAsState()
     val hudThemeMode by vm.hudThemeMode.collectAsState()
     val mapOverlayMode by vm.mapOverlayMode.collectAsState()
     val showTurnSummary by vm.showTurnSummary.collectAsState()
@@ -116,6 +128,13 @@ fun StellarOrionApp(vm: GameViewModel) {
     val seatInvitations by vm.seatInvitations.collectAsState()
     val pendingOrder by vm.pendingOrder.collectAsState()
     val prefs by vm.appPreferences.collectAsState()
+    val notifications by vm.notifications.collectAsState()
+    val turnTimeLeft by vm.turnTimeLeft.collectAsState()
+    var combatPreview by remember { mutableStateOf<com.stellarorion.strategy.domain.engine.GameEngine.CombatPreview?>(null) }
+    var pendingCombatTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Roadmap #21: AI-initiated battles get the same preview gate as player attacks.
+    var battleConfirmedKey by remember { mutableStateOf<String?>(null) }
+    var showNotifications by remember { mutableStateOf(false) }
     val str = LocalAppStrings.current
 
     var showSaveLoad by remember { mutableStateOf(false) }
@@ -123,6 +142,7 @@ fun StellarOrionApp(vm: GameViewModel) {
     var showLogs by remember { mutableStateOf(false) }
     var showMultiplayer by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    val photoMode = prefs.photoMode
     var showEndTurnConfirm by remember { mutableStateOf(false) }
 
     val tableOpen = mpLifecycle !is MultiplayerLifecycle.Closed
@@ -155,6 +175,18 @@ fun StellarOrionApp(vm: GameViewModel) {
             .fillMaxSize()
             .background(OrionColors.SpaceBlack)
     ) {
+        // Hotkey events from the VM (hardware keyboard)
+        LaunchedEffect(Unit) {
+            vm.hotkeyEvents.collect { key ->
+                when (key) {
+                    "multiplayer" -> { showMultiplayer = true; showSettings = false; showCodex = false }
+                    "codex" -> { showCodex = true; showSettings = false }
+                    "settings" -> { showSettings = true }
+                    "photo" -> vm.updateAppPreferences { it.copy(photoMode = !it.photoMode) }
+                }
+            }
+        }
+
         if (gameState.awaitingHotseatHandoff && gameState.status != GameStateStatus.TITLE) {
             HotseatHandoffDialog(
                 commanderName = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }?.name ?: "Next Commander",
@@ -162,8 +194,28 @@ fun StellarOrionApp(vm: GameViewModel) {
                 onReady = vm::confirmHotseatHandoff
             )
             return@Box
-        }
-        if (gameState.status == GameStateStatus.TITLE) {
+        } else if (photoMode && gameState.status != GameStateStatus.TITLE) {
+            // Photo mode keeps the active board but hides the surrounding HUD.
+            Box(modifier = Modifier.fillMaxSize().background(OrionColors.SpaceBlack)) {
+                ActiveTabViewport(
+                    activeTab = activeTab,
+                    gameState = gameState,
+                    selectedSystemId = selectedSystemId,
+                    mapOverlayMode = mapOverlayMode,
+                    vm = vm,
+                    onPreviewCombat = { sysId, empId ->
+                        combatPreview = vm.previewCombat(sysId, empId)
+                        pendingCombatTarget = sysId to empId
+                    }
+                )
+                IconButton(
+                    onClick = { vm.updateAppPreferences { it.copy(photoMode = false) } },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(40.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = str.photoExit, tint = OrionColors.TextSecondary.copy(alpha = 0.5f))
+                }
+            }
+        } else if (gameState.status == GameStateStatus.TITLE) {
             TitleSetupScreen(
                 savedCustomRaces = savedCustomRaces,
                 mpConnected = mpState.isConnected,
@@ -196,6 +248,9 @@ fun StellarOrionApp(vm: GameViewModel) {
                     isWide = isWide,
                     nextTurnEnabled = canEndTurn,
                     saveLoadEnabled = canSave || canLoad || canExport || canImport,
+                    alertCount = notifications.size,
+                    onOpenNotifications = { showNotifications = true },
+                    turnTimeLeft = turnTimeLeft,
                     onNextTurn = {
                         if (prefs.confirmEndTurn) showEndTurnConfirm = true else vm.nextTurn()
                     },
@@ -238,7 +293,11 @@ fun StellarOrionApp(vm: GameViewModel) {
                                 gameState = gameState,
                                 selectedSystemId = selectedSystemId,
                                 mapOverlayMode = mapOverlayMode,
-                                vm = vm
+                                vm = vm,
+                                onPreviewCombat = { sysId, empId ->
+                                    combatPreview = vm.previewCombat(sysId, empId)
+                                    pendingCombatTarget = sysId to empId
+                                }
                             )
                         }
                     }
@@ -249,7 +308,11 @@ fun StellarOrionApp(vm: GameViewModel) {
                             gameState = gameState,
                             selectedSystemId = selectedSystemId,
                             mapOverlayMode = mapOverlayMode,
-                            vm = vm
+                            vm = vm,
+                            onPreviewCombat = { sysId, empId ->
+                                combatPreview = vm.previewCombat(sysId, empId)
+                                pendingCombatTarget = sysId to empId
+                            }
                         )
                     }
                     NavigationBar(
@@ -352,8 +415,19 @@ fun StellarOrionApp(vm: GameViewModel) {
         }
 
         // Modals
+        val activeCombatKey = gameState.activeCombat?.let { "${it.systemId}-${it.attackerEmpireId}-${it.turn}" }
+        val tacticalConfirmed = gameState.activeCombat == null || activeCombatKey == battleConfirmedKey
+
         gameState.activeCombat?.let { combat ->
-            TacticalCombatDialog(
+            if (!tacticalConfirmed) {
+                // Roadmap #21: preview gate before EVERY new battle (also AI raids).
+                val defId = if (combat.attackerEmpireId == gameState.playerEmpireId) combat.defenderEmpireId else combat.attackerEmpireId
+                BattlePreviewDialog(
+                    preview = vm.previewCombat(combat.systemId, defId),
+                    onConfirm = { battleConfirmedKey = activeCombatKey },
+                    onDismiss = { battleConfirmedKey = activeCombatKey }
+                )
+            } else TacticalCombatDialog(
                 combat = combat,
                 playerEmpireId = gameState.playerEmpireId,
                 selectedUnitId = selectedCombatUnitId,
@@ -374,6 +448,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                 invasion = invasion,
                 onSetTactic = { vm.setInvasionTactic(it) },
                 onBombard = { vm.bombardInvasion() },
+                onFundEquipment = { vm.fundInvasionEquipment(400) },
                 onStepInvasion = { vm.stepInvasion() },
                 onConcludeInvasion = { vm.concludeInvasion() },
                 actionsEnabled = canOrder,
@@ -416,6 +491,61 @@ fun StellarOrionApp(vm: GameViewModel) {
                 onSendChat = { vm.sendMultiplayerChat(it) },
                 onDisconnect = { vm.disconnectMultiplayer() },
                 onDismiss = { showMultiplayer = false; vm.stopDirectScan() }
+            )
+        }
+
+        combatPreview?.let { preview ->
+            BattlePreviewDialog(
+                preview = preview,
+                onConfirm = {
+                    val target = pendingCombatTarget
+                    combatPreview = null
+                    pendingCombatTarget = null
+                    if (target != null) vm.triggerCombat(target.first, target.second)
+                },
+                onDismiss = {
+                    combatPreview = null
+                    pendingCombatTarget = null
+                }
+            )
+        }
+
+        val showTutorial = gameState.tutorialActive &&
+            gameState.tutorialAckStep < gameState.tutorialStep &&
+            gameState.tutorialStep <= 3
+        if (showTutorial) {
+            TutorialDialog(
+                step = gameState.tutorialStep,
+                onAcknowledge = { vm.ackTutorial(it) },
+                onDismiss = { vm.ackTutorial(gameState.tutorialStep) }
+            )
+        }
+
+        gameState.pendingTalent?.let { choice ->
+            TalentChoiceDialog(
+                choice = choice,
+                onPick = { vm.chooseTalent(it) }
+            )
+        }
+
+        if (showNotifications) {
+            NotificationDialog(
+                notifications = notifications,
+                onOpenNotification = { n ->
+                    showNotifications = false
+                    when (n.tab) {
+                        "COLONIES" -> vm.selectTab(AppTab.COLONIES)
+                        "FLEETS" -> vm.selectTab(AppTab.FLEETS)
+                        "DIPLOMACY" -> vm.selectTab(AppTab.DIPLOMACY)
+                        "TECH" -> vm.selectTab(AppTab.TECH)
+                        else -> {
+                            vm.selectTab(AppTab.STARMAP)
+                            n.systemId?.let { vm.selectSystem(it) }
+                        }
+                    }
+                },
+                onSnooze = { n, turns -> vm.snoozeAlert(n.kind, n.title, n.detail, n.tab, n.systemId, turns) },
+                onDismiss = { showNotifications = false }
             )
         }
 
@@ -468,6 +598,8 @@ fun StellarOrionApp(vm: GameViewModel) {
                 achievements = achievements,
                 currentTheme = hudThemeMode,
                 scoreHistory = interaction.scoreChart(gameState),
+                gameState = gameState,
+                metaStats = metaStats,
                 onSetTheme = { vm.setHudTheme(it) },
                 onDismiss = { showCodex = false }
             )
@@ -498,7 +630,8 @@ private fun ActiveTabViewport(
     gameState: GameState,
     selectedSystemId: String?,
     mapOverlayMode: MapOverlayMode,
-    vm: GameViewModel
+    vm: GameViewModel,
+    onPreviewCombat: (String, String) -> Unit
 ) {
     when (activeTab) {
         AppTab.STARMAP -> StarmapScreen(
@@ -512,9 +645,10 @@ private fun ActiveTabViewport(
             onBuildMiningStation = { vm.buildMiningStation(it) },
             onBuildOrUpgradeStarbase = { vm.buildOrUpgradeStarbase(it) },
             onFoundOutpost = { vm.foundOutpost(it) },
+            onSetRallyPoint = { vm.setRallyPoint(it) },
             onDispatchFleet = { fId, targetId -> vm.dispatchFleet(fId, targetId) },
             onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
-            onEngagePlanet = vm::engagePlanet,
+            onEngagePlanet = { sysId, empId -> onPreviewCombat(sysId, empId) },
             onTriggerInvasion = vm::triggerInvasion,
             onOpenColonyTab = { vm.selectTab(AppTab.COLONIES) }
         )
@@ -529,7 +663,10 @@ private fun ActiveTabViewport(
             onQueueShip = { pId, h -> vm.queueShip(pId, h) },
             onQueueCustomShip = { pId, d -> vm.queueCustomShip(pId, d) },
             onQueueMegastructure = { pId, m -> vm.queueMegastructure(pId, m) },
-            onSetSpecialization = vm::setPlanetSpecialization
+            onSetSpecialization = vm::setPlanetSpecialization,
+            onQueueImperial = { type, itemId, cost -> vm.queueImperialBuild(type, itemId, cost) },
+            onClearImperialQueue = { vm.clearEmpireBuildQueue() },
+            onSetBuildFocus = { vm.setBuildFocus(it) }
         )
         AppTab.TECH -> TechTreeScreen(
             gameState = gameState,
@@ -548,7 +685,10 @@ private fun ActiveTabViewport(
             },
             onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
             onToggleAutoExplore = { vm.toggleFleetAutoExplore(it) },
-            onMergeSystemFleets = { vm.mergeFleetsInSystem(it) }
+            onMergeSystemFleets = { vm.mergeFleetsInSystem(it) },
+            onScrapFleet = { vm.scrapFleet(it) },
+            onRallyFleetToThreat = { vm.rallyFleetToThreat(it) },
+            onRenameFleet = { fid, name -> vm.renameFleet(fid, name) }
         )
         AppTab.DIPLOMACY -> DiplomacyScreen(
             gameState = gameState,
@@ -559,6 +699,7 @@ private fun ActiveTabViewport(
             onSignTradeTreaty = { vm.signTradeTreaty(it) },
             onProposeResearchPact = { vm.proposeResearchPact(it) },
             onBreakTreaty = { vm.breakTreaty(it) },
+            onDenounce = { vm.denounceEmpire(it) },
             onBuyTech = vm::buyTechFrom,
             onSellTech = vm::sellTechTo,
             onTrainAgent = { vm.trainSpyAgent() },
@@ -594,10 +735,14 @@ private fun TopTelemetryBar(
     onOpenCodex: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    alertCount: Int,
+    turnTimeLeft: Int?,
     onReturnTitle: () -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
+    val notif = LocalAppStrings.current
     Surface(
         color = OrionColors.PanelSlate,
         border = BorderStroke(1.dp, if (crisisActive) OrionColors.CrimsonDanger else OrionColors.BorderSubtle)
@@ -611,6 +756,17 @@ private fun TopTelemetryBar(
                 Column {
                     Text(str.turn.uppercase(), style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)
                     Text("$turn", style = MonoNumericStyle.copy(fontSize = 15.sp), color = accent)
+                }
+                if (turnTimeLeft != null) {
+                    val urgent = turnTimeLeft <= 30
+                    Column {
+                        Text("⏱", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = if (urgent) OrionColors.CrimsonDanger else OrionColors.TextSecondary)
+                        Text(
+                            "%d:%02d".format(turnTimeLeft / 60, turnTimeLeft % 60),
+                            style = MonoNumericStyle.copy(fontSize = 13.sp),
+                            color = if (urgent) OrionColors.CrimsonDanger else OrionColors.AmberGold
+                        )
+                    }
                 }
                 Column {
                     Text("BC", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp)
@@ -655,6 +811,17 @@ private fun TopTelemetryBar(
                     }
                 } else {
                     Box {
+                        IconButton(onClick = onOpenNotifications, modifier = Modifier.size(44.dp)) {
+                            BadgedBox(badge = {
+                                if (alertCount > 0) {
+                                    Badge(containerColor = OrionColors.CrimsonDanger) {
+                                        Text("$alertCount", fontSize = 9.sp, color = Color.White)
+                                    }
+                                }
+                            }) {
+                                Icon(Icons.Default.NotificationsActive, contentDescription = notif.bellDesc, tint = OrionColors.TextPrimary)
+                            }
+                        }
                         IconButton(onClick = onOpenSettings, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.Settings, contentDescription = str.settings, tint = OrionColors.TextPrimary)
                         }

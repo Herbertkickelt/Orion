@@ -145,9 +145,10 @@ fun StarmapScreen(
     onBuildMiningStation: (String) -> Unit,
     onBuildOrUpgradeStarbase: (String) -> Unit,
     onFoundOutpost: (String) -> Unit,
+    onSetRallyPoint: (String) -> Unit,
     onDispatchFleet: (String, String) -> Unit,
     onSetFleetFormation: (String, BattleFormation) -> Unit,
-    onEngagePlanet: (String) -> Unit,
+    onEngagePlanet: (String, String) -> Unit,
     onTriggerInvasion: (String) -> Unit,
     onOpenColonyTab: () -> Unit
 ) {
@@ -458,6 +459,9 @@ fun StarmapScreen(
                         sys.isOrion -> OrionColors.AmberGold
                         !isExplored -> Color(0xFF475569)
                         sys.spectralClass == StarSpectralClass.BLUE_O -> Color(0xFF38BDF8)
+                        sys.spectralClass == StarSpectralClass.WHITE_A -> Color(0xFFE8E8E8)
+                        sys.spectralClass == StarSpectralClass.YELLOW_G -> Color(0xFFFBBF24)
+                        sys.spectralClass == StarSpectralClass.ORANGE_K -> Color(0xFFFB923C)
                         sys.spectralClass == StarSpectralClass.RED_M -> Color(0xFFF87171)
                         sys.spectralClass == StarSpectralClass.PULSAR -> Color(0xFFD946EF)
                         sys.spectralClass == StarSpectralClass.BLACK_HOLE -> Color(0xFF6366F1)
@@ -497,6 +501,18 @@ fun StarmapScreen(
                             color = OrionColors.EmeraldSuccess,
                             radius = 4f,
                             center = pos + Offset(12f, 10f)
+                        )
+                    }
+
+                    // Border outpost ring (roadmap #24): outpost owner color.
+                    val outpostOwner = sys.outpostOwnerId
+                    if (isExplored && outpostOwner != null && sys.planets.all { it.owner != outpostOwner }) {
+                        val oc = Color(gameState.empires.firstOrNull { it.id == outpostOwner }?.colorHex ?: 0xFF94A3B8)
+                        drawCircle(
+                            color = oc.copy(alpha = 0.8f),
+                            radius = 13f,
+                            center = pos,
+                            style = Stroke(width = 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f)))
                         )
                     }
 
@@ -642,6 +658,7 @@ fun StarmapScreen(
                     onBuildMiningStation = onBuildMiningStation,
                     onBuildOrUpgradeStarbase = onBuildOrUpgradeStarbase,
                     onFoundOutpost = onFoundOutpost,
+                    onSetRallyPoint = onSetRallyPoint,
                     onDispatchFleet = onDispatchFleet,
                     onSetFleetFormation = onSetFleetFormation,
                     onEngagePlanet = onEngagePlanet,
@@ -673,6 +690,7 @@ fun StarmapScreen(
                         onBuildMiningStation = onBuildMiningStation,
                         onBuildOrUpgradeStarbase = onBuildOrUpgradeStarbase,
                         onFoundOutpost = onFoundOutpost,
+                        onSetRallyPoint = onSetRallyPoint,
                         onDispatchFleet = onDispatchFleet,
                         onSetFleetFormation = onSetFleetFormation,
                         onEngagePlanet = onEngagePlanet,
@@ -696,9 +714,10 @@ private fun SystemInspectorContent(
     onBuildMiningStation: (String) -> Unit,
     onBuildOrUpgradeStarbase: (String) -> Unit,
     onFoundOutpost: (String) -> Unit,
+    onSetRallyPoint: (String) -> Unit,
     onDispatchFleet: (String, String) -> Unit,
     onSetFleetFormation: (String, BattleFormation) -> Unit,
-    onEngagePlanet: (String) -> Unit,
+    onEngagePlanet: (String, String) -> Unit,
     onTriggerInvasion: (String) -> Unit,
     onOpenColonyTab: () -> Unit,
     onClose: (() -> Unit)?
@@ -785,6 +804,7 @@ private fun SystemInspectorContent(
                 val tags = systemInspectorTags(system, isExplored, isLive).joinToString(" • ")
                 Text(tags, style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = if (system.guardian?.defeated == false) OrionColors.CrimsonDanger else OrionColors.AmberGold)
             }
+
             if (onClose != null) {
                 IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Default.Close, contentDescription = "Close Inspector", tint = OrionColors.TextSecondary)
@@ -799,6 +819,21 @@ private fun SystemInspectorContent(
         if (mayFoundOutpost(gameState, system, interaction)) {
             OutlinedButton(onClick = { onFoundOutpost(system.id) }, enabled = actionsEnabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(str.foundOutpost, color = OrionColors.IndigoAccent, fontSize = 12.sp)
+            }
+        }
+        if (isExplored) {
+            val isRally = playerEmpire?.rallySystemId == system.id
+            OutlinedButton(
+                onClick = { onSetRallyPoint(system.id) },
+                enabled = actionsEnabled && !isRally,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                border = BorderStroke(1.dp, if (isRally) OrionColors.EmeraldSuccess else OrionColors.AmberGold)
+            ) {
+                Text(
+                    if (isRally) "✓ Rally Point" else "Set Rally Point",
+                    color = if (isRally) OrionColors.EmeraldSuccess else OrionColors.AmberGold,
+                    fontSize = 12.sp
+                )
             }
         }
 
@@ -952,7 +987,7 @@ private fun SystemInspectorContent(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val atWar = playerEmpire?.status?.get(knownOwner) == DiplomaticStatus.WAR
                                 Button(
-                                    onClick = { onEngagePlanet(planet.id) },
+                                    onClick = { onEngagePlanet(system.id, checkNotNull(knownOwner)) },
                                     enabled = actionsEnabled && escortsInOrbit,
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = OrionColors.AmberGold, contentColor = Color(0xFF1A1000))

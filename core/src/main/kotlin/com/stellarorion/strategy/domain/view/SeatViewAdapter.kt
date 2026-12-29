@@ -115,7 +115,8 @@ fun SeatView.toUiGameBoard(
         lastTurnSummary = myDigest.toList(),
         settings = GameSettings(
             enableFogOfWar = true,
-            researchMode = public.researchMode
+            researchMode = public.researchMode,
+            turnTimerSeconds = public.turnTimerSeconds
         ),
         victoryType = terminalResult,
         pendingProposal = public.pendingProposal?.let {

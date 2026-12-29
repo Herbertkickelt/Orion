@@ -184,7 +184,29 @@ data class AppStrings(
     val guardiansDescription: String,
     val anomalyDensity: String,
     val normalDensity: String,
-    val highDensity: String
+    val highDensity: String,
+    val notificationsTitle: String,
+    val bellDesc: String,
+    val previewTitle: String,
+    val previewYourStrength: String,
+    val previewEnemyStrength: String,
+    val previewFavorable: String,
+    val previewRisky: String,
+    val previewSuicide: String,
+    val previewBegin: String,
+    val previewCancel: String,
+    val noAlerts: String,
+    val talentTitle: String,
+    val talentPick: String,
+    val resyncAwaiting: String,
+    val resyncRequests: String,
+    val tutorialTitle: String,
+    val tutorialObjective: String,
+    val tutorialAck: String,
+    val photoMode: String,
+    val photoModeDesc: String,
+    val photoExit: String,
+    val hotkeysDesc: String
 ) {
     fun themeLabel(mode: HudThemeMode): String = when (mode) {
         HudThemeMode.OBSIDIAN_CYAN -> themeObsidian
@@ -292,7 +314,21 @@ val EnglishStrings = AppStrings(
     statisticsTitle = "EMPIRE STATISTICS", ownScorePerTurn = "Your empire's score per turn", charts = "Charts",
     wormholes = "Wormholes", wormholesDescription = "Travel between linked systems in one turn.",
     guardians = "Ancient guardians", guardiansDescription = "Defeat guardians in rich systems to recover salvage.",
-    anomalyDensity = "Anomaly density", normalDensity = "Normal", highDensity = "High"
+    anomalyDensity = "Anomaly density", normalDensity = "Normal", highDensity = "High",
+    notificationsTitle = "ALERT CENTER", bellDesc = "Alert Center",
+    previewTitle = "BATTLE PREVIEW", previewYourStrength = "Your strength", previewEnemyStrength = "Enemy strength",
+    previewFavorable = "FAVORABLE", previewRisky = "CONTESTED", previewSuicide = "SUICIDAL",
+    previewBegin = "Open Fire", previewCancel = "Hold Position", noAlerts = "All quiet across the empire.",
+    resyncAwaiting = "Awaiting host approval for rejoin/resync...",
+    resyncRequests = "RESYNC REQUESTS - APPROVE TO RESTORE THE PLAYER",
+    tutorialTitle = "FIRST STEPS TUTORIAL",
+    tutorialObjective = "OBJECTIVE",
+    tutorialAck = "On it!",
+
+    photoMode = "Photo mode", photoModeDesc = "Hide all HUD chrome for clean screenshots (P or settings)",
+    photoExit = "Exit photo mode",
+    hotkeysDesc = "Hardware keys: N turn • 1-6 tabs • M net • C codex • P photo • S settings",
+    talentTitle = "ADMIRAL PROMOTION", talentPick = "Learn"
 )
 
 val GermanStrings = AppStrings(
@@ -377,7 +413,21 @@ val GermanStrings = AppStrings(
     statisticsTitle = "IMPERIUMS-STATISTIK", ownScorePerTurn = "Punktzahl deines Imperiums pro Runde", charts = "Diagramme",
     wormholes = "Wurmlöcher", wormholesDescription = "Reise in einer Runde zwischen verbundenen Systemen.",
     guardians = "Uralte Wächter", guardiansDescription = "Besiege Wächter in reichen Systemen, um Bergungsgut zu erhalten.",
-    anomalyDensity = "Anomaliedichte", normalDensity = "Normal", highDensity = "Hoch"
+    anomalyDensity = "Anomaliedichte", normalDensity = "Normal", highDensity = "Hoch",
+    notificationsTitle = "MELDUNGEN", bellDesc = "Meldungszentrale",
+    previewTitle = "GEFECHTS-VORSCHAU", previewYourStrength = "Deine Stärke", previewEnemyStrength = "Feindstärke",
+    previewFavorable = "GÜNSTIG", previewRisky = "UMKÄMPFT", previewSuicide = "SELBSTMORD",
+    previewBegin = "Feuer eröffnen", previewCancel = "Position halten", noAlerts = "Im Imperium herrscht Ruhe.",
+    resyncAwaiting = "Warte auf Freigabe des Hosts für Rejoin/Resync...",
+    resyncRequests = "RESYNC-ANFRAGEN - FREIGEBEN, UM DEN SPIELER WIEDERHERZUSTELLEN",
+    tutorialTitle = "ERSTE-SCHRITTE-TUTORIAL",
+    tutorialObjective = "ZIEL",
+    tutorialAck = "Verstanden!",
+
+    photoMode = "Fotomodus", photoModeDesc = "Blendet die gesamte Oberfläche für saubere Screenshots aus (Taste P)",
+    photoExit = "Fotomodus beenden",
+    hotkeysDesc = "Hardwaretasten: N Runde • 1-6 Tabs • M Netz • C Codex • P Foto • S Optionen",
+    talentTitle = "ADMIRALSBEFÖRDERUNG", talentPick = "Lernen"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {
@@ -407,6 +457,50 @@ fun com.stellarorion.strategy.domain.model.SubspeciesTrait.localizedCons(l: AppL
 
 fun com.stellarorion.strategy.domain.model.TechItem.techName(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
+
+fun com.stellarorion.strategy.domain.model.BuildFocus.localized(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) de else en
+
+fun tutorialObjectiveText(step: Int, l: AppLanguage): String = when (l) {
+    AppLanguage.GERMAN -> when (step) {
+        0 -> "Kolonisiere eine zweite Welt"
+        1 -> "Schliesse ein Forschungsprojekt ab (+200 BC)"
+        2 -> "Baue eine Fabrik auf einer Kolonie"
+        3 -> "Entsende eine Flotte zur Erkundung (+300 BC)"
+        else -> "Tutorial abgeschlossen — die Galaxis gehört dir!"
+    }
+    AppLanguage.ENGLISH -> when (step) {
+        0 -> "Colonize a second world"
+        1 -> "Complete a research project (+200 BC)"
+        2 -> "Build a Factory on a colony"
+        3 -> "Dispatch a fleet to explore (+300 BC)"
+        else -> "Tutorial complete — the galaxy is yours!"
+    }
+}
+
+fun com.stellarorion.strategy.domain.model.LeaderTalent.localizedTitle(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) de else en
+
+fun com.stellarorion.strategy.domain.model.LeaderTalent.localizedDescription(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) descDe else descEn
+
+fun com.stellarorion.strategy.domain.model.Building.localizedName(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
+
+fun com.stellarorion.strategy.domain.model.RandomEvent.localizedTitle(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (titleDe ?: title) else title
+
+fun com.stellarorion.strategy.domain.model.RandomEvent.localizedDescription(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description
+
+fun com.stellarorion.strategy.domain.model.EventChoice.localizedLabel(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (labelDe ?: label) else label
+
+fun com.stellarorion.strategy.domain.model.EventChoice.localizedEffectSummary(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (effectSummaryDe ?: effectSummary) else effectSummary
+
+fun com.stellarorion.strategy.domain.model.Building.localizedDescription(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description
 
 fun com.stellarorion.strategy.domain.model.TechItem.techDescription(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (descriptionDe ?: description) else description

@@ -92,6 +92,7 @@ fun TitleSetupScreen(
     var enableWormholes by remember { mutableStateOf(true) }
     var enableGuardians by remember { mutableStateOf(true) }
     var anomalyDensity by remember { mutableStateOf(1) }
+    var turnTimer by remember { mutableStateOf(0) }
     var researchMode by remember { mutableStateOf(ResearchMode.FULL_TREE) }
 
     val config = LocalConfiguration.current
@@ -117,6 +118,7 @@ fun TitleSetupScreen(
                 wormholesEnabled = enableWormholes,
                 guardiansEnabled = enableGuardians,
                 anomalyDensity = anomalyDensity,
+                turnTimerSeconds = turnTimer,
                 researchMode = researchMode,
                 subspeciesId = selectedSubspeciesId,
                 customRace = if (selectedRace == RaceId.CUSTOM) customConfig else null
@@ -269,6 +271,8 @@ fun TitleSetupScreen(
                             onEnableGuardiansChange = { enableGuardians = it },
                             anomalyDensity = anomalyDensity,
                             onAnomalyDensityChange = { anomalyDensity = it },
+                            turnTimer = turnTimer,
+                            onTurnTimerChange = { turnTimer = it },
                             researchMode = researchMode,
                             onResearchModeChange = { researchMode = it },
                             onLaunch = launchSettings,
@@ -326,6 +330,8 @@ fun TitleSetupScreen(
                     onEnableGuardiansChange = { enableGuardians = it },
                     anomalyDensity = anomalyDensity,
                     onAnomalyDensityChange = { anomalyDensity = it },
+                    turnTimer = turnTimer,
+                    onTurnTimerChange = { turnTimer = it },
                     researchMode = researchMode,
                     onResearchModeChange = { researchMode = it },
                     onLaunch = launchSettings,
@@ -700,6 +706,8 @@ private fun CampaignConfigPanel(
     onEnableGuardiansChange: (Boolean) -> Unit,
     anomalyDensity: Int,
     onAnomalyDensityChange: (Int) -> Unit,
+    turnTimer: Int,
+    onTurnTimerChange: (Int) -> Unit,
     researchMode: ResearchMode,
     onResearchModeChange: (ResearchMode) -> Unit,
     onLaunch: () -> Unit,
@@ -820,6 +828,17 @@ private fun CampaignConfigPanel(
                 selectedIndex = anomalyDensity,
                 optionLabel = { when (it) { 0 -> str.off; 2 -> str.highDensity; else -> str.normalDensity } },
                 onSelect = onAnomalyDensityChange
+            )
+            ToggleRow(
+                "MP Turn Timer: " + when (turnTimer) {
+                    60 -> "60s"
+                    180 -> "180s"
+                    300 -> "300s"
+                    else -> "OFF"
+                },
+                "Tap to cycle; online games auto-resolve on expiry",
+                turnTimer > 0,
+                { onTurnTimerChange(when (turnTimer) { 0 -> 60; 60 -> 180; 180 -> 300; else -> 0 }) }
             )
             ToggleRow("Galactic Random Events", "Precursor relics, booms, pirate raids", randomEvents, onRandomEventsChange)
 

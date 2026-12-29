@@ -269,7 +269,8 @@ data class PublicBoard(
     val researchMode: ResearchMode,
     val crisisAnnounced: Boolean,
     val senate: SenatePanel,
-    val pendingProposal: PublicProposal? = null
+    val pendingProposal: PublicProposal? = null,
+    val turnTimerSeconds: Int = 0
 )
 
 @Serializable

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.stellarorion.strategy.audio.NativeSoundEngine
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.data.local.*
+import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.*
 import com.stellarorion.strategy.domain.view.*
@@ -14,12 +15,17 @@ import com.stellarorion.strategy.ui.theme.OrionColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
+import java.io.File
+import kotlin.math.hypot
+import kotlin.math.min
 
 enum class AppTab(val label: String) {
     STARMAP("Starmap"), COLONIES("Colonies"), TECH("Research"), SHIPYARD("Shipyard"),
@@ -76,15 +82,59 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _pendingOrder = MutableStateFlow(false)
     val pendingOrder: StateFlow<Boolean> = _pendingOrder.asStateFlow()
 
+    private val _turnTimeLeft = MutableStateFlow<Int?>(null)
+    val turnTimeLeft: StateFlow<Int?> = _turnTimeLeft.asStateFlow()
+    private var timerKey: String? = null
+
+    /** Alert snoozes are presentation state, not authority shared with other seats. */
+    private val _snoozedAlerts = MutableStateFlow<List<SnoozedAlert>>(emptyList())
+
+    private val _hotkeyEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val hotkeyEvents: SharedFlow<String> = _hotkeyEvents.asSharedFlow()
+
+    val saveSlots = dao.observeSaveSlots().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val eventLogs = dao.observeEventLogs().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val savedCustomRaces: StateFlow<List<CustomRaceConfig>> = dao.observeCustomRaces()
+        .map { list -> list.mapNotNull { runCatching { json.decodeFromString<CustomRaceConfig>(it.serializedConfig) }.getOrNull() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val achievements = dao.observeAchievements().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val metaStats: StateFlow<List<MetaStatEntity>> = dao.observeMetaStats()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val notifications: StateFlow<List<GameEngine.GameNotification>> = combine(_board, _snoozedAlerts) { rendered, snoozed ->
+        val state = rendered.gameState
+        GameEngine.collectNotifications(state.copy(snoozedAlerts = state.snoozedAlerts + snoozed))
+    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private var hasAnyCampaign = false
+    private var recordedResult: String? = null
+
     init {
         sound.soundEnabled = _appPreferences.value.soundEnabled
         OrionColors.colorblindMode = _appPreferences.value.colorblindMode
+        viewModelScope.launch {
+            val packs = withContext(Dispatchers.IO) { loadModsFromFolder() }
+            if (packs.isNotEmpty()) {
+                GameData.installModPacks(packs)
+                _statusBanner.value = "Mods loaded: ${packs.size} (${packs.sumOf { it.techs.size + it.buildings.size }} overrides)"
+            }
+        }
+        startTurnTimerLoop()
+        viewModelScope.launch {
+            metaStats.collect { stats ->
+                hasAnyCampaign = stats.any { it.id == "games_played" && it.value > 0 }
+            }
+        }
         viewModelScope.launch {
             mpManager.activeTable.collectLatest { active ->
                 onlinePosition = null
                 onlineRevision = -1L
                 _pendingOrder.value = false
                 _tableScreen.value = null
+                _turnTimeLeft.value = null
+                timerKey = null
+                _snoozedAlerts.value = emptyList()
+                recordedResult = null
                 _board.value.resetForTableChange(attached = active != null)?.let { localState = LocalCampaign.restore(it) }
                 if (active == null) return@collectLatest
                 active.table.screen.collect { screen ->
@@ -104,12 +154,111 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    val saveSlots = dao.observeSaveSlots().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val eventLogs = dao.observeEventLogs().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val savedCustomRaces: StateFlow<List<CustomRaceConfig>> = dao.observeCustomRaces()
-        .map { list -> list.mapNotNull { runCatching { json.decodeFromString<CustomRaceConfig>(it.serializedConfig) }.getOrNull() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val achievements = dao.observeAchievements().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /** Read optional local data packs off the UI thread with hard resource budgets. */
+    private fun loadModsFromFolder(): List<ModPack> {
+        val dir = getApplication<Application>().getExternalFilesDir(null)?.resolve("mods") ?: return emptyList()
+        val files = dir.listFiles { file -> file.isFile && file.name.endsWith(".json") }
+            ?.sortedBy { it.name }
+            ?.take(MAX_MOD_FILES)
+            ?: return emptyList()
+        return files.mapNotNull { file ->
+            runCatching {
+                val text = readModText(file)
+                requireModJsonDepth(text)
+                json.decodeFromString<ModPack>(text).also { pack ->
+                    require(pack.modName.length <= 128)
+                    require(pack.techs.size <= MAX_MOD_ENTRIES)
+                    require(pack.buildings.size <= BuildingType.entries.size)
+                }
+            }.onFailure { android.util.Log.w("OrionMods", "Mod ${file.name} failed: ${it.message}") }
+                .getOrNull()
+        }
+    }
+
+    private fun readModText(file: File): String {
+        val output = ByteArrayOutputStream()
+        file.inputStream().use { input ->
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val read = input.read(buffer, 0, minOf(buffer.size, MAX_MOD_BYTES - total + 1))
+                if (read < 0) break
+                total += read
+                require(total <= MAX_MOD_BYTES) { "Mod exceeds $MAX_MOD_BYTES bytes" }
+                output.write(buffer, 0, read)
+            }
+        }
+        return String(output.toByteArray(), Charsets.UTF_8)
+    }
+
+    private fun requireModJsonDepth(text: String) {
+        var depth = 0
+        var quoted = false
+        var escaped = false
+        for (char in text) {
+            if (quoted) {
+                when {
+                    escaped -> escaped = false
+                    char == '\\' -> escaped = true
+                    char == '"' -> quoted = false
+                }
+                continue
+            }
+            when (char) {
+                '"' -> quoted = true
+                '{', '[' -> {
+                    depth++
+                    require(depth <= MAX_MOD_JSON_DEPTH) { "Mod JSON is nested too deeply" }
+                }
+                '}', ']' -> depth--
+            }
+            require(depth >= 0) { "Malformed mod JSON" }
+        }
+    }
+
+    /** The server still validates the expiry order and the acting seat. */
+    private fun startTurnTimerLoop() {
+        viewModelScope.launch {
+            while (currentCoroutineContext().isActive) {
+                delay(1000)
+                val rendered = _board.value
+                val state = rendered.gameState
+                val active = mpManager.activeTable.value
+                val position = onlinePosition?.takeIf { it.generation == active?.generation }?.position
+                val seconds = state.settings.turnTimerSeconds
+                val busy = state.awaitingHotseatHandoff || state.pendingTalent != null ||
+                    state.activeCombat != null || state.activeInvasion != null || state.pendingProposal != null ||
+                    state.activeEvent != null
+                if (active == null || position == null || state.status != GameStateStatus.PLAYING || seconds <= 0 || busy) {
+                    timerKey = null
+                    _turnTimeLeft.value = null
+                    continue
+                }
+                val key = "${active.generation}:${state.turn}:${position.view.public.actingSeat}:${position.view.seat}"
+                if (key != timerKey) {
+                    timerKey = key
+                    _turnTimeLeft.value = seconds
+                    continue
+                }
+                val left = _turnTimeLeft.value ?: continue
+                if (left > 1) {
+                    _turnTimeLeft.value = left - 1
+                } else if (left == 1) {
+                    _turnTimeLeft.value = 0
+                    val interaction = BoardInteraction(rendered, _pendingOrder.value, seatViewFor(rendered))
+                    if (interaction.canOrder) {
+                        _statusBanner.value = "Turn timer expired - submitting the seat's end-turn order."
+                        nextTurn()
+                    }
+                }
+            }
+        }
+    }
+
+    fun previewCombat(systemId: String, enemyEmpireId: String): GameEngine.CombatPreview {
+        val state = _board.value.gameState
+        return GameEngine.combatPreview(state, systemId, state.playerEmpireId, enemyEmpireId)
+    }
 
     fun selectTab(tab: AppTab) { sound.playClick(); _activeTab.value = tab }
     fun selectSystem(systemId: String?) { sound.playClick(); _selectedSystemId.value = systemId }
@@ -130,6 +279,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun clearBanner() { _statusBanner.value = null }
     fun dismissTurnSummary() { sound.playClick(); _showTurnSummary.value = false }
 
+    fun onHotkey(keyCode: Int, unicodeChar: Char) {
+        when (unicodeChar.lowercaseChar()) {
+            'n' -> {
+                val rendered = _board.value
+                if (BoardInteraction(rendered, _pendingOrder.value, seatViewFor(rendered)).canOrder) nextTurn()
+            }
+            '1' -> selectTab(AppTab.STARMAP)
+            '2' -> selectTab(AppTab.COLONIES)
+            '3' -> selectTab(AppTab.TECH)
+            '4' -> selectTab(AppTab.SHIPYARD)
+            '5' -> selectTab(AppTab.FLEETS)
+            '6' -> selectTab(AppTab.DIPLOMACY)
+            'm' -> _hotkeyEvents.tryEmit("multiplayer")
+            'c' -> _hotkeyEvents.tryEmit("codex")
+            'p' -> _hotkeyEvents.tryEmit("photo")
+            's' -> _hotkeyEvents.tryEmit("settings")
+        }
+    }
+
     fun confirmHotseatHandoff() {
         sound.playClick()
         val generation = mpManager.localCampaignGeneration() ?: return
@@ -137,8 +305,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val world = localState.world
             if (!world.awaitingHotseatHandoff) return@runLocalCampaign
             localState = localState.confirmHandoff()
+            _snoozedAlerts.value = emptyList()
             val commander = world.commanderForDecision()
-            _selectedSystemId.value = world.systems.firstOrNull { s -> s.planets.any { it.owner == commander } }?.id
+            _selectedSystemId.value = world.systems.firstOrNull { system -> system.planets.any { it.owner == commander } }?.id
         }
     }
 
@@ -171,6 +340,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         onlinePosition = null
         _pendingOrder.value = false
         _tableScreen.value = null
+        _turnTimeLeft.value = null
+        timerKey = null
         if (_board.value.source != BoardSource.LOCAL) localState = LocalCampaign.restore(GameState())
     }
 
@@ -196,6 +367,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 viewModelScope.launch {
                     if (!mpManager.startHosted(raceId, settings)) {
                         _statusBanner.value = "The host could not start the campaign. Resolve pending applications first."
+                    } else {
+                        recordedResult = null
+                        _snoozedAlerts.value = emptyList()
+                        sound.playRaceTheme(GameData.RACES[raceId]?.category?.name ?: "BIOLOGICAL")
                     }
                 }
             }
@@ -203,10 +378,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         val generation = mpManager.localCampaignGeneration()
         if (generation == null || !mpManager.runLocalCampaign(generation) {
-                localState = LocalCampaign.start(raceId, settings)
-                _selectedSystemId.value = localState.world.systems.firstOrNull()?.id
+                var campaign = LocalCampaign.start(raceId, settings)
+                var initial = campaign.world
+                if (!hasAnyCampaign && settings.humanPlayerCount == 1) initial = initial.copy(tutorialActive = true)
+                val wins = metaStats.value.firstOrNull { it.id == "games_won" }?.value ?: 0
+                if (wins > 0) {
+                    val bonusBc = min(1000, wins * 200)
+                    initial = initial.copy(empires = initial.empires.map { empire ->
+                        if (empire.id == initial.playerEmpireId) empire.copy(bc = empire.bc + bonusBc) else empire
+                    })
+                    _statusBanner.value = "Veteran bonus: +$bonusBc BC ($wins previous wins)."
+                }
+                campaign = LocalCampaign.restore(initial)
+                localState = campaign
+                recordedResult = null
+                _snoozedAlerts.value = emptyList()
+                _selectedSystemId.value = initial.systems.firstOrNull()?.id
                 _activeTab.value = AppTab.STARMAP
                 _showTurnSummary.value = false
+                sound.playRaceTheme(GameData.RACES[raceId]?.category?.name ?: "BIOLOGICAL")
                 if (raceId == RaceId.CUSTOM) unlockAchievement("custom_empire")
                 if (settings.humanPlayerCount > 1) unlockAchievement("hotseat_launch")
                 viewModelScope.launch {
@@ -222,6 +412,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun returnToTitle() {
         val wasOnline = mpManager.activeTable.value != null || _board.value.source != BoardSource.LOCAL
         disconnectMultiplayer()
+        _snoozedAlerts.value = emptyList()
+        recordedResult = null
         if (wasOnline) {
             localState = LocalCampaign.restore(GameState())
             _selectedSystemId.value = null
@@ -238,6 +430,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (result !is RuleResult.Accepted) return@runLocalCampaign
             val next = result.next
             if (next.status == GameStateStatus.VICTORY) unlockAchievement("victory_achieved")
+            GameEngine.evaluateHardTrophies(next).forEach(::unlockAchievement)
+            recordCampaignResult(next)
             val prefs = _appPreferences.value
             if (prefs.autosaveEnabled && next.turn % prefs.autosaveInterval.turns == 0) {
                 saveToSlot(AUTOSAVE_SLOT)
@@ -256,6 +450,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 EventLogEntity(turn = next.turn, category = category, message = msg)
             }
             if (logs.isNotEmpty()) viewModelScope.launch { dao.insertLogs(logs) }
+        }
+    }
+
+    private fun recordCampaignResult(state: GameState) {
+        if (state.status != GameStateStatus.VICTORY && state.status != GameStateStatus.DEFEAT) return
+        val key = "${mpManager.sessionGeneration}:${state.turn}:${state.status}:${state.victoryType}"
+        if (recordedResult == key) return
+        recordedResult = key
+        hasAnyCampaign = true
+        viewModelScope.launch {
+            val played = (dao.getMetaStat("games_played")?.value ?: 0) + 1
+            dao.upsertMetaStat(MetaStatEntity("games_played", "Campaigns played", played))
+            if (state.status == GameStateStatus.VICTORY) {
+                val won = (dao.getMetaStat("games_won")?.value ?: 0) + 1
+                dao.upsertMetaStat(MetaStatEntity("games_won", "Campaigns won", won))
+            }
         }
     }
 
@@ -282,6 +492,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         _statusBanner.value = notice.text
                         notice.achievement?.let(::unlockAchievement)
                     }
+                    GameEngine.evaluateHardTrophies(result.next).forEach(::unlockAchievement)
+                    recordCampaignResult(result.next)
                     val logs = result.localOnlyLogs.ifEmpty { listOfNotNull(result.issuerOnly?.text) }
                         .map { EventLogEntity(turn = result.next.turn, category = "ACTION", message = it) }
                     if (logs.isNotEmpty()) viewModelScope.launch { dao.insertLogs(logs) }
@@ -383,6 +595,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         sound.playVictory(); dispatch { it.senate.activeResolution?.let { res -> Order.Ballot(ResolutionId(res.id), inFavor) } }
     }
 
+    /** Resolve a previewed contact to the current planet target, then use the normal ledger order. */
+    fun triggerCombat(systemId: String, enemyEmpireId: String) {
+        val target = _board.value.gameState.systems.firstOrNull { it.id == systemId }
+            ?.planets?.firstOrNull { it.owner == enemyEmpireId }
+        if (target == null) {
+            _statusBanner.value = "The previewed target is no longer visible in this system."
+            return
+        }
+        engagePlanet(target.id)
+    }
+
     fun engagePlanet(planetId: String) { sound.playLaser(); dispatch { Order.AtPlanet(PlanetId(planetId), OrbitOp.ENGAGE) } }
     fun triggerInvasion(planetId: String) { sound.playClick(); dispatch { Order.AtPlanet(PlanetId(planetId), OrbitOp.LAND) } }
     private fun battleUnit(build: (UnitId) -> BattleOp) = dispatch { _selectedCombatUnitId.value?.let { Order.Battle(build(UnitId(it))) } }
@@ -400,6 +623,247 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         sound.playVictory(); dispatch { it.activeEvent?.let { event -> Order.Event(EventId(event.id), EventOp.Choose(ChoiceId(choiceId))) } }
     }
     fun dismissEvent() { sound.playClick(); dispatch { it.activeEvent?.let { event -> Order.Event(EventId(event.id), EventOp.Acknowledge) } } }
+
+    /** Dispatching to a known threat uses the ordinary fleet order in either mode. */
+    fun rallyFleetToThreat(fleetId: String) {
+        sound.playClick()
+        val state = _board.value.gameState
+        val fleet = state.fleets.firstOrNull { it.id == fleetId && it.empireId == state.playerEmpireId }
+        if (fleet == null) {
+            _statusBanner.value = "That task force is unavailable."
+            return
+        }
+        if (fleet.targetSystemId != null) {
+            _statusBanner.value = "Task force is already underway."
+            return
+        }
+        val origin = state.systems.firstOrNull { it.id == fleet.originSystemId }
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId }
+        val threats = state.systems.filter { system ->
+            system.planets.any { it.owner == state.playerEmpireId } &&
+                (system.planets.any { it.owner == state.playerEmpireId && it.blockadedBy != null } ||
+                    state.fleets.any { other ->
+                        other.empireId != state.playerEmpireId && other.originSystemId == system.id &&
+                            other.targetSystemId == null && state.empires.firstOrNull { it.id == other.empireId }
+                                ?.let { owner -> player != null && GameEngine.isAtWar(player, owner) && GameEngine.warshipStrength(other, owner) > 0 } == true
+                    })
+        }
+        val target = threats.minByOrNull { system -> origin?.let { hypot(it.x - system.x, it.y - system.y) } ?: 99f }
+        if (target == null) {
+            _statusBanner.value = "No threatened colonies - empire borders are secure."
+            return
+        }
+        dispatchFleet(fleetId, target.id)
+        _statusBanner.value = "Rally order requested for ${target.name}."
+    }
+
+    /** Features without a ledger operation remain offline; never mutate a seat's render board. */
+    private fun offlineMutation(feature: String, block: () -> Unit) {
+        val generation = mpManager.localCampaignGeneration()
+        if (generation == null || _board.value.source != BoardSource.LOCAL) {
+            _statusBanner.value = "$feature is currently available offline only; the online ledger has no matching order."
+            return
+        }
+        if (!mpManager.runLocalCampaign(generation, block)) {
+            _statusBanner.value = "Wait for the current campaign operation to finish."
+        }
+    }
+
+    private fun replaceOfflineWorld(transform: (GameState) -> GameState) {
+        localState = LocalCampaign.restore(transform(localState.world))
+    }
+
+    fun renameFleet(fleetId: String, name: String) {
+        sound.playClick()
+        offlineMutation("Fleet renaming") {
+            val state = localState.world
+            val actor = state.commanderForDecision()
+            if (state.fleets.none { it.id == fleetId && it.empireId == actor }) return@offlineMutation
+            replaceOfflineWorld { world ->
+                world.copy(fleets = world.fleets.map { fleet ->
+                    if (fleet.id == fleetId && fleet.empireId == actor) fleet.copy(name = name.trim().take(24).ifBlank { null }) else fleet
+                })
+            }
+            _statusBanner.value = "Task force renamed."
+        }
+    }
+
+    fun setRallyPoint(systemId: String) {
+        sound.playClick()
+        offlineMutation("Rally points") {
+            if (localState.world.systems.none { it.id == systemId }) return@offlineMutation
+            val actor = localState.world.commanderForDecision()
+            replaceOfflineWorld { world ->
+                world.copy(empires = world.empires.map { empire ->
+                    if (empire.id == actor) empire.copy(rallySystemId = systemId) else empire
+                })
+            }
+            _statusBanner.value = "Rally point set: ${systemName(systemId)}. Idle fleets will gather there."
+        }
+    }
+
+    fun clearRallyPoint() {
+        sound.playClick()
+        offlineMutation("Rally points") {
+            val actor = localState.world.commanderForDecision()
+            replaceOfflineWorld { world ->
+                world.copy(empires = world.empires.map { empire ->
+                    if (empire.id == actor) empire.copy(rallySystemId = null) else empire
+                })
+            }
+            _statusBanner.value = "Rally point cleared."
+        }
+    }
+
+    fun scrapFleet(fleetId: String) {
+        sound.playClick()
+        offlineMutation("Fleet scrapping") {
+            val state = localState.world
+            val actor = state.commanderForDecision()
+            val fleet = state.fleets.firstOrNull { it.id == fleetId && it.empireId == actor } ?: return@offlineMutation
+            val player = state.empires.firstOrNull { it.id == actor } ?: return@offlineMutation
+            val ships = fleet.ships.sumOf { it.count }
+            val scrapAlloys = (ships * 4 + GameEngine.warshipStrength(fleet, player) / 12).coerceAtLeast(5)
+            if (fleet.ships.any { it.designId == "colony_ship" } && ships <= 1) {
+                _statusBanner.value = "Cannot scrap: this task force carries the last colony ship."
+                return@offlineMutation
+            }
+            replaceOfflineWorld { world ->
+                world.copy(
+                    fleets = world.fleets.filterNot { it.id == fleetId },
+                    empires = world.empires.map { empire ->
+                        if (empire.id == player.id) empire.copy(alloys = empire.alloys + scrapAlloys) else empire
+                    }
+                )
+            }
+            logMessage("Scrapped task force at ${systemName(fleet.originSystemId)}: +$scrapAlloys alloys.")
+            _statusBanner.value = "Task force scrapped: +$scrapAlloys alloys."
+        }
+    }
+
+    fun ackTutorial(step: Int) {
+        offlineMutation("Tutorial acknowledgement") {
+            val state = localState.world
+            if (!state.tutorialActive || step != state.tutorialStep) return@offlineMutation
+            replaceOfflineWorld { it.copy(tutorialAckStep = step) }
+        }
+    }
+
+    fun setBuildFocus(focus: BuildFocus) {
+        sound.playClick()
+        offlineMutation("Imperial build focus") {
+            val actor = localState.world.commanderForDecision()
+            replaceOfflineWorld { world ->
+                world.copy(empires = world.empires.map { empire ->
+                    if (empire.id == actor) empire.copy(buildFocus = focus) else empire
+                })
+            }
+            _statusBanner.value = "Build focus: ${focus.en}."
+        }
+    }
+
+    fun snoozeAlert(kind: String, title: String, detail: String, tab: String, systemId: String?, turns: Int = 5) {
+        sound.playClick()
+        val duration = turns.coerceIn(1, 9_999)
+        val snoozed = SnoozedAlert(kind, title, detail, tab, systemId, _board.value.gameState.turn + duration)
+        _snoozedAlerts.value = _snoozedAlerts.value.filterNot { it.kind == kind && it.title == title } + snoozed
+        _statusBanner.value = "Alert snoozed for $duration turns."
+    }
+
+    fun queueImperialBuild(type: BuildItemType, itemId: String, cost: Int) {
+        sound.playClick()
+        offlineMutation("The imperial build queue") {
+            val state = localState.world
+            if (state.empires.count { it.isPlayer } > 1) {
+                _statusBanner.value = "The shared imperial queue is currently single-commander only."
+                return@offlineMutation
+            }
+            if (state.empireBuildQueue.size >= 8) {
+                _statusBanner.value = "Imperial queue is full (8 items)."
+                return@offlineMutation
+            }
+            replaceOfflineWorld { it.copy(empireBuildQueue = it.empireBuildQueue + BuildQueueItem(type, itemId, 0, cost)) }
+            _statusBanner.value = "Imperial queue: $itemId added (${state.empireBuildQueue.size + 1} queued)."
+        }
+    }
+
+    fun clearEmpireBuildQueue() {
+        sound.playClick()
+        offlineMutation("The imperial build queue") {
+            if (localState.world.empires.count { it.isPlayer } > 1) {
+                _statusBanner.value = "The shared imperial queue is currently single-commander only."
+                return@offlineMutation
+            }
+            replaceOfflineWorld { it.copy(empireBuildQueue = emptyList()) }
+            _statusBanner.value = "Imperial queue cleared."
+        }
+    }
+
+    fun chooseTalent(talent: LeaderTalent) {
+        sound.playVictory()
+        offlineMutation("Admiral talents") {
+            val state = localState.world
+            val choice = state.pendingTalent ?: return@offlineMutation
+            if (talent !in choice.options) return@offlineMutation
+            val actor = state.commanderForDecision()
+            replaceOfflineWorld { world ->
+                world.copy(
+                    empires = world.empires.map { empire ->
+                        if (empire.id != actor) empire else empire.copy(leaders = empire.leaders.map { leader ->
+                            if (leader.id == choice.leaderId) leader.copy(talents = (leader.talents + talent).distinct()) else leader
+                        })
+                    },
+                    pendingTalent = null
+                )
+            }
+            logMessage("${choice.leaderName} learns ${talent.en}: ${talent.descEn}")
+            _statusBanner.value = "${choice.leaderName} gains ${talent.en}!"
+        }
+    }
+
+    fun denounceEmpire(targetEmpireId: String) {
+        sound.playClick()
+        offlineMutation("Denunciation") {
+            val state = localState.world
+            val actor = state.commanderForDecision()
+            val player = state.empires.firstOrNull { it.id == actor } ?: return@offlineMutation
+            if (targetEmpireId == player.id || state.empires.none { it.id == targetEmpireId } || player.status[targetEmpireId] == DiplomaticStatus.WAR) return@offlineMutation
+            replaceOfflineWorld { world ->
+                world.copy(empires = world.empires.map { empire ->
+                    when (empire.id) {
+                        actor -> empire.copy(relations = empire.relations + (targetEmpireId to ((empire.relations[targetEmpireId] ?: 50) - 10).coerceIn(0, 100)))
+                        targetEmpireId -> empire.copy(relations = empire.relations + (actor to ((empire.relations[actor] ?: 50) - 10).coerceIn(0, 100)))
+                        else -> empire.copy(relations = empire.relations + (targetEmpireId to ((empire.relations[targetEmpireId] ?: 50) - 5).coerceIn(0, 100)))
+                    }
+                })
+            }
+            logMessage("DENOUNCED ${empireName(targetEmpireId)}: Galaxy-wide reputation hit.")
+            _statusBanner.value = "${empireName(targetEmpireId)} publicly denounced! Relations -10."
+        }
+    }
+
+    fun fundInvasionEquipment(amountBc: Int) {
+        sound.playClick()
+        offlineMutation("Invasion equipment funding") {
+            val state = localState.world
+            val invasion = state.activeInvasion ?: return@offlineMutation
+            if (invasion.isFinished || invasion.attackerEmpireId != state.commanderForDecision() || amountBc < 20) return@offlineMutation
+            val player = state.empires.firstOrNull { it.id == invasion.attackerEmpireId } ?: return@offlineMutation
+            if (player.bc < amountBc) {
+                _statusBanner.value = "Not enough BC: equipment package costs $amountBc (have ${player.bc})."
+                return@offlineMutation
+            }
+            val squads = amountBc / 20
+            replaceOfflineWorld { world ->
+                world.copy(
+                    empires = world.empires.map { empire -> if (empire.id == player.id) empire.copy(bc = empire.bc - amountBc) else empire },
+                    activeInvasion = invasion.copy(attackerTroops = invasion.attackerTroops + squads, equipmentBc = invasion.equipmentBc + amountBc)
+                )
+            }
+            logMessage("Invasion equipment funded ($amountBc BC): +$squads elite squads at ${systemName(invasion.systemId)}.")
+            _statusBanner.value = "Elite equipment deployed: +$squads squads!"
+        }
+    }
 
     private fun archiveAvailable(active: ActiveTable?, source: BoardSource): Boolean = !_pendingOrder.value && when (active) {
         null -> mpManager.localCampaignGeneration() != null && source == BoardSource.LOCAL && localState.world.status != GameStateStatus.TITLE
@@ -456,6 +920,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val loaded = withContext(Dispatchers.Default) { LocalCampaign.restore(json.decodeFromString<GameState>(entity.serializedState)) }
                 mpManager.runLocalCampaign(generation) {
                     localState = loaded
+                    recordedResult = null
+                    _snoozedAlerts.value = emptyList()
                     _selectedSystemId.value = loaded.world.systems.firstOrNull()?.id
                     _statusBanner.value = "Loaded Turn ${loaded.world.turn} from Slot $slotId."
                 }
@@ -497,6 +963,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val loaded = LocalCampaign.restore(json.decodeFromString<GameState>(raw.trim()))
             mpManager.runLocalCampaign(generation) {
                 localState = loaded
+                recordedResult = null
+                _snoozedAlerts.value = emptyList()
                 _selectedSystemId.value = loaded.world.systems.firstOrNull()?.id
                 _statusBanner.value = "Imported cross-platform campaign (Turn ${loaded.world.turn})."
             }
@@ -520,6 +988,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         onlinePosition = OnlinePosition(active.generation, position)
         val next = position.view.toUiGameBoard(position.revision, source, canMove = position.move != null)
         _board.value = next
+        recordCampaignResult(next.gameState)
         val battle = position.view.decision as? MyDecision.Battle
         if (battle != null && battle.mine.none { it.visible.id.value == _selectedCombatUnitId.value }) {
             _selectedCombatUnitId.value = battle.mine.firstOrNull { !it.acted }?.visible?.id?.value ?: battle.mine.firstOrNull()?.visible?.id?.value
@@ -591,7 +1060,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { dao.unlockAchievement(AchievementEntity(def.id, def.title)) }
     }
 
-    companion object { const val AUTOSAVE_SLOT = 0 }
+    private fun empireName(id: String): String = localState.world.empires.firstOrNull { it.id == id }?.name ?: id
+
+    private fun systemName(id: String): String = localState.world.systems.firstOrNull { it.id == id }?.name ?: id
+
+    private fun logMessage(message: String) {
+        viewModelScope.launch {
+            dao.insertLogs(listOf(EventLogEntity(turn = localState.world.turn, category = "ACTION", message = message)))
+        }
+    }
+
+    companion object {
+        const val AUTOSAVE_SLOT = 0
+        private const val MAX_MOD_FILES = 16
+        private const val MAX_MOD_BYTES = 1_048_576
+        private const val MAX_MOD_JSON_DEPTH = 64
+        private const val MAX_MOD_ENTRIES = 512
+    }
 }
 
 internal fun mayDispatchOffline(lifecycle: MultiplayerLifecycle, source: BoardSource): Boolean =

@@ -1,5 +1,8 @@
 package com.stellarorion.strategy.data
 
+import com.stellarorion.strategy.domain.model.ModPack
+import kotlinx.serialization.json.Json
+
 import com.stellarorion.strategy.domain.model.*
 
 data class AchievementDef(
@@ -31,6 +34,14 @@ object GameData {
     /** Hull definition behind a fleet ship slot, or null for custom designs. */
     fun hullForShip(designId: String): ShipHull? = SHIP_HULLS.entries.firstOrNull { it.key.name.equals(designId, ignoreCase = true) }?.value
 
+    /** Roadmap #5.4: lore-based hatred pairs - these races refuse diplomacy. */
+    val DIPLOMATIC_HATRED: Set<Pair<RaceId, RaceId>> = setOf(
+        RaceId.DRACONIS to RaceId.SYLVARI,
+        RaceId.SYLVARI to RaceId.DRACONIS,
+        RaceId.TACHYON_CORSAIRS to RaceId.AEGIS_BASTION,
+        RaceId.AEGIS_BASTION to RaceId.TACHYON_CORSAIRS
+    )
+
     val ACHIEVEMENTS_CATALOG: List<AchievementDef> = listOf(
         AchievementDef("first_colony", "Frontier Pioneer", "Establish your first new interstellar colony."),
         AchievementDef("first_starbase", "Orbital Bastion", "Construct or upgrade a system Starbase."),
@@ -40,6 +51,12 @@ object GameData {
         AchievementDef("espionage_op", "Shadow Director", "Execute a covert espionage mission."),
         AchievementDef("terraform_world", "World Shaper", "Terraform a harsh planet toward Terran/Gaia."),
         AchievementDef("custom_empire", "Genesis Architect", "Launch a campaign with a Custom Point-Buy Race."),
+        AchievementDef("solo_seven", "Lone Vanguard", "Win a campaign against 7 AI empires on HARD difficulty."),
+        AchievementDef("orion_guardian", "Orion's Bane", "Destroy the Guardian of Orion."),
+        AchievementDef("empire_30", "Stellar Overlord", "Control 30 colonies at once."),
+        AchievementDef("tech_omniscience", "Omniscient Mind", "Complete 40 technologies in one campaign."),
+        AchievementDef("trade_web", "Merchant Prince", "Hold 4 trade routes at the same time."),
+        AchievementDef("antares_champion", "Antares Champion", "Repel 4 Antares incursion waves."),
         AchievementDef("hotseat_launch", "Multi-Commander", "Start a Hotseat Multiplayer galactic campaign."),
         AchievementDef("hire_leader", "Council of Heroes", "Recruit an Admiral, Governor, or Lead Scientist."),
         AchievementDef("megastructure_built", "Cosmic Engineer", "Construct a Dyson Sphere, Ring World, or Science Nexus."),
@@ -566,6 +583,8 @@ object GameData {
             id = "event_boom",
             title = "Interstellar Economic Boom",
             description = "A surge in merchant activity across trade lanes injected 400 BC into your treasury.",
+            titleDe = "Interstellarer Wirtschaftsboom",
+            descriptionDe = "Eine Händlerschwemme auf den Handelsrouten spülte 400 BC in deine Schatzkammer.",
             effectType = RandomEventEffect.BONUS_BC,
             effectValue = 400
         ),
@@ -573,6 +592,8 @@ object GameData {
             id = "event_breakthrough",
             title = "Ancient Precursor Cache",
             description = "Scout probes discovered a derelict precursor lab, boosting your active research by 250 RP.",
+            titleDe = "Uralter Vorläufer-Schatz",
+            descriptionDe = "Aufklärer entdeckten ein Vorläufer-Labor: +250 FP aktive Forschung.",
             effectType = RandomEventEffect.TECH_BOOST,
             effectValue = 250
         ),
@@ -580,6 +601,8 @@ object GameData {
             id = "event_pirates",
             title = "Space Pirate Raid",
             description = "A rogue armada of deep-space marauders raided outer lanes, costing 75 BC in defense.",
+            titleDe = "Überfall der Weltraumpiraten",
+            descriptionDe = "Eine Raubarmada plünderte die äußeren Routen: 75 BC Verteidigungskosten.",
             effectType = RandomEventEffect.PIRATE_ATTACK,
             effectValue = 75
         ),
@@ -587,6 +610,8 @@ object GameData {
             id = "event_comet",
             title = "Rich Mineral Comet Sighting",
             description = "A rare neutronium comet entered orbit, adding 200 BC in orbital mining yield.",
+            titleDe = "Mineralreicher Komet",
+            descriptionDe = "Ein seltener Neutronium-Komet trat in den Orbit: +200 BC durch Orbitbergbau.",
             effectType = RandomEventEffect.COMET_DISCOVERY,
             effectValue = 200
         ),
@@ -594,6 +619,8 @@ object GameData {
             id = "event_alloys",
             title = "Derelict Fleet Salvage",
             description = "Recovery tugs dismantled a forgotten dreadnought hulk, yielding +90 Refined Alloys.",
+            titleDe = "Wrackbergung einer Altflotte",
+            descriptionDe = "Bergungsschlepper zerlegten ein vergessenes Dreadnought-Wrack: +90 Legierungen.",
             effectType = RandomEventEffect.ALLOY_CACHE,
             effectValue = 90
         ),
@@ -601,6 +628,8 @@ object GameData {
             id = "event_antimatter",
             title = "Subspace Antimatter Surge",
             description = "Orbital collectors harvested a passing particle wake for +12 Antimatter Pods.",
+            titleDe = "Subraum-Antimaterie-Welle",
+            descriptionDe = "Orbitalsammler ernteten eine Teilchenwake: +12 Antimaterie-Pods.",
             effectType = RandomEventEffect.ANTIMATTER_SURGE,
             effectValue = 12
         ),
@@ -608,6 +637,8 @@ object GameData {
             id = "event_plague",
             title = "Nebula Spore Outbreak",
             description = "Quarantine sweeps across outer colonies cost 60 BC in emergency medical containment.",
+            titleDe = "Nebel-Sporenausbruch",
+            descriptionDe = "Quarantänemaßnahmen in Außenkolonien: 60 BC Notfallmedizin.",
             effectType = RandomEventEffect.PLAGUE_OUTBREAK,
             effectValue = 60
         ),
@@ -615,6 +646,8 @@ object GameData {
             id = "choice_precursor_ai",
             title = "Dormant Precursor AI Core",
             description = "Deep-core surveyors unearthed a sentient machine vault humming beneath an outer world.",
+            titleDe = "Schlafender Vorläufer-KI-Kern",
+            descriptionDe = "Tiefkern-Surveyoren fanden einen sentienten Maschinentresor unter einer Außenwelt.",
             effectType = RandomEventEffect.CHOICE_DILEMMA,
             effectValue = 0,
             choices = listOf(
@@ -627,6 +660,8 @@ object GameData {
             id = "choice_refugee_convoy",
             title = "Nomadic Ark Fleet Arrives",
             description = "A damaged civilian convoy requests sanctuary in imperial space, offering star charts and engineers.",
+            titleDe = "Nomadische Arkenflotte",
+            descriptionDe = "Ein beschädigtes Zivilkonvoi bittet um Asyl und bietet Sternkarten und Ingenieure.",
             effectType = RandomEventEffect.CHOICE_DILEMMA,
             effectValue = 0,
             choices = listOf(
@@ -639,47 +674,86 @@ object GameData {
             id = "choice_solar_flare",
             title = "Hyper-Magnetic Solar Storm",
             description = "Unprecedented coronal ejections threaten orbital stations unless emergency countermeasures deploy.",
+            titleDe = "Hyper-Magnetischer Sonnensturm",
+            descriptionDe = "Ohnegleiche koronale Auswürfe bedrohen Orbitalstationen.",
             effectType = RandomEventEffect.CHOICE_DILEMMA,
             effectValue = 0,
             choices = listOf(
-                EventChoice("c_sf_harvest", "Harvest Flare Energy", "+300 BC, -80 Alloys repair cost", bcDelta = 300, alloysDelta = -80),
-                EventChoice("c_sf_shield", "Brace Planetary Grids", "-90 BC, +10 Colony Morale", bcDelta = -90, moraleDelta = 10)
+                EventChoice("c_sf_harvest", "Harvest Flare Energy", "+300 BC, -80 Alloys repair cost",
+                labelDe = "Flare-Energie ernten",
+                effectSummaryDe = "+300 BC, -80 Legierungen Reparatur", bcDelta = 300, alloysDelta = -80),
+                EventChoice("c_sf_shield", "Brace Planetary Grids", "-90 BC, +10 Colony Morale",
+                labelDe = "Planetare Netze koppeln",
+                effectSummaryDe = "-90 BC, +10 Koloniemoral", bcDelta = -90, moraleDelta = 10)
             )
         )
     )
 
-    val TECHNOLOGIES: List<TechItem> = listOf(
-        TechItem("comp_1", "Positronic Computer", TechCategory.COMPUTERS, 1, 50, "Advanced processing cores for targeting and guidance.", emptyList(), TechUnlocks(shipComponent = "comp_basic")),
-        TechItem("comp_2", "Subspace Scanner", TechCategory.COMPUTERS, 2, 120, "Long-range sensors revealing Fog of War & Spy Academies.", listOf("comp_1"), TechUnlocks(building = BuildingType.DEEP_SPACE_SCANNER, hull = HullSize.SCIENCE_VESSEL), exclusiveGroup = "comp_t2"),
-        TechItem("comp_2b", "Cybernetic Trade Ledger", TechCategory.COMPUTERS, 2, 120, "Algorithmic galactic trade optimization hubs.", listOf("comp_1"), TechUnlocks(building = BuildingType.TRADE_EXCHANGE), exclusiveGroup = "comp_t2"),
-        TechItem("comp_3", "Quantum AI Matrix", TechCategory.COMPUTERS, 3, 300, "Autonomous battlefield AI & cloak emitters.", listOf("comp_2"), TechUnlocks(shipComponent = "comp_quantum", building = BuildingType.SPY_ACADEMY)),
+    val ARTIFACTS: List<ArtifactDef> = listOf(
+        ArtifactDef("art_shieldgen", "Precursor Shield Matrix", "Vorlaeufer-Schildmatrix", "+15% shield capacity empire-wide.", "+15% Schildkapazitaet im ganzen Imperium."),
+        ArtifactDef("art_warcode", "War Chronicle of Khad", "Kriegschronik von Khad", "+10% weapon damage empire-wide.", "+10% Waffenschaden im ganzen Imperium."),
+        ArtifactDef("art_treasury", "Megacredit Hoard", "Megacredit-Hort", "Instant treasury windfall of +2000 BC.", "Sofortiger Schatz von +2000 BC."),
+        ArtifactDef("art_factory", "Fabricator Manual", "Fabrikanten-Handbuch", "+10% production empire-wide.", "+10% Produktion im ganzen Imperium."),
+        ArtifactDef("art_archive", "Archive of Ages", "Archiv der Zeitalter", "+10% research output empire-wide.", "+10% Forschungsertrag im ganzen Imperium."),
+        ArtifactDef("art_seed", "Genesis Seed", "Genesis-Saatgut", "+5% population growth empire-wide.", "+5% Bevoelkerungswachstum im ganzen Imperium.")
+    )
 
-        TechItem("const_1", "Automated Factories", TechCategory.CONSTRUCTION, 1, 40, "Robotic assembly lines boosting industrial output.", emptyList(), TechUnlocks(building = BuildingType.FACTORY)),
-        TechItem("const_2", "Orbital Shipyard", TechCategory.CONSTRUCTION, 2, 110, "Space docks accelerating warship production.", listOf("const_1"), TechUnlocks(building = BuildingType.ORBITAL_SHIPYARD), exclusiveGroup = "const_t2"),
-        TechItem("const_2b", "Heavy Alloy Smelting", TechCategory.CONSTRUCTION, 2, 110, "High-density ore smelters fueling Dreadnoughts.", listOf("const_1"), TechUnlocks(building = BuildingType.ALLOY_FOUNDRY), exclusiveGroup = "const_t2"),
-        TechItem("const_3", "Neutronium Armor", TechCategory.CONSTRUCTION, 3, 250, "Ultra-dense molecular armor & Imperial Dreadnought hulls.", listOf("const_2"), TechUnlocks(shipComponent = "armor_neutronium", hull = HullSize.DREADNOUGHT)),
+    /** Roadmap #27: names of installed mods (for the Codex mod list). */
+    var installedModNames: List<String> = emptyList()
+        private set
 
-        TechItem("field_1", "Deflector Shields", TechCategory.FORCE_FIELDS, 1, 60, "Electromagnetic energy barrier deflecting incoming energy bolts.", emptyList(), TechUnlocks(shipComponent = "shield_deflector", building = BuildingType.PLANETARY_SHIELD)),
-        TechItem("field_2", "Class III Shield", TechCategory.FORCE_FIELDS, 2, 150, "Heavy multi-layered shielding.", listOf("field_1"), TechUnlocks(shipComponent = "shield_class3"), exclusiveGroup = "field_t2"),
-        TechItem("field_2b", "Point-Defense Flak Matrix", TechCategory.FORCE_FIELDS, 2, 150, "Intercepts enemy volleys & phase torpedoes.", listOf("field_1"), TechUnlocks(shipComponent = "spec_pd"), exclusiveGroup = "field_t2"),
-        TechItem("field_3", "Planetary Dissolver Shield", TechCategory.FORCE_FIELDS, 3, 350, "Impenetrable planetary defense shield & EMP emitters.", listOf("field_2"), TechUnlocks(shipComponent = "spec_emp")),
+    /** Roadmap #27: mod packs replace entries by id or append new techs. */
+    fun installModPacks(packs: List<ModPack>) {
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        installedModNames = packs.map { it.modName }
+        for (pack in packs) {
+            if (pack.techs.isNotEmpty()) {
+                val overrides = pack.techs.associateBy { it.id }
+                val merged = TECHNOLOGIES.map { overrides[it.id] ?: it } +
+                    pack.techs.filter { pt -> TECHNOLOGIES.none { it.id == pt.id } }
+                TECHNOLOGIES = merged
+            }
+            if (pack.buildings.isNotEmpty()) {
+                val overrides = pack.buildings.associateBy { it.id }
+                val merged = BUILDINGS.mapValues { overrides[it.key] ?: it.value } +
+                    pack.buildings.filterNot { BUILDINGS.containsKey(it.id) }.associateBy { it.id }
+                BUILDINGS = merged
+            }
+        }
+    }
 
-        TechItem("planet_1", "Controlled Atmosphere", TechCategory.PLANETOLOGY, 1, 50, "Atmospheric domes allowing colonization & Hydroponics.", emptyList(), TechUnlocks(building = BuildingType.HYDROPONICS_FARM)),
-        TechItem("planet_2", "Ecology Restoration", TechCategory.PLANETOLOGY, 2, 120, "Unlocks Ecology Purifiers to eliminate industrial pollution.", listOf("planet_1"), TechUnlocks(building = BuildingType.ECOLOGY_PURIFIER)),
-        TechItem("planet_3", "Gaia Terraforming", TechCategory.PLANETOLOGY, 3, 280, "Reshape barren or volcanic worlds into lush Terran & Gaia gardens.", listOf("planet_2"), TechUnlocks(building = BuildingType.CULTURAL_CENTER)),
-        TechItem("planet_4", "Bio-Synthetic Ascension", TechCategory.PLANETOLOGY, 4, 460, "Pinnacle genetics & synthetic longevity adding +25% empire morale.", listOf("planet_3")),
+    var TECHNOLOGIES: List<TechItem> = listOf(
+        TechItem("comp_1", "Positronic Computer", TechCategory.COMPUTERS, 1, 50, "Advanced processing cores for targeting and guidance.", emptyList(), TechUnlocks(shipComponent = "comp_basic"), nameDe = "Positronenrechner", descriptionDe = "Fortschrittliche Rechenkerne fuer Zielung und Navigation."),
+        TechItem("comp_2", "Subspace Scanner", TechCategory.COMPUTERS, 2, 120, "Long-range sensors revealing Fog of War & Spy Academies.", listOf("comp_1"), TechUnlocks(building = BuildingType.DEEP_SPACE_SCANNER, hull = HullSize.SCIENCE_VESSEL), exclusiveGroup = "comp_t2", nameDe = "Subraum-Scanner", descriptionDe = "Langstrecken-Sensoren: Nebel des Krieges und Spionageschulen."),
+        TechItem("comp_2b", "Cybernetic Trade Ledger", TechCategory.COMPUTERS, 2, 120, "Algorithmic galactic trade optimization hubs.", listOf("comp_1"), TechUnlocks(building = BuildingType.TRADE_EXCHANGE), exclusiveGroup = "comp_t2", nameDe = "Kybernetisches Handelsbuch", descriptionDe = "Algorithmische Handelsoptimierungs-Zentren."),
+        TechItem("comp_3", "Quantum AI Matrix", TechCategory.COMPUTERS, 3, 300, "Autonomous battlefield AI & cloak emitters.", listOf("comp_2"), TechUnlocks(shipComponent = "comp_quantum", building = BuildingType.SPY_ACADEMY), nameDe = "Quanten-KI-Matrix", descriptionDe = "Autonome Gefechts-KI und Tarnungsemitter."),
 
-        TechItem("prop_1", "Nuclear Engines", TechCategory.PROPULSION, 1, 40, "Reliable sublight and warp drives for star system transit.", emptyList(), TechUnlocks(shipComponent = "engine_nuclear")),
-        TechItem("prop_2", "Subspace Interdriver", TechCategory.PROPULSION, 2, 110, "Faster warp corridors cutting inter-system travel times.", listOf("prop_1"), TechUnlocks(shipComponent = "engine_subspace")),
-        TechItem("prop_3", "Hyper-Drive Core", TechCategory.PROPULSION, 3, 270, "Instantaneous fold-space propulsion across the galaxy.", listOf("prop_2"), TechUnlocks(shipComponent = "engine_hyper")),
+        TechItem("const_1", "Automated Factories", TechCategory.CONSTRUCTION, 1, 40, "Robotic assembly lines boosting industrial output.", emptyList(), TechUnlocks(building = BuildingType.FACTORY), nameDe = "Automatisierte Fabriken", descriptionDe = "Robotische Montagestrassen fuer Industrieoutput."),
+        TechItem("const_2", "Orbital Shipyard", TechCategory.CONSTRUCTION, 2, 110, "Space docks accelerating warship production.", listOf("const_1"), TechUnlocks(building = BuildingType.ORBITAL_SHIPYARD), exclusiveGroup = "const_t2", nameDe = "Orbitale Werft", descriptionDe = "Weltraumdocks beschleunigen den Kriegsschiffbau."),
+        TechItem("const_2b", "Heavy Alloy Smelting", TechCategory.CONSTRUCTION, 2, 110, "High-density ore smelters fueling Dreadnoughts.", listOf("const_1"), TechUnlocks(building = BuildingType.ALLOY_FOUNDRY), exclusiveGroup = "const_t2", nameDe = "Schwere Legierungsschmelze", descriptionDe = "Hochdichte Erzschmelzen fuer Dreadnoughts."),
+        TechItem("const_3", "Neutronium Armor", TechCategory.CONSTRUCTION, 3, 250, "Ultra-dense molecular armor & Imperial Dreadnought hulls.", listOf("const_2"), TechUnlocks(shipComponent = "armor_neutronium", hull = HullSize.DREADNOUGHT), nameDe = "Neutronium-Panzerung", descriptionDe = "Ultra-dichte Molekularpanzerung und Imperiale Dreadnought-Ruempfe."),
 
-        TechItem("weap_1", "Laser Beam", TechCategory.WEAPONS, 1, 45, "Focused beam energy weapon standard for corvette defense.", emptyList(), TechUnlocks(shipComponent = "weapon_laser")),
-        TechItem("weap_2", "Plasma Torpedoes", TechCategory.WEAPONS, 2, 130, "Self-guided energetic plasma warheads punching through armor.", listOf("weap_1"), TechUnlocks(shipComponent = "weapon_plasma"), exclusiveGroup = "weap_t2"),
-        TechItem("weap_2b", "Subspace Tractor Beam", TechCategory.WEAPONS, 2, 130, "Captures fleeing hulls & boosts boarding strikes.", listOf("weap_1"), TechUnlocks(shipComponent = "spec_tractor"), exclusiveGroup = "weap_t2"),
-        TechItem("weap_3", "Death Ray Disruptor", TechCategory.WEAPONS, 3, 320, "Devastating focal disintegration beam & Orbital Bombs.", listOf("weap_2"), TechUnlocks(shipComponent = "weapon_deathray")),
+        TechItem("field_1", "Deflector Shields", TechCategory.FORCE_FIELDS, 1, 60, "Electromagnetic energy barrier deflecting incoming energy bolts.", emptyList(), TechUnlocks(shipComponent = "shield_deflector", building = BuildingType.PLANETARY_SHIELD), nameDe = "Deflektor-Schilde", descriptionDe = "Elektromagnetische Energieschilde gegen feindliche Salven."),
+        TechItem("field_2", "Class III Shield", TechCategory.FORCE_FIELDS, 2, 150, "Heavy multi-layered shielding.", listOf("field_1"), TechUnlocks(shipComponent = "shield_class3"), exclusiveGroup = "field_t2", nameDe = "Klasse-III-Schild", descriptionDe = "Schwere mehrschichtige Abschirmung."),
+        TechItem("field_2b", "Point-Defense Flak Matrix", TechCategory.FORCE_FIELDS, 2, 150, "Intercepts enemy volleys & phase torpedoes.", listOf("field_1"), TechUnlocks(shipComponent = "spec_pd"), exclusiveGroup = "field_t2", nameDe = "Nahabwehr-Flakmatrix", descriptionDe = "Fingt feindliche Salven und Phasentorpedos ab."),
+        TechItem("field_3", "Planetary Dissolver Shield", TechCategory.FORCE_FIELDS, 3, 350, "Impenetrable planetary defense shield & EMP emitters.", listOf("field_2"), TechUnlocks(shipComponent = "spec_emp"), nameDe = "Planetarer Dissolver-Schild", descriptionDe = "Undurchdringlicher Planetarschild und EMP-Emitter."),
 
-        TechItem("mega_1", "Megastructure Engineering", TechCategory.MEGASTRUCTURES, 3, 500, "Enables Dyson Spheres, Ring Worlds, and Science Nexuses.", listOf("const_3", "field_3"), TechUnlocks(megastructure = MegastructureType.DYSON_SPHERE)),
-        TechItem("mega_2", "Galactic Ascension Synthesis", TechCategory.MEGASTRUCTURES, 4, 750, "Unlocks Supreme Hegemon Science Victory upon Nexus completion.", listOf("mega_1", "planet_4"), TechUnlocks(megastructure = MegastructureType.SCIENCE_NEXUS)),
+        TechItem("planet_1", "Controlled Atmosphere", TechCategory.PLANETOLOGY, 1, 50, "Atmospheric domes allowing colonization & Hydroponics.", emptyList(), TechUnlocks(building = BuildingType.HYDROPONICS_FARM), nameDe = "Kontrollierte Atmosphaere", descriptionDe = "Atmosphaerenkuppeln: Kolonisierung und Hydroponik."),
+        TechItem("planet_2", "Ecology Restoration", TechCategory.PLANETOLOGY, 2, 120, "Unlocks Ecology Purifiers to eliminate industrial pollution.", listOf("planet_1"), TechUnlocks(building = BuildingType.ECOLOGY_PURIFIER), nameDe = "Oekologie-Restauration", descriptionDe = "Schaltet Oekologie-Reiniger gegen Industriemuell frei."),
+        TechItem("planet_3", "Gaia Terraforming", TechCategory.PLANETOLOGY, 3, 280, "Reshape barren or volcanic worlds into lush Terran & Gaia gardens.", listOf("planet_2"), TechUnlocks(building = BuildingType.CULTURAL_CENTER), nameDe = "Gaia-Terraforming", descriptionDe = "Verwandelt Oed- und Vulkanwelten in gruenende Gaerten."),
+        TechItem("planet_4", "Bio-Synthetic Ascension", TechCategory.PLANETOLOGY, 4, 460, "Pinnacle genetics & synthetic longevity adding +25% empire morale.", listOf("planet_3"), nameDe = "Bio-Synthetischer Aufstieg", descriptionDe = "Spitzengenetik: +25% Imperiumsmoral."),
+
+        TechItem("prop_1", "Nuclear Engines", TechCategory.PROPULSION, 1, 40, "Reliable sublight and warp drives for star system transit.", emptyList(), TechUnlocks(shipComponent = "engine_nuclear"), nameDe = "Nukleare Antriebe", descriptionDe = "Zuverlaessige Antriebe fuer Systemtransit."),
+        TechItem("prop_2", "Subspace Interdriver", TechCategory.PROPULSION, 2, 110, "Faster warp corridors cutting inter-system travel times.", listOf("prop_1"), TechUnlocks(shipComponent = "engine_subspace"), nameDe = "Subraum-Interantrieb", descriptionDe = "Schnellere Warp-Korridore verkuerzen Reisezeiten."),
+        TechItem("prop_3", "Hyper-Drive Core", TechCategory.PROPULSION, 3, 270, "Instantaneous fold-space propulsion across the galaxy.", listOf("prop_2"), TechUnlocks(shipComponent = "engine_hyper"), nameDe = "Hyperantriebs-Kern", descriptionDe = "Sofortige Faltraum-Propulsion ueber die Galaxie."),
+
+        TechItem("weap_1", "Laser Beam", TechCategory.WEAPONS, 1, 45, "Focused beam energy weapon standard for corvette defense.", emptyList(), TechUnlocks(shipComponent = "weapon_laser"), nameDe = "Laserstrahl", descriptionDe = "Fokussierter Energiestrahl als Standardbewaffnung."),
+        TechItem("weap_2", "Plasma Torpedoes", TechCategory.WEAPONS, 2, 130, "Self-guided energetic plasma warheads punching through armor.", listOf("weap_1"), TechUnlocks(shipComponent = "weapon_plasma"), exclusiveGroup = "weap_t2", nameDe = "Plasmatorpedos", descriptionDe = "Selbstlenkende Plasmakoepfe durchschlagen Panzer."),
+        TechItem("weap_2b", "Subspace Tractor Beam", TechCategory.WEAPONS, 2, 130, "Captures fleeing hulls & boosts boarding strikes.", listOf("weap_1"), TechUnlocks(shipComponent = "spec_tractor"), exclusiveGroup = "weap_t2", nameDe = "Subraum-Traktorstrahl", descriptionDe = "Fingt fliehende Ruempfe und staerkt Entertrupps."),
+        TechItem("weap_3", "Death Ray Disruptor", TechCategory.WEAPONS, 3, 320, "Devastating focal disintegration beam & Orbital Bombs.", listOf("weap_2"), TechUnlocks(shipComponent = "weapon_deathray"), nameDe = "Todesstrahl-Disruptor", descriptionDe = "Vernichtender Disintegrationsstrahl und Orbit-Bomben."),
+
+        TechItem("mega_1", "Megastructure Engineering", TechCategory.MEGASTRUCTURES, 3, 500, "Enables Dyson Spheres, Ring Worlds, and Science Nexuses.", listOf("const_3", "field_3"), TechUnlocks(megastructure = MegastructureType.DYSON_SPHERE), nameDe = "Megastruktur-Ingenieurwesen", descriptionDe = "Dyson-Sphaeren, Ringwelten und Wissenschafts-Nexusse."),
+        TechItem("mega_2", "Galactic Ascension Synthesis", TechCategory.MEGASTRUCTURES, 4, 750, "Unlocks Supreme Hegemon Science Victory upon Nexus completion.", listOf("mega_1", "planet_4"), TechUnlocks(megastructure = MegastructureType.SCIENCE_NEXUS), nameDe = "Galaktische Aufstiegssynthese", descriptionDe = "Wissenschafts-Sieg durch Nexus-Vollendung."),
             TechItem("comp_4", "Neural Administration", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine.", listOf("comp_3"), nameDe = "Neurale Verwaltung", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
             TechItem("comp_5", "Quantum Analytics", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine. Effect: +10% research output.", listOf("comp_4"), nameDe = "Quantenanalyse", descriptionDe = "Wirtschafts- und Verwaltungslehre. Wirkung: +10% Forschungsertrag."),
             TechItem("comp_6", "Predictive Logistics", TechCategory.COMPUTERS, 4, 1800, "Economy and administration doctrine.", listOf("comp_5"), nameDe = "Praediktive Logistik", descriptionDe = "Wirtschafts- und Verwaltungslehre."),
@@ -866,21 +940,26 @@ object GameData {
             TechItem("prop_30", "Trans-Galactic Express", TechCategory.PROPULSION, 9, 9000, "Foundational science doctrine. Effect: +1 sensor range.", listOf("prop_29"), nameDe = "Trans-Galaktischer Express", descriptionDe = "Grundlagenwissenschaft. Wirkung: +1 Sensorreichweite."),
             TechItem("weap_28", "Nova Lance Array", TechCategory.WEAPONS, 9, 9000, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_27"), nameDe = "Nova-Lanzen-Array", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
             TechItem("weap_29", "Omega Warheads", TechCategory.WEAPONS, 9, 9000, "Warfare and security doctrine. Effect: +8% weapon damage.", listOf("weap_28"), nameDe = "Omega-Sprengkoepfe", descriptionDe = "Kriegs- und Sicherheitslehre. Wirkung: +8% Waffenschaden."),
+            TechItem("const_31", "War Academy Doctrine", TechCategory.CONSTRUCTION, 7, 3600, "Warfare and security doctrine. Unlocks the War Academy building (+25% garrison).", listOf("const_13"), nameDe = "Kriegsakademie-Doktrin", descriptionDe = "Kriegs- und Sicherheitslehre. Schaltet die Kriegsakademie frei (+25% Garnison)."),
+            TechItem("planet_31", "Trophy Gardens", TechCategory.PLANETOLOGY, 7, 3600, "Foundational science doctrine. Celebrates conquests, boosting colony morale.", listOf("planet_21"), nameDe = "Trophaeen-Gaerten", descriptionDe = "Grundlagenwissenschaft. Feiert Eroberungen und staerkt die Kolonialmoral."),
     )
 
-    val BUILDINGS: Map<BuildingType, Building> = mapOf(
-        BuildingType.FACTORY to Building(BuildingType.FACTORY, "Robotic Factory", 95, 2, BuildingOutputBonus(production = 8), "Increases industrial manufacturing output of the colony."),
-        BuildingType.ALLOY_FOUNDRY to Building(BuildingType.ALLOY_FOUNDRY, "Alloy Smelter Foundry", 110, 2, BuildingOutputBonus(production = 4, alloys = 12), "Refines ore into Alloys (+12 Alloys/turn) for warship hulls."),
-        BuildingType.ORBITAL_SHIPYARD to Building(BuildingType.ORBITAL_SHIPYARD, "Orbital Shipyard", 170, 4, BuildingOutputBonus(production = 14, alloys = 6), "Orbital dockyards accelerating starship construction.", requiredTechId = "const_2"),
-        BuildingType.RESEARCH_LAB to Building(BuildingType.RESEARCH_LAB, "Research Laboratory", 115, 3, BuildingOutputBonus(research = 12), "Generates advanced scientific research points per turn."),
-        BuildingType.CULTURAL_CENTER to Building(BuildingType.CULTURAL_CENTER, "Cultural Holo-Center", 130, 2, BuildingOutputBonus(culture = 18), "Broadcasts imperial art, expanding cultural borders & morale."),
-        BuildingType.TRADE_EXCHANGE to Building(BuildingType.TRADE_EXCHANGE, "Interstellar Trade Exchange", 150, 2, BuildingOutputBonus(trade = 28), "Boosts merchant shipping and galactic taxation revenue."),
-        BuildingType.DEEP_SPACE_SCANNER to Building(BuildingType.DEEP_SPACE_SCANNER, "Deep Space Scanner Array", 180, 3, BuildingOutputBonus(sensor = 5), "Reveals Fog of War & detects cloaked fleets.", requiredTechId = "comp_2"),
-        BuildingType.PLANETARY_SHIELD to Building(BuildingType.PLANETARY_SHIELD, "Planetary Shield Generator", 230, 5, BuildingOutputBonus(shield = 60), "Protects surface population from orbital bombardment.", requiredTechId = "field_1"),
-        BuildingType.MISSILE_BASE to Building(BuildingType.MISSILE_BASE, "Surface Missile Base", 140, 3, BuildingOutputBonus(shield = 30), "Automated ground-to-orbit defense missile battery."),
-        BuildingType.HYDROPONICS_FARM to Building(BuildingType.HYDROPONICS_FARM, "Hydroponics Biodome", 80, 1, BuildingOutputBonus(food = 10), "Produces abundant sustenance to support biological growth."),
-        BuildingType.ECOLOGY_PURIFIER to Building(BuildingType.ECOLOGY_PURIFIER, "Atmospheric Purifier", 120, 2, BuildingOutputBonus(cleanup = 12, food = 4), "Eliminates industrial pollution (-12 Pollution/turn) & boosts morale.", requiredTechId = "planet_2"),
-        BuildingType.SPY_ACADEMY to Building(BuildingType.SPY_ACADEMY, "Imperial Shadow Academy", 160, 3, BuildingOutputBonus(espionage = 12), "Trains covert operatives (+12 EP/turn) for espionage missions.", requiredTechId = "comp_3")
+    var BUILDINGS: Map<BuildingType, Building> = mapOf(
+        BuildingType.FACTORY to Building(BuildingType.FACTORY, "Robotic Factory", 95, 2, BuildingOutputBonus(production = 8), "Increases industrial manufacturing output of the colony.", nameDe = "Roboterfabrik", descriptionDe = "Erhoeht den industriellen Output der Kolonie."),
+        BuildingType.ALLOY_FOUNDRY to Building(BuildingType.ALLOY_FOUNDRY, "Alloy Smelter Foundry", 110, 2, BuildingOutputBonus(production = 4, alloys = 12), "Refines ore into Alloys (+12 Alloys/turn) for warship hulls.", nameDe = "Legierungsschmelze", descriptionDe = "Verhuettet Erz zu Legierungen (+12/Runde)."),
+        BuildingType.ORBITAL_SHIPYARD to Building(BuildingType.ORBITAL_SHIPYARD, "Orbital Shipyard", 170, 4, BuildingOutputBonus(production = 14, alloys = 6), "Orbital dockyards accelerating starship construction.", requiredTechId = "const_2", nameDe = "Orbitale Werft", descriptionDe = "Weltraumdocks beschleunigen den Kriegsschiffbau."),
+        BuildingType.RESEARCH_LAB to Building(BuildingType.RESEARCH_LAB, "Research Laboratory", 115, 3, BuildingOutputBonus(research = 12), "Generates advanced scientific research points per turn.", nameDe = "Forschungslabor", descriptionDe = "Labor-Module steigern den Forschungsertrag."),
+        BuildingType.CULTURAL_CENTER to Building(BuildingType.CULTURAL_CENTER, "Cultural Holo-Center", 130, 2, BuildingOutputBonus(culture = 18), "Broadcasts imperial art, expanding cultural borders & morale.", nameDe = "Kulturzentrum", descriptionDe = "Hebt Moral und kulturellen Einfluss der Kolonie."),
+        BuildingType.TRADE_EXCHANGE to Building(BuildingType.TRADE_EXCHANGE, "Interstellar Trade Exchange", 150, 2, BuildingOutputBonus(trade = 28), "Boosts merchant shipping and galactic taxation revenue.", nameDe = "Handelsboerse", descriptionDe = "Zentrale fuer galaktische Handelskontrakte."),
+        BuildingType.DEEP_SPACE_SCANNER to Building(BuildingType.DEEP_SPACE_SCANNER, "Deep Space Scanner Array", 180, 3, BuildingOutputBonus(sensor = 5), "Reveals Fog of War & detects cloaked fleets.", requiredTechId = "comp_2", nameDe = "Tiefraum-Scanner", descriptionDe = "Erweitert die Sensorreichweite der Kolonie erheblich."),
+        BuildingType.PLANETARY_SHIELD to Building(BuildingType.PLANETARY_SHIELD, "Planetary Shield Generator", 230, 5, BuildingOutputBonus(shield = 60), "Protects surface population from orbital bombardment.", requiredTechId = "field_1", nameDe = "Planetarschild", descriptionDe = "Schuetzt die Kolonie vor Bombardement und Invasionsbeschuss."),
+        BuildingType.MISSILE_BASE to Building(BuildingType.MISSILE_BASE, "Surface Missile Base", 140, 3, BuildingOutputBonus(shield = 30), "Automated ground-to-orbit defense missile battery.", nameDe = "Raketenbasis", descriptionDe = "Orbitale Raketenbatterie fuer die Planetarverteidigung."),
+        BuildingType.HYDROPONICS_FARM to Building(BuildingType.HYDROPONICS_FARM, "Hydroponics Biodome", 80, 1, BuildingOutputBonus(food = 10), "Produces abundant sustenance to support biological growth.", nameDe = "Hydroponik-Farm", descriptionDe = "Nahrungsproduktion ohne Ackerflaeche."),
+        BuildingType.ECOLOGY_PURIFIER to Building(BuildingType.ECOLOGY_PURIFIER, "Atmospheric Purifier", 120, 2, BuildingOutputBonus(cleanup = 12, food = 4), "Eliminates industrial pollution (-12 Pollution/turn) & boosts morale.", requiredTechId = "planet_2", nameDe = "Oekologie-Reiniger", descriptionDe = "Baut industrielle Verschmutzung ab."),
+        BuildingType.SPY_ACADEMY to Building(BuildingType.SPY_ACADEMY, "Imperial Shadow Academy", 160, 3, BuildingOutputBonus(espionage = 12), "Trains covert operatives (+12 EP/turn) for espionage missions.", requiredTechId = "comp_3", nameDe = "Schatten-Akademie", descriptionDe = "Bildet Geheimagenten aus (+12 EP/Runde)."),
+        BuildingType.MILITARY_ACADEMY to Building(BuildingType.MILITARY_ACADEMY, "War Academy", 180, 2, BuildingOutputBonus(), "Elite drill instructors: +25% garrison troops on this colony (roadmap #11).", requiredTechId = "const_31", nameDe = "Kriegsakademie", descriptionDe = "Eliteausbildung: +25% Garnison dieser Kolonie."),
+        BuildingType.DEEP_CORE_MINE to Building(BuildingType.DEEP_CORE_MINE, "Deep Core Mine", 150, 2, BuildingOutputBonus(alloys = 4), "Strips the planetary core for +4 alloys/turn. Requires RICH or ULTRA_RICH deposits.", requiredTechId = "const_2b", nameDe = "Tiefkern-Mine", descriptionDe = "Tiefkern-Foerderung: +4 Legierungen/Runde."),
+        BuildingType.WORMHOLE_GATE to Building(BuildingType.WORMHOLE_GATE, "Wormhole Gate", 400, 1, BuildingOutputBonus(), "Fleets jump between your gates in a single turn (roadmap #10).", requiredTechId = "prop_11", nameDe = "Wurmloch-Tor", descriptionDe = "Flotten springen zwischen eigenen Toren in einer Runde.")
     )
 
     val SHIP_HULLS: Map<HullSize, ShipHull> = mapOf(

@@ -41,7 +41,7 @@ object OrderRules {
     const val MAX_POLICIES = 3
     const val MAX_BUILD_QUEUE = 5
     const val MAX_CUSTOM_DESIGNS = 32
-    const val MAX_HULLS = 256
+    const val MAX_HULLS = GameEngine.MAX_EMPIRE_HULLS
     const val MAX_TECH_QUOTES = 4
     const val MAX_TECH_PRICE_BC = 1_000_000
     const val MAX_SPY_AGENTS = 5

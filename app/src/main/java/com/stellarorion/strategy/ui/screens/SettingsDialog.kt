@@ -179,6 +179,17 @@ fun SettingsDialog(
                         )
                     }
                     item {
+                        SettingSwitchRow(
+                            label = str.photoMode,
+                            description = str.photoModeDesc,
+                            checked = prefs.photoMode,
+                            onChecked = { onUpdate(prefs.copy(photoMode = it)) }
+                        )
+                    }
+                    item {
+                        Text(str.hotkeysDesc, style = MaterialTheme.typography.labelSmall, color = OrionColors.TextSecondary)
+                    }
+                    item {
                         Spacer(Modifier.height(4.dp))
                         OutlinedButton(
                             onClick = { onUpdate(AppPreferences()) },

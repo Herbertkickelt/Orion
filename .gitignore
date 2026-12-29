@@ -9,3 +9,4 @@ coverage/
 .env*
 !.env.example
 stellar-orion-native-apk/
+tmp-mapping.txt

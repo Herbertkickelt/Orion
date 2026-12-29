@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material.icons.filled.RotateRight
@@ -61,6 +63,8 @@ import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.view.*
 import com.stellarorion.strategy.network.*
 import com.stellarorion.strategy.ui.LocalAppLanguage
+import com.stellarorion.strategy.ui.localizedLabel
+import com.stellarorion.strategy.ui.localizedEffectSummary
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.localizedCons
 import com.stellarorion.strategy.ui.localizedName
@@ -68,6 +72,7 @@ import com.stellarorion.strategy.ui.localizedDescription
 import com.stellarorion.strategy.ui.localizedPros
 import com.stellarorion.strategy.ui.techDescription
 import com.stellarorion.strategy.ui.techName
+import com.stellarorion.strategy.ui.localizedTitle
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -463,6 +468,24 @@ fun TacticalCombatDialog(
                                 drawCircle(beamColor.copy(alpha = 0.45f), radius = 20f, center = to)
                             }
 
+                            // G3: Explosion markers for destroyed units (previous turn's positions)
+                            val prevUnits = combat.log.filter { it.contains("hits") || it.contains("fires") }
+                            if (prevUnits.isNotEmpty() && combat.lastBeamFromX != null) {
+                                // Shockwave ring at last beam target
+                                val ex = ((combat.lastBeamToX ?: 0) + 0.5f) * cellW
+                                val ey = ((combat.lastBeamToY ?: 0) + 0.5f) * cellH
+                                drawCircle(
+                                    color = Color(0xFFFF6600).copy(alpha = 0.4f),
+                                    radius = 22f, center = Offset(ex, ey),
+                                    style = Stroke(width = 3f)
+                                )
+                                drawCircle(
+                                    color = Color(0xFFFFAA00).copy(alpha = 0.2f),
+                                    radius = 30f, center = Offset(ex, ey),
+                                    style = Stroke(width = 1.5f)
+                                )
+                            }
+
                             combat.units.forEach { u ->
                                 val cx = (u.x + 0.5f) * cellW
                                 val cy = (u.y + 0.5f) * cellH
@@ -648,10 +671,182 @@ fun TacticalCombatDialog(
 }
 
 @Composable
+fun TalentChoiceDialog(
+    choice: com.stellarorion.strategy.domain.model.PendingTalentChoice,
+    onPick: (com.stellarorion.strategy.domain.model.LeaderTalent) -> Unit
+) {
+    val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
+    val lang = LocalAppLanguage.current
+    AlertDialog(
+        onDismissRequest = {},
+        containerColor = OrionColors.PanelSlate,
+        titleContentColor = accent,
+        textContentColor = OrionColors.TextSecondary,
+        title = { Text(str.talentTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${choice.leaderName} was promoted to level ${choice.options.size + 1}! Choose a talent:", color = OrionColors.TextPrimary)
+                choice.options.forEach { talent ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(talent) },
+                        color = OrionColors.SurfaceElevated,
+                        border = BorderStroke(1.dp, accent),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text(talent.localizedTitle(lang), fontWeight = FontWeight.Bold, color = accent)
+                            Text(talent.localizedDescription(lang), fontSize = 12.sp)
+                        }
+                    }
+                }
+                Text(str.talentPick, style = MaterialTheme.typography.labelSmall, color = OrionColors.TextSecondary)
+            }
+        },
+        confirmButton = {}
+    )
+}
+
+@Composable
+fun NotificationDialog(
+    notifications: List<com.stellarorion.strategy.domain.engine.GameEngine.GameNotification>,
+    onOpenNotification: (com.stellarorion.strategy.domain.engine.GameEngine.GameNotification) -> Unit,
+    onSnooze: (com.stellarorion.strategy.domain.engine.GameEngine.GameNotification, Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.8f),
+            color = OrionColors.PanelSlate,
+            border = BorderStroke(1.5.dp, accent),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = accent)
+                        Text(str.notificationsTitle, style = MaterialTheme.typography.titleMedium, color = accent)
+                    }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = str.close)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (notifications.isEmpty()) {
+                    Text(str.noAlerts, color = OrionColors.TextSecondary, fontSize = 13.sp)
+                } else {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(notifications, key = { it.kind + it.title }) { n ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().clickable { onOpenNotification(n) },
+                                color = OrionColors.SurfaceElevated,
+                                border = BorderStroke(1.dp, when (n.kind) {
+                                    "WAR", "BLOCKADE" -> OrionColors.CrimsonDanger
+                                    "MORALE" -> OrionColors.AmberGold
+                                    else -> OrionColors.BorderSubtle
+                                }),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(n.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = OrionColors.TextPrimary)
+                                    Text(n.detail, fontSize = 11.sp, color = OrionColors.TextSecondary)
+                                    Text(n.tab, style = MonoNumericStyle.copy(fontSize = 9.sp), color = accent)
+                                }
+                                var snoozeMenu by remember { mutableStateOf(false) }
+                                Box {
+                                    IconButton(onClick = { snoozeMenu = true }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Default.Alarm, contentDescription = "Snooze", tint = OrionColors.TextSecondary, modifier = Modifier.size(18.dp))
+                                    }
+                                    DropdownMenu(expanded = snoozeMenu, onDismissRequest = { snoozeMenu = false }) {
+                                        DropdownMenuItem(text = { Text("Snooze 5 turns") }, onClick = { onSnooze(n, 5); snoozeMenu = false })
+                                        DropdownMenuItem(text = { Text("Snooze 10 turns") }, onClick = { onSnooze(n, 10); snoozeMenu = false })
+                                        DropdownMenuItem(text = { Text("Hide until empire change") }, onClick = { onSnooze(n, 9999); snoozeMenu = false })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TutorialDialog(
+    step: Int,
+    onAcknowledge: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
+    val lang = LocalAppLanguage.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = OrionColors.PanelSlate,
+        titleContentColor = accent,
+        textContentColor = OrionColors.TextPrimary,
+        title = { Text(str.tutorialTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${str.tutorialObjective} ${step + 1}/4", color = OrionColors.AmberGold, fontWeight = FontWeight.Bold)
+                Text(com.stellarorion.strategy.ui.tutorialObjectiveText(step, lang), color = OrionColors.TextPrimary)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onAcknowledge(step); onDismiss() }) { Text(str.tutorialAck) }
+        }
+    )
+}
+
+@Composable
+fun BattlePreviewDialog(
+    preview: com.stellarorion.strategy.domain.engine.GameEngine.CombatPreview,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val accent = LocalHudAccent.current
+    val str = LocalAppStrings.current
+    val verdictText = when (preview.verdict) {
+        "FAVORABLE" -> str.previewFavorable
+        "CONTESTED" -> str.previewRisky
+        else -> str.previewSuicide
+    }
+    val verdictColor = when (preview.verdict) {
+        "FAVORABLE" -> OrionColors.EmeraldSuccess
+        "CONTESTED" -> OrionColors.AmberGold
+        else -> OrionColors.CrimsonDanger
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = OrionColors.PanelSlate,
+        titleContentColor = accent,
+        textContentColor = OrionColors.TextSecondary,
+        title = { Text(str.previewTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${str.previewYourStrength}: ${preview.playerStrength}", color = OrionColors.EmeraldSuccess, fontWeight = FontWeight.Bold)
+                Text("${str.previewEnemyStrength}: ${preview.enemyStrength}", color = OrionColors.CrimsonDanger, fontWeight = FontWeight.Bold)
+                Text(verdictText, color = verdictColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) { Text(str.previewBegin) }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text(str.previewCancel) }
+        }
+    )
+}
+
+@Composable
 fun InvasionDialog(
     invasion: InvasionState,
     onSetTactic: (InvasionTactic) -> Unit,
     onBombard: () -> Unit,
+    onFundEquipment: () -> Unit,
     onStepInvasion: () -> Unit,
     onConcludeInvasion: () -> Unit,
     actionsEnabled: Boolean,
@@ -701,6 +896,14 @@ fun InvasionDialog(
                         }
                     }
                     if (invasion.bombardmentAvailable) {
+                        OutlinedButton(
+                            onClick = onFundEquipment,
+                            modifier = Modifier.heightIn(min = 44.dp),
+                            border = BorderStroke(1.dp, OrionColors.AmberGold)
+                        ) {
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = OrionColors.AmberGold, modifier = Modifier.size(16.dp))
+                            Text("Fund Equipment (400 BC, +20)", fontSize = 11.sp, color = OrionColors.AmberGold)
+                        }
                         OutlinedButton(
                             onClick = onBombard,
                             enabled = actionsEnabled,
@@ -761,12 +964,13 @@ fun EventDialog(
     actionsEnabled: Boolean
 ) {
     val accent = LocalHudAccent.current
+    val lang = LocalAppLanguage.current
     Dialog(onDismissRequest = { if (event.choices.isEmpty()) onDismiss() }) {
         Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.5.dp, OrionColors.AmberGold), shape = RoundedCornerShape(14.dp)) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("GALACTIC DISPATCH", style = MaterialTheme.typography.labelMedium, color = OrionColors.AmberGold)
-                Text(event.title, style = MaterialTheme.typography.headlineMedium)
-                Text(event.description, style = MaterialTheme.typography.bodyMedium, color = OrionColors.TextSecondary)
+                Text(event.localizedTitle(lang), style = MaterialTheme.typography.headlineMedium)
+                Text(event.localizedDescription(lang), style = MaterialTheme.typography.bodyMedium, color = OrionColors.TextSecondary)
 
                 if (event.choices.isNotEmpty()) {
                     event.choices.forEach { ch ->
@@ -777,8 +981,8 @@ fun EventDialog(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(ch.label, fontWeight = FontWeight.Bold, color = accent)
-                                Text(ch.effectSummary, style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)
+                                Text(ch.localizedLabel(lang), fontWeight = FontWeight.Bold, color = accent)
+                                Text(ch.localizedEffectSummary(lang), style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)
                             }
                         }
                     }
@@ -1011,11 +1215,14 @@ fun CodexDialog(
     achievements: List<AchievementEntity>,
     currentTheme: HudThemeMode,
     scoreHistory: List<ScorePoint>,
+    gameState: GameState,
+    metaStats: List<com.stellarorion.strategy.data.local.MetaStatEntity>,
     onSetTheme: (HudThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
+    val lang = LocalAppLanguage.current
     var tab by remember { mutableIntStateOf(0) }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -1052,7 +1259,7 @@ fun CodexDialog(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Races (28)", "Hulls (8)", "Tech", "Trophies", str.charts).forEachIndexed { idx, title ->
+                    listOf("Races (28)", "Hulls (8)", "Tech", "Trophies", str.charts, "Meta").forEachIndexed { idx, title ->
                         OutlinedButton(
                             onClick = { tab = idx },
                             modifier = Modifier.weight(1f).heightIn(min = 42.dp),
@@ -1088,6 +1295,30 @@ fun CodexDialog(
                                 val latest = scoreHistory.lastOrNull()
                                 val caption = str.ownScorePerTurn + (latest?.let { ". ${str.turn} ${it.turn}: ${it.score}" } ?: "")
                                 Text(caption, style = MaterialTheme.typography.labelSmall, color = OrionColors.TextSecondary)
+                            }
+                        }
+                        5 -> {
+                            val gamesPlayed = metaStats.firstOrNull { it.id == "games_played" }?.value ?: 0
+                            val gamesWon = metaStats.firstOrNull { it.id == "games_won" }?.value ?: 0
+                            item {
+                                Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(8.dp)) {
+                                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("CAMPAIGN HISTORY", fontWeight = FontWeight.Bold, color = accent)
+                                        Text("Campaigns played: $gamesPlayed", fontSize = 13.sp, color = OrionColors.TextPrimary)
+                                        Text("Campaigns won: $gamesWon", fontSize = 13.sp, color = OrionColors.EmeraldSuccess)
+                                        Text(
+                                            if (gamesPlayed > 0) "Win rate: ${(gamesWon * 100 / gamesPlayed)}%" else "Win rate: —",
+                                            fontSize = 13.sp, color = OrionColors.AmberGold
+                                        )
+                                        Text("Trophies: ${achievements.size}", fontSize = 13.sp, color = OrionColors.TextSecondary)
+                                        val mods = GameData.installedModNames
+                                        Text(
+                                            if (mods.isEmpty()) "Mods: none loaded" else "Mods: ${mods.joinToString(", ")}",
+                                            fontSize = 12.sp,
+                                            color = if (mods.isEmpty()) OrionColors.TextSecondary else OrionColors.EmeraldSuccess
+                                        )
+                                    }
+                                }
                             }
                         }
                         0 -> items(RaceId.entries.filter { it != RaceId.CUSTOM }) { rId ->
@@ -1127,17 +1358,56 @@ fun CodexDialog(
                                     val language = LocalAppLanguage.current
                                     Text("${t.techName(language)} (${t.category.displayName})", fontWeight = FontWeight.Bold, color = accent)
                                     Text(t.techDescription(language), fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                    val xrefs = listOfNotNull(
+                                        t.unlocks.building?.let { GameData.BUILDINGS[it]?.name ?: it.name },
+                                        t.unlocks.hull?.let { it.name },
+                                        t.unlocks.shipComponent,
+                                        t.unlocks.megastructure?.let { it.name }
+                                    )
+                                    if (xrefs.isNotEmpty()) {
+                                        Text(
+                                            ">> " + xrefs.joinToString(" • "),
+                                            fontSize = 10.sp,
+                                            color = OrionColors.AmberGold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
-                        else -> items(GameData.ACHIEVEMENTS_CATALOG) { ach ->
-                            val unlocked = achievements.any { it.id == ach.id }
-                            Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, if (unlocked) OrionColors.EmeraldSuccess else OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
-                                Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (unlocked) OrionColors.AmberGold else OrionColors.TextSecondary)
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(ach.title, fontWeight = FontWeight.Bold, color = if (unlocked) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
-                                        Text(ach.description, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                        3 -> {
+                            val playerEmp = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
+                            item {
+                                Text("Ancient Artifacts", style = MaterialTheme.typography.titleMedium, color = OrionColors.AmberGold)
+                            }
+                            items(GameData.ARTIFACTS, key = { it.id }) { art ->
+                                val owned = playerEmp?.artifacts?.contains(art.id) == true
+                                Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, if (owned) OrionColors.AmberGold else OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (owned) OrionColors.AmberGold else OrionColors.TextSecondary)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            val artName = if (lang == com.stellarorion.strategy.ui.AppLanguage.GERMAN) art.nameDe else art.name
+                                            Text(artName, fontWeight = FontWeight.Bold, color = if (owned) OrionColors.AmberGold else OrionColors.TextSecondary)
+                                            val artDesc = if (lang == com.stellarorion.strategy.ui.AppLanguage.GERMAN) art.descDe else art.descEn
+                                            Text(artDesc, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                        }
+                                        Text(if (owned) "FOUND" else "???", fontSize = 11.sp, color = if (owned) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
+                                    }
+                                }
+                            }
+                            item {
+                                Text("Trophies", style = MaterialTheme.typography.titleMedium, color = accent)
+                            }
+                            items(GameData.ACHIEVEMENTS_CATALOG) { ach ->
+                                val unlocked = achievements.any { it.id == ach.id }
+                                Surface(color = OrionColors.SurfaceElevated, border = BorderStroke(1.dp, if (unlocked) OrionColors.EmeraldSuccess else OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = if (unlocked) OrionColors.AmberGold else OrionColors.TextSecondary)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(ach.title, fontWeight = FontWeight.Bold, color = if (unlocked) OrionColors.EmeraldSuccess else OrionColors.TextSecondary)
+                                            Text(ach.description, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                                        }
                                     }
                                 }
                             }

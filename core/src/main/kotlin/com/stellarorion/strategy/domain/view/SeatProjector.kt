@@ -183,7 +183,8 @@ object SeatProjector {
             researchMode = world.settings.researchMode,
             crisisAnnounced = world.crisis.isActive,
             senate = senatePanel,
-            pendingProposal = pendingProposal
+            pendingProposal = pendingProposal,
+            turnTimerSeconds = world.settings.turnTimerSeconds
         )
 
         val decision = if (!isMyDecision) {

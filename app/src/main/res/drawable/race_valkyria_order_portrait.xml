@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp" android:height="128dp"
+    android:viewportWidth="256" android:viewportHeight="256">
+    <!-- VALKYRIA_ORDER: lore-matched sci-fi portrait -->
+    <path android:fillColor="#FF250B18" android:pathData="M0,0 h256 v256 h-256 Z"/>
+    <path android:fillColor="#B3521935" android:pathData="M128,10 a118,118 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#55FFFFFF" android:pathData="M100,191 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M205,37 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M130,190 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M147,233 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M208,109 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M201,81 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M206,64 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M239,139 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M252,150 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M133,65 a2,2 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M218,155 a2,2 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M11,248 a2,2 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#AAEC4899" android:pathData="M128,84 L168,102 L168,140 Q128,188 88,140 L88,102 Z"/>
+        <path android:strokeColor="#FFFF68DD" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M128,98 L128,158"/>
+        <path android:strokeColor="#FFFF68DD" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M106,120 L150,120"/>
+        <path android:strokeColor="#AAFF68DD" android:strokeWidth="6.7" android:strokeLineCap="round" android:pathData="M108,160 L128,140 L148,160"/>
+</vector>

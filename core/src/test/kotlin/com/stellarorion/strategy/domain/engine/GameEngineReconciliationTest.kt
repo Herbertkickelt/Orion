@@ -2,6 +2,7 @@ package com.stellarorion.strategy.domain.engine
 
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.domain.order.OrderRules
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -355,6 +356,59 @@ class GameEngineReconciliationTest {
             },
             storyArc = StoryArcState(completed = false),
             antares = AntaresState()
+        )
+    }
+
+    @Test
+    fun `Sylvari growth cannot cross the network population bound`() {
+        val runtime = EngineRuntime.seeded(91)
+        val base = GameEngine.createNewGame(RaceId.SYLVARI, quiet, runtime)
+        val player = base.empires.single { it.isPlayer }
+        val colony = home(base, player.id)
+        val state = base.copy(systems = base.systems.map { system ->
+            if (system.id != colony.id) system else system.copy(planets = system.planets.map { planet ->
+                if (planet.owner == player.id) planet.copy(
+                    type = PlanetType.TERRAN,
+                    maxPopulation = GameEngine.MAX_PLANET_POPULATION - 1
+                ) else planet
+            })
+        })
+
+        val next = GameEngine.processNextTurn(state, runtime).nextState
+        val updated = next.systems.flatMap { it.planets }.single { it.owner == player.id }
+        assertEquals(GameEngine.MAX_PLANET_POPULATION, updated.maxPopulation)
+    }
+
+    @Test
+    fun `auto governor cannot queue a hull beyond the network fleet bound`() {
+        val runtime = EngineRuntime.seeded(92)
+        val base = newWorld(runtime = runtime)
+        val player = base.empires.single()
+        val colony = home(base, player.id)
+        val state = base.copy(
+            empires = listOf(player.copy(buildFocus = BuildFocus.MILITARY)),
+            fleets = base.fleets.map { fleet ->
+                if (fleet.empireId == player.id) fleet.copy(
+                    ships = listOf(FleetShip("scout", OrderRules.MAX_HULLS))
+                ) else fleet
+            },
+            systems = base.systems.map { system ->
+                if (system.id != colony.id) system else system.copy(planets = system.planets.map { planet ->
+                    if (planet.owner == player.id) planet.copy(
+                        autoGovernor = true,
+                        currentBuild = null,
+                        buildQueue = emptyList()
+                    ) else planet
+                })
+            }
+        )
+
+        val next = GameEngine.processNextTurn(state, runtime).nextState
+        val updated = next.systems.flatMap { it.planets }.single { it.owner == player.id }
+        assertTrue(updated.currentBuild?.type != BuildItemType.SHIP)
+        assertEquals(
+            OrderRules.MAX_HULLS,
+            next.fleets.filter { it.empireId == player.id }.sumOf { fleet -> fleet.ships.sumOf { it.count } }
         )
     }
 

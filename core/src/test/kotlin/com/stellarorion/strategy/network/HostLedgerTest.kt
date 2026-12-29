@@ -367,6 +367,7 @@ class HostLedgerTest {
             val before = ledger.snapshotForLocalSave()
             for (bad in listOf(
                 settings.copy(aiCount = 5), settings.copy(maxTurnsScoreLimit = 81),
+                settings.copy(turnTimerSeconds = -1), settings.copy(turnTimerSeconds = 301),
                 settings.copy(anomalyDensity = -1), settings.copy(anomalyDensity = 3),
                 settings.copy(subspeciesId = "x".repeat(65)),
                 settings.copy(customRace = faction.copy(name = "星".repeat(48))),

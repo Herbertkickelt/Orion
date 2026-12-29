@@ -23,6 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -36,8 +39,10 @@ import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.components.AnimatedPlanetOrb
 import com.stellarorion.strategy.ui.LocalAppLanguage
+import com.stellarorion.strategy.ui.techName
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.LocalBoardInteraction
+import com.stellarorion.strategy.ui.localizedName
 import com.stellarorion.strategy.ui.localized
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
@@ -56,7 +61,10 @@ fun ColonyScreen(
     onQueueShip: (String, HullSize) -> Unit,
     onQueueCustomShip: (String, ShipDesign) -> Unit,
     onQueueMegastructure: (String, MegastructureType) -> Unit,
-    onSetSpecialization: (String, PlanetSpecialization) -> Unit
+    onSetSpecialization: (String, PlanetSpecialization) -> Unit,
+    onQueueImperial: (BuildItemType, String, Int) -> Unit,
+    onClearImperialQueue: () -> Unit,
+    onSetBuildFocus: (BuildFocus) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
@@ -112,6 +120,7 @@ fun ColonyScreen(
                 ColonyDetailHub(
                     planet = activePlanet,
                     system = activeSystem,
+                    gameState = gameState,
                     playerEmpire = playerEmpire,
                     onUpdateSliders = onUpdateSliders,
                     onToggleAutoGovernor = onToggleAutoGovernor,
@@ -121,7 +130,10 @@ fun ColonyScreen(
                     onQueueShip = onQueueShip,
                     onQueueCustomShip = onQueueCustomShip,
                     onQueueMegastructure = onQueueMegastructure,
-                    onSetSpecialization = onSetSpecialization
+                    onSetSpecialization = onSetSpecialization,
+                onQueueImperial = onQueueImperial,
+                onClearImperialQueue = onClearImperialQueue,
+                onSetBuildFocus = onSetBuildFocus
                 )
             }
         }
@@ -153,6 +165,7 @@ fun ColonyScreen(
                 ColonyDetailHub(
                     planet = activePlanet,
                     system = activeSystem,
+                    gameState = gameState,
                     playerEmpire = playerEmpire,
                     onUpdateSliders = onUpdateSliders,
                     onToggleAutoGovernor = onToggleAutoGovernor,
@@ -162,7 +175,10 @@ fun ColonyScreen(
                     onQueueShip = onQueueShip,
                     onQueueCustomShip = onQueueCustomShip,
                     onQueueMegastructure = onQueueMegastructure,
-                    onSetSpecialization = onSetSpecialization
+                    onSetSpecialization = onSetSpecialization,
+                onQueueImperial = onQueueImperial,
+                onClearImperialQueue = onClearImperialQueue,
+                onSetBuildFocus = onSetBuildFocus
                 )
             }
         }
@@ -196,6 +212,7 @@ private fun ColonySelectorItem(planet: Planet, selected: Boolean, onClick: () ->
 private fun ColonyDetailHub(
     planet: Planet,
     system: StarSystem?,
+    gameState: GameState,
     playerEmpire: Empire,
     onUpdateSliders: (String, Int, Int, Int) -> Unit,
     onToggleAutoGovernor: (String) -> Unit,
@@ -205,7 +222,10 @@ private fun ColonyDetailHub(
     onQueueShip: (String, HullSize) -> Unit,
     onQueueCustomShip: (String, ShipDesign) -> Unit,
     onQueueMegastructure: (String, MegastructureType) -> Unit,
-    onSetSpecialization: (String, PlanetSpecialization) -> Unit
+    onSetSpecialization: (String, PlanetSpecialization) -> Unit,
+    onQueueImperial: (BuildItemType, String, Int) -> Unit,
+    onClearImperialQueue: () -> Unit,
+    onSetBuildFocus: (BuildFocus) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
@@ -222,6 +242,63 @@ private fun ColonyDetailHub(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
+        // Imperial build queue (roadmap #31): empire-wide auto-assign queue.
+        item {
+            Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.dp, OrionColors.IndigoAccent), shape = RoundedCornerShape(10.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("IMPERIAL QUEUE", style = MaterialTheme.typography.labelSmall, color = OrionColors.IndigoAccent)
+                        OutlinedButton(
+                            onClick = onClearImperialQueue,
+                            enabled = actionsEnabled && gameState.empireBuildQueue.isNotEmpty(),
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Text("Clear (${gameState.empireBuildQueue.size})", fontSize = 10.sp, color = OrionColors.TextSecondary)
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            Triple("Factory", BuildItemType.BUILDING, BuildingType.FACTORY.name),
+                            Triple("Lab", BuildItemType.BUILDING, BuildingType.RESEARCH_LAB.name),
+                            Triple("Colony Ship", BuildItemType.SHIP, "colony_ship"),
+                            Triple("Destroyer", BuildItemType.SHIP, "destroyer")
+                        ).forEach { (label, type, itemId) ->
+                            OutlinedButton(
+                                onClick = { onQueueImperial(type, itemId, if (type == BuildItemType.SHIP) 200 else 120) },
+                                enabled = actionsEnabled && gameState.empireBuildQueue.size < 8,
+                                modifier = Modifier.heightIn(min = 36.dp),
+                                border = BorderStroke(1.dp, OrionColors.IndigoAccent),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) {
+                                Text("+ $label", fontSize = 10.sp, color = OrionColors.IndigoAccent)
+                            }
+                        }
+                    }
+                    if (gameState.empireBuildQueue.isNotEmpty()) {
+                        Text(
+                            "Queue: " + gameState.empireBuildQueue.joinToString(" → ") { it.itemId },
+                            fontSize = 11.sp,
+                            color = OrionColors.TextSecondary
+                        )
+                    } else {
+                        Text("Idle colonies pull queued items automatically.", fontSize = 10.sp, color = OrionColors.TextSecondary)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        BuildFocus.entries.forEach { focus ->
+                            OutlinedButton(
+                                onClick = { onSetBuildFocus(focus) },
+                                enabled = actionsEnabled && playerEmpire.buildFocus != focus,
+                                modifier = Modifier.heightIn(min = 36.dp),
+                                border = BorderStroke(1.dp, if (playerEmpire.buildFocus == focus) accent else OrionColors.BorderSubtle),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) {
+                                Text(focus.localized(lang), fontSize = 10.sp, color = if (playerEmpire.buildFocus == focus) accent else OrionColors.TextSecondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         // Planet Banner Card with Animated 3D Orb & Landmarks
         item {
             Surface(
@@ -253,7 +330,21 @@ private fun ColonyDetailHub(
                             Column {
                                 Text(planet.name, style = MaterialTheme.typography.headlineMedium, color = OrionColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
-                                    text = "${planet.type.name} • ${planet.mineralRichness.name}${planet.rarityYield?.let { " • $it" } ?: ""}",
+                                    text = buildAnnotatedString {
+                                        append("${planet.type.name} • ${planet.mineralRichness.name}")
+                                        planet.rarityYield?.let { r ->
+                                            val glowColor = when (r) {
+                                                "Neutronium" -> Color(0xFF94A3B8)
+                                                "Xenon" -> Color(0xFF22D3EE)
+                                                "Antimatter" -> Color(0xFFF472B6)
+                                                "Terraxite" -> Color(0xFFD97706)
+                                                else -> Color(0xFF94A3B8)
+                                            }
+                                            withStyle(SpanStyle(color = glowColor, fontWeight = FontWeight.Bold)) {
+                                                append(" ◆ $r")
+                                            }
+                                        }
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = OrionColors.AmberGold
                                 )
@@ -431,7 +522,11 @@ private fun ColonyDetailHub(
                     ) {
                         Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                                Text(building.name, fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
+                                Text(building.localizedName(lang), fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
+                                if (reqTech != null && !techOk) {
+                                    val techName = GameData.TECHNOLOGIES.firstOrNull { it.id == reqTech }?.let { it.techName(lang) } ?: reqTech
+                                    Text("Requires: $techName", fontSize = 10.sp, color = OrionColors.CrimsonDanger)
+                                }
                                 Text(building.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                                 Text("Cost: ${building.cost} PROD • Upkeep: ${building.maintenance} BC", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)
                             }

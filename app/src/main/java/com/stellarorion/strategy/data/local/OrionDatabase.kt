@@ -41,6 +41,14 @@ data class AchievementEntity(
     val unlockedAt: Long = System.currentTimeMillis()
 )
 
+/** Roadmap #16/#39: persistent between-campaign meta progression. */
+@Entity(tableName = "meta_stats")
+data class MetaStatEntity(
+    @PrimaryKey val id: String,
+    val label: String,
+    val value: Int
+)
+
 @Dao
 interface OrionDao {
     @Query("SELECT * FROM save_slots ORDER BY slotId ASC")
@@ -75,6 +83,27 @@ interface OrionDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun unlockAchievement(achievement: AchievementEntity)
+
+    @Query("SELECT * FROM meta_stats")
+    fun observeMetaStats(): Flow<List<MetaStatEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertMetaStat(stat: MetaStatEntity)
+
+    @Query("SELECT * FROM meta_stats WHERE id = :id LIMIT 1")
+    suspend fun getMetaStat(id: String): MetaStatEntity?
+}
+
+/** v2 -> v3: new meta_stats table (roadmap #16); no existing table changes. */
+val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS meta_stats (" +
+                "`id` TEXT NOT NULL PRIMARY KEY, " +
+                "`label` TEXT NOT NULL, " +
+                "`value` INTEGER NOT NULL)"
+        )
+    }
 }
 
 @Database(
@@ -82,9 +111,10 @@ interface OrionDao {
         SaveSlotEntity::class,
         EventLogEntity::class,
         CustomRaceEntity::class,
-        AchievementEntity::class
+        AchievementEntity::class,
+        MetaStatEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class OrionDatabase : RoomDatabase() {
@@ -103,7 +133,7 @@ abstract class OrionDatabase : RoomDatabase() {
 
         internal fun open(context: Context, name: String): OrionDatabase =
             Room.databaseBuilder(context.applicationContext, OrionDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
 
         fun getInstance(context: Context): OrionDatabase {

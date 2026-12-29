@@ -329,6 +329,7 @@ class HostLedger(
         if (settings.anomalyDensity !in 0..2) return "anomalyDensity must be in 0..2"
         if (settings.aiCount !in 0..MAX_AI_COUNT) return "aiCount must be in 0..$MAX_AI_COUNT"
         if (settings.maxTurnsScoreLimit !in 1..MAX_TURN_LIMIT) return "maxTurnsScoreLimit must be in 1..$MAX_TURN_LIMIT"
+        if (settings.turnTimerSeconds !in 0..MAX_TURN_TIMER_SECONDS) return "turnTimerSeconds must be in 0..$MAX_TURN_TIMER_SECONDS"
         try {
             settings.subspeciesId?.let { requireBoundedId(it, "subspecies") }
             for (race in listOfNotNull(settings.customRace, customRace)) {
@@ -352,6 +353,7 @@ class HostLedger(
         const val DEFAULT_MAX_VIEW_BYTES = MAX_VIEW_FRAME_BYTES
         const val MAX_AI_COUNT = OrderRules.MAX_AI_COUNT
         const val MAX_TURN_LIMIT = OrderRules.MAX_TURN_LIMIT
+        const val MAX_TURN_TIMER_SECONDS = GameEngine.MAX_TURN_TIMER_SECONDS
         val strictJson = TableWire.json
 
         fun defaultEmpireIds(seats: Collection<Seat>): Map<Seat, String> =

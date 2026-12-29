@@ -30,6 +30,31 @@ class SeatViewAdapterTest {
     )
 
     @Test
+    fun turnTimerSettingSurvivesProjectionValidationAndRendering() {
+        val runtime = EngineRuntime.seeded(40)
+        val state = GameEngine.createNewGame(
+            RaceId.TERRAN,
+            GameSettings(
+                galaxySize = GalaxySize.SMALL,
+                humanPlayerCount = 2,
+                aiCount = 0,
+                randomEventsEnabled = false,
+                turnTimerSeconds = 180
+            ),
+            runtime
+        )
+        val seats = mapOf(
+            Seat.HOST to state.empires.first { it.isPlayer }.id,
+            Seat.TWO to state.empires.first { it.isPlayer && it.id != state.playerEmpireId }.id
+        )
+        val view = SeatProjector.project(state, Seat.HOST, seats, emptyMap())
+
+        assertEquals(180, view.public.turnTimerSeconds)
+        SeatViewValidator.validate(view)
+        assertEquals(180, view.toUiGameBoard(1, BoardSource.HOSTED_ONLINE, true).gameState.settings.turnTimerSeconds)
+    }
+
+    @Test
     fun unsurveyedStaleAndLiveVacantSystemsRemainDistinct() {
         val stalePlanet = PlanetId("stale_planet")
         val livePlanet = PlanetId("live_planet")

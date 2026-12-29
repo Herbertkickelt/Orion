@@ -1,13 +1,14 @@
 package com.stellarorion.strategy.domain.view
 
 import com.stellarorion.strategy.data.GameData
+import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.*
 
 object SeatViewValidator {
     private const val MAX_SYSTEMS = 34
     private const val MAX_PLANETS_PER_SYSTEM = 2
-    private const val MAX_POPULATION = 30
+    private const val MAX_POPULATION = GameEngine.MAX_PLANET_POPULATION
     private const val MAX_CRISIS_EMPIRES = 1
     private val maxContacts = Seat.entries.size - 1 + OrderRules.MAX_AI_COUNT + MAX_CRISIS_EMPIRES
     private val technologies = GameData.TECHNOLOGIES.associateBy { TechId(it.id) }
@@ -217,6 +218,7 @@ object SeatViewValidator {
         val board = view.public
         require(board.turn in 1..OrderRules.MAX_TURN_LIMIT)
         require((board.actingSeat == null) == (board.terminalResult != null))
+        require(board.turnTimerSeconds in 0..GameEngine.MAX_TURN_TIMER_SECONDS)
         require((board.actingSeat == view.seat) == (view.decision != MyDecision.Waiting))
         board.terminalResult?.checkText()
         board.winner?.let { require(it in empires && board.terminalResult != null) }

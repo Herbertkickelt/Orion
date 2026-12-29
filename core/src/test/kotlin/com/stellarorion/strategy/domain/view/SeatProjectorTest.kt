@@ -223,7 +223,13 @@ class SeatProjectorTest {
         val seatToEmpire = mapOf(Seat.HOST to p1, Seat.TWO to p2)
         val sys = base.systems.first()
         val planet = sys.planets.first()
-        val ev = RandomEvent("e1", "Event", "Desc", RandomEventEffect.BONUS_BC, 100)
+        val ev = RandomEvent(
+            id = "e1",
+            title = "Event",
+            description = "Desc",
+            effectType = RandomEventEffect.BONUS_BC,
+            effectValue = 100
+        )
         val inv = InvasionState(sys.id, planet.id, p2, p1, 4, 4, log = emptyList())
         val combat = CombatState(sys.id, p2, p1, emptyList(), emptyList(), turn = 1)
 

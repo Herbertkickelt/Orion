@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
@@ -44,9 +45,7 @@ import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.domain.order.MarketSide
 import com.stellarorion.strategy.domain.order.TechQuote
-import com.stellarorion.strategy.domain.view.mapSystemId
-import com.stellarorion.strategy.domain.view.mergeableSystems
-import com.stellarorion.strategy.domain.view.statusText
+import com.stellarorion.strategy.domain.view.*
 import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.LocalBoardInteraction
@@ -292,6 +291,12 @@ fun ShipDesignerScreen(
                         Column {
                             Text(str.shipyardDesigner, style = MaterialTheme.typography.labelMedium, color = accent)
                             Text(hull.name, style = MaterialTheme.typography.headlineMedium)
+                    hull.requiredTechId?.let { rt ->
+                        if (!player.researchedTechs.contains(rt)) {
+                            val reqName = GameData.TECHNOLOGIES.firstOrNull { it.id == rt }?.name ?: rt
+                            Text("Requires: $reqName", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
+                        }
+                    }
                         }
                         Text(
                             text = "ATK $attack • DEF $defense • HP $totalHp • SPC $usedSpace/${hull.space} • $totalCost BC • ${specialEquipped.name}",
@@ -413,12 +418,17 @@ fun FleetScreen(
     onJumpToSystemOnStarmap: (String) -> Unit,
     onSetFleetFormation: (String, BattleFormation) -> Unit,
     onToggleAutoExplore: (String) -> Unit,
-    onMergeSystemFleets: (String) -> Unit
+    onMergeSystemFleets: (String) -> Unit,
+    onScrapFleet: (String) -> Unit,
+    onRallyFleetToThreat: (String) -> Unit,
+    onRenameFleet: (String, String) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
     val interaction = LocalBoardInteraction.current
     val actionsEnabled = interaction?.canOrder != false
+    var renamingFleetId by remember { mutableStateOf<String?>(null) }
+    var renameText by remember { mutableStateOf("") }
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }
     val playerFleets = interaction.playerFleets(gameState)
     val mergeableSystems = remember(playerFleets) { playerFleets.mergeableSystems() }
@@ -440,7 +450,45 @@ fun FleetScreen(
                 style = MonoNumericStyle.copy(fontSize = 11.sp),
                 color = if (overCommand) OrionColors.CrimsonDanger else OrionColors.TextSecondary
             )
+            // Manager overview (roadmap #32)
+            val idleCount = playerFleets.count { it.journey is FleetJourney.Stationed }
+            val totalShips = playerFleets.sumOf { f -> f.ships.sumOf { it.count } }
+            Text(
+                "MANAGER: ${playerFleets.size} task forces • $totalShips ships • $idleCount idle",
+                style = MonoNumericStyle.copy(fontSize = 11.sp),
+                color = if (idleCount > 0) OrionColors.AmberGold else OrionColors.EmeraldSuccess
+            )
+            val rallyId = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }?.rallySystemId
+            if (rallyId != null) {
+                val rallyName = gameState.systems.firstOrNull { it.id == rallyId }?.name ?: rallyId
+                Text("RALLY: $rallyName", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.EmeraldSuccess)
+            }
         }
+        renamingFleetId?.let { fid ->
+            item {
+                AlertDialog(
+                    onDismissRequest = { renamingFleetId = null },
+                    containerColor = OrionColors.PanelSlate,
+                    titleContentColor = accent,
+                    title = { Text("Rename Task Force") },
+                    text = {
+                        OutlinedTextField(
+                            value = renameText,
+                            onValueChange = { renameText = it.take(24) },
+                            singleLine = true,
+                            label = { Text("Task force name") }
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = { onRenameFleet(fid, renameText); renamingFleetId = null }, enabled = actionsEnabled) { Text("OK") }
+                    },
+                    dismissButton = {
+                        OutlinedButton(onClick = { renamingFleetId = null }) { Text("Cancel") }
+                    }
+                )
+            }
+        }
+
         if (mergeableSystems.isNotEmpty()) {
             item {
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -467,9 +515,44 @@ fun FleetScreen(
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Task Force ${fleet.id.value.takeLast(4).uppercase()}", fontWeight = FontWeight.Bold, color = accent)
+                            val fleetName = gameState.fleets.firstOrNull { it.id == fleet.id.value }?.name
+                            Text(fleetName ?: "Task Force ${fleet.id.value.takeLast(4).uppercase()}", fontWeight = FontWeight.Bold, color = accent)
                             if (admiral != null) {
                                 Text("${admiral.name} (Lv.${admiral.level})", style = MaterialTheme.typography.labelMedium, color = OrionColors.EmeraldSuccess)
+                            }
+                            // Fleet manager quick actions.
+                            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(
+                                    onClick = { onRallyFleetToThreat(fleet.id.value) },
+                                    enabled = actionsEnabled && fleet.journey is FleetJourney.Stationed,
+                                    modifier = Modifier.heightIn(min = 36.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                ) {
+                                    Icon(Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.EmeraldSuccess)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Rally: Defend", fontSize = 10.sp, color = OrionColors.EmeraldSuccess)
+                                }
+                                OutlinedButton(
+                                    onClick = { onScrapFleet(fleet.id.value) },
+                                    enabled = actionsEnabled,
+                                    modifier = Modifier.heightIn(min = 36.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.CrimsonDanger)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Scrap (+Alloys)", fontSize = 10.sp, color = OrionColors.CrimsonDanger)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        renamingFleetId = fleet.id.value
+                                        renameText = fleetName ?: "Task Force ${fleet.id.value.takeLast(4)}"
+                                    },
+                                    enabled = actionsEnabled,
+                                    modifier = Modifier.heightIn(min = 36.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp)
+                                ) {
+                                    Text("Rename", fontSize = 10.sp, color = OrionColors.TextSecondary)
+                                }
                             }
                             Text(
                                 text = fleet.statusText(gameState.systems),
@@ -535,6 +618,7 @@ fun DiplomacyScreen(
     onSignTradeTreaty: (String) -> Unit,
     onProposeResearchPact: (String) -> Unit,
     onBreakTreaty: (String) -> Unit,
+    onDenounce: (String) -> Unit,
     onBuyTech: (String, TechQuote) -> Unit,
     onSellTech: (String, TechQuote) -> Unit,
     onTrainAgent: () -> Unit,
@@ -772,13 +856,21 @@ fun DiplomacyScreen(
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         val lang = LocalAppLanguage.current
+                        val isHatred = com.stellarorion.strategy.data.GameData.DIPLOMATIC_HATRED.any {
+                            (it.first == rival.race && it.second == player.race) ||
+                            (it.second == rival.race && it.first == player.race)
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(rival.name, style = MaterialTheme.typography.titleMedium, color = empColor)
                             Text("${rival.category.displayName} • Leader: ${rival.leader} • $systemsLabel", style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                            if (isHatred) {
+                                Text("RACIAL HATRED", fontSize = 10.sp, color = OrionColors.CrimsonDanger, fontWeight = FontWeight.Bold)
+                            }
                             interaction.aiDoctrine(rival)?.let { doctrine ->
                                 Text(
                                     "${doctrine.localizedTitle(lang)}: ${doctrine.localizedDesc(lang)}",
                                     style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 10.sp,
                                     color = if (doctrine == AiPersonality.AGGRESSOR) OrionColors.CrimsonDanger else OrionColors.IndigoAccent
                                 )
                             }
@@ -910,6 +1002,17 @@ fun DiplomacyScreen(
                         }
                     }
 
+                    if (status != DiplomaticStatus.WAR) {
+                        OutlinedButton(
+                            onClick = { onDenounce(rival.id) },
+                            enabled = actionsEnabled,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                            border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
+                        ) {
+                            Text("Denounce", color = OrionColors.CrimsonDanger, fontSize = 11.sp)
+                        }
+                    }
+
                     val offers = remember(gameState, interaction, rival.id) {
                         MarketSide.entries.flatMap { side -> interaction.techQuotes(gameState, rival, side).map { side to it } }
                     }
@@ -929,6 +1032,7 @@ fun DiplomacyScreen(
                                     contentPadding = PaddingValues(horizontal = 8.dp)
                                 ) {
                                     Text("${if (buy) str.buyLabel else str.sellLabel}: ${tech.techName(language)} (${quote.priceBc} BC)", fontSize = 10.sp, color = color, maxLines = 1)
+
                                 }
                             }
                         }

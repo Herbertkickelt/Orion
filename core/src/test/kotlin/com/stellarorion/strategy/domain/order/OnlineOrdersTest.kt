@@ -172,7 +172,14 @@ class OnlineOrdersTest {
     @Test
     fun onlyAnEventWithoutChoicesCanBeAcknowledged() {
         val choice = EventChoice("spend", "Spend", "-10 BC", bcDelta = -10)
-        val event = RandomEvent("decision", "Event", "Description", RandomEventEffect.BONUS_BC, 0, listOf(choice))
+        val event = RandomEvent(
+            id = "decision",
+            title = "Event",
+            description = "Description",
+            effectType = RandomEventEffect.BONUS_BC,
+            effectValue = 0,
+            choices = listOf(choice)
+        )
         val acknowledge = Order.Event(EventId(event.id), EventOp.Acknowledge)
         val pending = world.copy(activeEvent = event)
         assertEquals(unavailable, OrderRules.apply(pending, me, acknowledge, runtime))

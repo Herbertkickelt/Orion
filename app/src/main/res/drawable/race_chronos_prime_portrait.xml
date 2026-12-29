@@ -1,0 +1,38 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp" android:height="128dp"
+    android:viewportWidth="256" android:viewportHeight="256">
+    <!-- CHRONOS_PRIME: lore-matched sci-fi portrait -->
+    <path android:fillColor="#FF081E27" android:pathData="M0,0 h256 v256 h-256 Z"/>
+    <path android:fillColor="#B3134256" android:pathData="M128,10 a118,118 0 1,0 0.1,0 Z"/>
+        <path android:fillColor="#55FFFFFF" android:pathData="M224,184 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M153,39 a2,2 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M94,170 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M63,94 a2,2 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M12,131 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M85,164 a2,2 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M106,14 a2,2 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M91,159 a2,2 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M248,195 a1,1 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M209,48 a2,2 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M54,167 a2,2 0 1,0 0.1,0 Z"/>
+<path android:fillColor="#55FFFFFF" android:pathData="M55,214 a1,1 0 1,0 0.1,0 Z"/>
+        <path android:strokeColor="#CC38BDF8" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M179,140 A52,52 0 0 1 136,183"/>
+        <path android:strokeColor="#CC38BDF8" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M120,183 A52,52 0 0 1 77,140"/>
+        <path android:strokeColor="#CC38BDF8" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M77,124 A52,52 0 0 1 120,81"/>
+        <path android:strokeColor="#CC38BDF8" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M136,81 A52,52 0 0 1 179,124"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M172,132 L178,132"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M166,154 L171,157"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M150,170 L153,175"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M128,176 L128,182"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M106,170 L103,175"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M90,154 L85,157"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M84,132 L78,132"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M90,110 L85,107"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M106,94 L103,89"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M128,88 L128,82"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M150,94 L153,89"/>
+        <path android:strokeColor="#AA51FFFF" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M166,110 L171,107"/>
+        <path android:strokeColor="#FF51FFFF" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M128,132 L128,94"/>
+        <path android:strokeColor="#FF51FFFF" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M128,132 L154,142"/>
+        <path android:fillColor="#FF51FFFF" android:pathData="M128,126 a6,6 0 1,0 0.1,0 Z"/>
+</vector>
