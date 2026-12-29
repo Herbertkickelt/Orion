@@ -1007,6 +1007,21 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = result.message
     }
 
+    /** Roadmap 3.8: buy / use one-shot field supplies. */
+    fun buyConsumable(item: ConsumableItem) {
+        sound.playClick()
+        val result = GameEngine.buyConsumable(_gameState.value, _gameState.value.playerEmpireId, item)
+        if (result.ok) _gameState.value = result.state
+        _statusBanner.value = result.message
+    }
+
+    fun useConsumable(item: ConsumableItem) {
+        sound.playVictory()
+        val result = GameEngine.useConsumable(_gameState.value, _gameState.value.playerEmpireId, item)
+        if (result.ok) _gameState.value = result.state
+        _statusBanner.value = result.message
+    }
+
     fun declareWar(targetEmpireId: String) {
         sound.playClick()
         updateDiplomacy(targetEmpireId, DiplomaticStatus.WAR, -100)
@@ -1056,6 +1071,34 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         }
         updateDiplomacy(targetEmpireId, DiplomaticStatus.NON_AGGRESSION, max(relation, 45))
         logMessage("Non-Aggression Pact signed with ${empireName(targetEmpireId)}: no war while it holds.")
+    }
+
+    /** Roadmap 2.8: military access — partners share star charts every turn. */
+    fun signMilitaryAccessTreaty(targetEmpireId: String) {
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val target = state.empires.firstOrNull { it.id == targetEmpireId } ?: return
+        val relation = player.relations[target.id] ?: 50
+        sound.playClick()
+        if (player.militaryAccessPartners.contains(target.id)) {
+            _statusBanner.value = "Military access with ${empireName(targetEmpireId)} already active."
+            return
+        }
+        if (player.status[target.id] == DiplomaticStatus.WAR || relation < 40) {
+            _statusBanner.value = "${empireName(targetEmpireId)} refuses military access (relation $relation, needs 40 and peace)."
+            return
+        }
+        _gameState.value = state.copy(
+            empires = state.empires.map { emp ->
+                when (emp.id) {
+                    player.id -> emp.copy(militaryAccessPartners = emp.militaryAccessPartners + target.id)
+                    target.id -> emp.copy(militaryAccessPartners = emp.militaryAccessPartners + player.id)
+                    else -> emp
+                }
+            }
+        )
+        updateDiplomacy(targetEmpireId, DiplomaticStatus.PEACE, (relation + 10).coerceAtMost(100))
+        logMessage("Military Access Treaty with ${empireName(targetEmpireId)}: their star charts now flow to you.")
     }
 
     fun signTradeTreaty(targetEmpireId: String) {

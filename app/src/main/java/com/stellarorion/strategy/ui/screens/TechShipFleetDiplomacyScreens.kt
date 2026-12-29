@@ -623,6 +623,9 @@ fun DiplomacyScreen(
     onProposePeace: (String) -> Unit,
     onFormAlliance: (String) -> Unit,
     onSignNonAggressionPact: (String) -> Unit,
+    onSignMilitaryAccess: (String) -> Unit,
+    onBuyConsumable: (ConsumableItem) -> Unit,
+    onUseConsumable: (ConsumableItem) -> Unit,
     onSignTradeTreaty: (String) -> Unit,
     onProposeResearchPact: (String) -> Unit,
     onBreakTreaty: (String) -> Unit,
@@ -759,6 +762,33 @@ fun DiplomacyScreen(
                             }
                             OutlinedButton(onClick = { onTradeMarket(key, false, false) }, modifier = Modifier.heightIn(min = 42.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
                                 Text("Sell $key ($sellPrice BC)", fontSize = 11.sp, color = OrionColors.AmberGold)
+                            }
+                        }
+                    }
+                    // Roadmap 3.8: one-shot field supplies.
+                    Text(
+                        "FIELD SUPPLIES — one-shot items: Data Cube +300 RP • Gift +15 relations • Kit +50 Alloys",
+                        style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.EmeraldSuccess
+                    )
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ConsumableItem.entries.forEach { item ->
+                            val stock = player.consumables[item.name] ?: 0
+                            OutlinedButton(
+                                onClick = { onBuyConsumable(item) },
+                                modifier = Modifier.heightIn(min = 42.dp),
+                                border = BorderStroke(1.dp, OrionColors.EmeraldSuccess.copy(alpha = 0.6f)),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) {
+                                Text("Buy ${item.title} (${item.costBc} BC)", fontSize = 11.sp, color = OrionColors.EmeraldSuccess, maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { onUseConsumable(item) },
+                                enabled = stock > 0,
+                                modifier = Modifier.heightIn(min = 42.dp),
+                                border = BorderStroke(1.dp, if (stock > 0) OrionColors.AmberGold else OrionColors.BorderSubtle),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) {
+                                Text("Use (x$stock)", fontSize = 11.sp, color = if (stock > 0) OrionColors.AmberGold else OrionColors.TextSecondary, maxLines = 1)
                             }
                         }
                     }
@@ -991,9 +1021,24 @@ fun DiplomacyScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        val hasAccess = player.militaryAccessPartners.contains(rival.id)
+                        OutlinedButton(
+                            onClick = { onSignMilitaryAccess(rival.id) },
+                            enabled = !hasAccess && status != DiplomaticStatus.WAR,
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                            border = BorderStroke(1.dp, OrionColors.IndigoAccent)
+                        ) {
+                            Text(
+                                text = if (hasAccess) "Access On" else "Access",
+                                color = OrionColors.IndigoAccent,
+                                fontSize = if (isWide) 12.sp else 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         OutlinedButton(
                             onClick = { onBreakTreaty(rival.id) },
-                            enabled = hasTrade || hasResearch || status == DiplomaticStatus.NON_AGGRESSION || status == DiplomaticStatus.ALLIANCE,
+                            enabled = hasTrade || hasResearch || hasAccess || status == DiplomaticStatus.NON_AGGRESSION || status == DiplomaticStatus.ALLIANCE,
                             modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                             border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
                         ) {

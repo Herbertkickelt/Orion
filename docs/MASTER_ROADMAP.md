@@ -32,8 +32,8 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 2.4 | **Diplomatic Sanctions** | ✅ | gering | Sanktionen gegen Kriegstreiber (-30% Trade) |
 | 2.5 | **Denounce System** | ✅ | gering | Öffentliche Verurteilung (-10 Rep für Ziel) |
 | 2.6 | **Coalition Wars** | 🆕 | mittel | Senats-Resolution: Gemeinsamer Krieg (alle greifen an) |
-| 2.7 | **Joint Research** | 🆕 | gering | 2+ Imperien forschen gemeinsam |
-| 2.8 | **Military Access Treaty** | 🆕 | gering | Flotten dürfen durch fremdes Territorium |
+| 2.7 | **Joint Research** | ✅ | gering | 2+ Imperien forschen gemeinsam (Forschungspakt: +8% RP pro Partner, beidseitig) |
+| 2.8 | **Military Access Treaty** | ✅ | gering | Flotten dürfen durch fremdes Territorium (Partner teilen Sternenkarten) |
 | 2.9 | **Trade League** | ✅ | gering | 3+ Imperien: gemeinsame Handelszone (+20% Trade) |
 | 2.10 | **Federation Fleet** | 🆕 | groß | Gemeinsame Föderations-Flotte (Stellaris) |
 
@@ -50,7 +50,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 3.5 | **Black Market** | ✅ | gering | Illegale Käufe: +30% Menge, -10% Reputation |
 | 3.6 | **Trade Route Web UI** | 🆕 | gering | Visuelles Netz aller aktiven Routen auf der Karte |
 | 3.7 | **Colony Food Convoy** | 🆕 | mittel | Überschuss-Kolonien versorgen Defizit-Kolonien automatisch |
-| 3.8 | **Consumable Items** | 🆕 | gering | Research Data Cube, Diplomatic Gift, Reinforcement Kit |
+| 3.8 | **Consumable Items** | ✅ | gering | Research Data Cube, Diplomatic Gift, Reinforcement Kit |
 | 3.9 | **Leader Items** | 🆕 | gering | Admiral's Flagship, Governor's Seal, Lab Coat |
 | 3.10 | **Rogue Trader Posts** | 🆕 | mittel | Neutrale Handelsposten: strategische Ressourcen kaufen |
 

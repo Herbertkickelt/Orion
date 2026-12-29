@@ -521,7 +521,16 @@ enum class TreatyKind(val title: String) {
     RESEARCH("Research Pact"),
     NON_AGGRESSION("Non-Aggression Pact"),
     ALLIANCE("Alliance"),
-    TECH_TRADE("Technology Sale")
+    TECH_TRADE("Technology Sale"),
+    MILITARY_ACCESS("Military Access Pact")
+}
+
+/** Roadmap 3.8: one-shot field supplies from the galactic market. */
+@Serializable
+enum class ConsumableItem(val title: String, val desc: String, val costBc: Int) {
+    RESEARCH_DATA_CUBE("Research Data Cube", "+300 RP instantly to the active project", 150),
+    DIPLOMATIC_GIFT("Diplomatic Gift", "+15 relations with every empire", 120),
+    REINFORCEMENT_KIT("Reinforcement Kit", "+50 Alloys, +5 Neutronium, +3 Antimatter", 100)
 }
 
 /** An offer from an AI empire awaiting the commander's answer. */
@@ -670,6 +679,10 @@ data class Empire(
     val status: Map<String, DiplomaticStatus> = emptyMap(),
     val tradeRoutes: List<TradeRoute> = emptyList(),
     val researchPactPartners: List<String> = emptyList(),
+    /** Roadmap 2.8: military access — partners share star charts each turn. */
+    val militaryAccessPartners: List<String> = emptyList(),
+    /** Roadmap 3.8: one-shot field supplies owned by the empire. */
+    val consumables: Map<String, Int> = emptyMap(),
     val embargoedEmpires: List<String> = emptyList(),
     val spyAgents: Int = 1,
     val espionagePoints: Int = 20,

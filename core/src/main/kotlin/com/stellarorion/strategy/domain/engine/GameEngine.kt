@@ -453,6 +453,70 @@ object GameEngine {
         }
     }
 
+    /** Roadmap 2.8: military access — every treaty partner shares its star charts.
+     *  A system counts as explored for an empire once any explorer is its partner. */
+    fun shareAccessCharts(systems: List<StarSystem>, empires: List<Empire>): List<StarSystem> {
+        val partnersOf = empires.associate { emp -> emp.id to emp.militaryAccessPartners.toSet() }
+        if (partnersOf.values.all { it.isEmpty() }) return systems
+        return systems.map { sys ->
+            val additions = empires.mapNotNull { emp ->
+                if (sys.exploredBy.any { explorer -> explorer in (partnersOf[emp.id] ?: emptySet()) }) emp.id else null
+            }
+            if (additions.isEmpty()) sys else sys.copy(exploredBy = (sys.exploredBy + additions).distinct())
+        }
+    }
+
+    /** Roadmap 3.8: buy a consumable field supply with BC. */
+    fun buyConsumable(state: GameState, empireId: String, item: ConsumableItem): MarketTradeResult {
+        val emp = state.empires.firstOrNull { it.id == empireId }
+            ?: return MarketTradeResult(state, "Unknown empire", false)
+        if (emp.bc < item.costBc) return MarketTradeResult(state, "Need ${item.costBc} BC for the ${item.title}.", false)
+        val updated = state.empires.map {
+            if (it.id == empireId) it.copy(
+                bc = it.bc - item.costBc,
+                consumables = it.consumables + (item.name to (it.consumables[item.name] ?: 0) + 1)
+            ) else it
+        }
+        return MarketTradeResult(state.copy(empires = updated), "Purchased ${item.title} for ${item.costBc} BC.", true)
+    }
+
+    /** Roadmap 3.8: consume a field supply for its one-shot effect. */
+    fun useConsumable(state: GameState, empireId: String, item: ConsumableItem): MarketTradeResult {
+        val emp = state.empires.firstOrNull { it.id == empireId }
+            ?: return MarketTradeResult(state, "Unknown empire", false)
+        val count = emp.consumables[item.name] ?: 0
+        if (count <= 0) return MarketTradeResult(state, "No ${item.title} in stock — buy one first.", false)
+        val spendOne = emp.copy(consumables = emp.consumables + (item.name to count - 1))
+        return when (item) {
+            ConsumableItem.RESEARCH_DATA_CUBE -> {
+                val techId = emp.currentTechId
+                    ?: return MarketTradeResult(state, "No active research project for the data cube.", false)
+                val progress = (spendOne.techProgress[techId] ?: 0) + 300
+                val updated = spendOne.copy(techProgress = spendOne.techProgress + (techId to progress))
+                MarketTradeResult(
+                    state.copy(empires = state.empires.map { if (it.id == empireId) updated else it }),
+                    "Data cube integrated: +300 RP on the active project ($progress RP banked).",
+                    true
+                )
+            }
+            ConsumableItem.DIPLOMATIC_GIFT -> {
+                val updatedEmpires = state.empires.map { e ->
+                    if (e.id == empireId) spendOne
+                    else e.copy(relations = e.relations + (empireId to ((e.relations[empireId] ?: 50) + 15).coerceIn(0, 100)))
+                }
+                MarketTradeResult(state.copy(empires = updatedEmpires), "Diplomatic gift delivered: +15 relations empire-wide.", true)
+            }
+            ConsumableItem.REINFORCEMENT_KIT -> {
+                val updated = spendOne.copy(alloys = spendOne.alloys + 50, neutronium = spendOne.neutronium + 5, antimatter = spendOne.antimatter + 3)
+                MarketTradeResult(
+                    state.copy(empires = state.empires.map { if (it.id == empireId) updated else it }),
+                    "Reinforcement kit cracked open: +50 Alloys, +5 Neutronium, +3 Antimatter.",
+                    true
+                )
+            }
+        }
+    }
+
     fun applyArtifact(state: GameState, empireId: String, artifact: ArtifactDef): GameState {
         val updated = state.empires.map { emp ->
             if (emp.id != empireId) emp else emp.copy(
@@ -1845,6 +1909,8 @@ object GameEngine {
         }
         // Colonies are sensor posts: everything in their range is surveyed.
         systems = revealAroundColonies(systems, empires).toMutableList()
+        // Roadmap 2.8: military access partners share their star charts.
+        systems = shareAccessCharts(systems, empires).toMutableList()
 
         // 4. Galactic Senate: auto-resolve stale sessions, then open new ones.
         senate = resolveStaleSenateSession(senate, empires, systems, fleets, nextTurn, logs, summary)
