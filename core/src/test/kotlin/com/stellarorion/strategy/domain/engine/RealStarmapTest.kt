@@ -82,4 +82,35 @@ class RealStarmapTest {
             b.systems.map { it.name to (it.x to it.y) }
         )
     }
+
+    @Test
+    fun `arriving fleet is flagged for the warp flash`() {
+        engineRandom = Random(4242)
+        engineIdCounter = 0
+        var state = GameEngine.createNewGame(
+            RaceId.TERRAN,
+            GameSettings(
+                galaxySize = GalaxySize.SMALL,
+                aiCount = 3,
+                randomEventsEnabled = false,
+                enableCrisis = false,
+                guardiansEnabled = false
+            )
+        )
+        engineRandom = Random
+        val fleet = state.fleets.first { it.empireId == state.playerEmpireId }
+        val target = state.systems.first { sys ->
+            sys.id != fleet.originSystemId && sys.planets.all { it.owner == null }
+        }
+        state = state.copy(
+            fleets = state.fleets.map {
+                if (it.id == fleet.id) it.copy(targetSystemId = target.id, totalTurns = 1, currentTurn = 0, progress = 0) else it
+            }
+        )
+        val after = GameEngine.processNextTurn(state).nextState
+        val moved = after.fleets.first { it.id == fleet.id }
+        assertEquals(target.id, moved.originSystemId, "fleet should be docked at the target")
+        assertEquals(after.turn, moved.arrivalTurn, "arrival must be flagged for the warp flash")
+        assertEquals(null, moved.targetSystemId)
+    }
 }

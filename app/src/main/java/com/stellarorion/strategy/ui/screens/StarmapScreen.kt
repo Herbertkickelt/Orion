@@ -80,7 +80,9 @@ fun StarmapScreen(
     onSetFleetFormation: (String, BattleFormation) -> Unit,
     onTriggerCombat: (String, String) -> Unit,
     onTriggerInvasion: (String, String, String) -> Unit,
-    onOpenColonyTab: () -> Unit
+    onOpenColonyTab: () -> Unit,
+    /** One-shot camera target (auto camera): notification clicks fly the map here. */
+    flyToSystemId: String? = null
 ) {
     val accent = LocalHudAccent.current
     val config = LocalConfiguration.current
@@ -97,6 +99,38 @@ fun StarmapScreen(
 
     LaunchedEffect(selectedSystemId, isWide) {
         if (selectedSystemId != null && !isWide) showPortraitInspector = true
+    }
+
+    // Roadmap UX: auto camera — animated pan/zoom flight to the requested system
+    // (triggered by notification clicks from any tab).
+    LaunchedEffect(flyToSystemId) {
+        val targetId = flyToSystemId ?: return@LaunchedEffect
+        val sys = gameState.systems.firstOrNull { it.id == targetId } ?: return@LaunchedEffect
+        val w = canvasSize.width.toFloat().coerceAtLeast(1f)
+        val h = canvasSize.height.toFloat().coerceAtLeast(1f)
+        val center = Offset(w / 2f, h / 2f)
+        val base = Offset(sys.x * w, sys.y * h)
+        val targetZoom = 1.6f
+        val maxPanX = (canvasSize.width * targetZoom * 0.48f).coerceAtLeast(120f)
+        val maxPanY = (canvasSize.height * targetZoom * 0.48f).coerceAtLeast(120f)
+        val desired = Offset(-(base.x - center.x) * targetZoom, -(base.y - center.y) * targetZoom)
+        val endPan = Offset(
+            desired.x.coerceIn(-maxPanX, maxPanX),
+            desired.y.coerceIn(-maxPanY, maxPanY)
+        )
+        val startZoom = zoom
+        val startPan = pan
+        animate(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = tween(650, easing = FastOutSlowInEasing)
+        ) { t, _ ->
+            zoom = startZoom + (targetZoom - startZoom) * t
+            pan = Offset(
+                startPan.x + (endPan.x - startPan.x) * t,
+                startPan.y + (endPan.y - startPan.y) * t
+            )
+        }
     }
 
     // Modern GPU-composited infinite animation for starlight, scanner pulses & fleet paths
@@ -332,6 +366,26 @@ fun StarmapScreen(
                     }
                 }
 
+                // Roadmap 6.4: fading movement trails behind in-transit fleets.
+                gameState.fleets.forEach { fleet ->
+                    if (fleet.targetSystemId != null) {
+                        val origin = systems.firstOrNull { it.id == fleet.originSystemId } ?: return@forEach
+                        val empColor = Color(gameState.empires.firstOrNull { it.id == fleet.empireId }?.colorHex ?: 0xFF06B6D4)
+                        val trailStart = project(origin.x, origin.y)
+                        val trailEnd = project(fleet.x, fleet.y)
+                        drawLine(
+                            brush = Brush.linearGradient(
+                                colors = listOf(Color.Transparent, empColor.copy(alpha = 0.5f)),
+                                start = trailStart,
+                                end = trailEnd
+                            ),
+                            start = trailStart,
+                            end = trailEnd,
+                            strokeWidth = 4f
+                        )
+                    }
+                }
+
                 // Animated Fleet transit paths
                 gameState.fleets.forEach { fleet ->
                     val target = systems.firstOrNull { it.id == fleet.targetSystemId }
@@ -462,6 +516,32 @@ fun StarmapScreen(
                             pos.x,
                             pos.y + 30f,
                             labelPaint
+                        )
+                    }
+                }
+
+                // Roadmap 6.10: warp flash — blue shockwave ring on systems with fresh arrivals.
+                val warpSystemIds = gameState.fleets
+                    .filter { it.arrivalTurn == gameState.turn }
+                    .map { it.originSystemId }
+                    .toSet()
+                systems.forEach { sys ->
+                    if (sys.id in warpSystemIds) {
+                        val pos = project(sys.x, sys.y)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0xFF38BDF8).copy(alpha = 0.5f), Color.Transparent),
+                                center = pos,
+                                radius = 34f * pulse
+                            ),
+                            radius = 34f * pulse,
+                            center = pos
+                        )
+                        drawCircle(
+                            color = Color(0xFF7DD3FC),
+                            radius = 18f * pulse,
+                            center = pos,
+                            style = Stroke(width = 2.5f)
                         )
                     }
                 }

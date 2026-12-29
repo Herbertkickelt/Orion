@@ -121,6 +121,8 @@ fun StellarOrionApp(vm: GameViewModel) {
     // Roadmap #21: AI-initiated battles get the same preview gate as player attacks.
     var battleConfirmedKey by remember { mutableStateOf<String?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
+    // Roadmap UX: auto camera — notification clicks fly the starmap to the target.
+    var flyToSystemId by remember { mutableStateOf<String?>(null) }
     val str = LocalAppStrings.current
 
     var showSaveLoad by remember { mutableStateOf(false) }
@@ -170,7 +172,8 @@ fun StellarOrionApp(vm: GameViewModel) {
                     onPreviewCombat = { sysId, empId ->
                         combatPreview = vm.previewCombat(sysId, empId)
                         pendingCombatTarget = sysId to empId
-                    }
+                    },
+                    flyToSystemId = flyToSystemId
                 )
                 IconButton(
                     onClick = { vm.updateAppPreferences { it.copy(photoMode = false) } },
@@ -256,7 +259,8 @@ fun StellarOrionApp(vm: GameViewModel) {
                                 onPreviewCombat = { sysId, empId ->
                                     combatPreview = vm.previewCombat(sysId, empId)
                                     pendingCombatTarget = sysId to empId
-                                }
+                                },
+                                flyToSystemId = flyToSystemId
                             )
                         }
                     }
@@ -271,7 +275,8 @@ fun StellarOrionApp(vm: GameViewModel) {
                             onPreviewCombat = { sysId, empId ->
                                 combatPreview = vm.previewCombat(sysId, empId)
                                 pendingCombatTarget = sysId to empId
-                            }
+                            },
+                            flyToSystemId = flyToSystemId
                         )
                     }
                     NavigationBar(
@@ -494,7 +499,10 @@ fun StellarOrionApp(vm: GameViewModel) {
                         "TECH" -> vm.selectTab(AppTab.TECH)
                         else -> {
                             vm.selectTab(AppTab.STARMAP)
-                            n.systemId?.let { vm.selectSystem(it) }
+                            n.systemId?.let {
+                                vm.selectSystem(it)
+                                flyToSystemId = it
+                            }
                         }
                     }
                 },
@@ -577,7 +585,8 @@ private fun ActiveTabViewport(
     selectedSystemId: String?,
     mapOverlayMode: MapOverlayMode,
     vm: GameViewModel,
-    onPreviewCombat: (String, String) -> Unit
+    onPreviewCombat: (String, String) -> Unit,
+    flyToSystemId: String? = null
 ) {
     when (activeTab) {
         AppTab.STARMAP -> StarmapScreen(
@@ -596,7 +605,8 @@ private fun ActiveTabViewport(
             onSetFleetFormation = { fId, form -> vm.setFleetFormation(fId, form) },
             onTriggerCombat = { sysId, empId -> onPreviewCombat(sysId, empId) },
             onTriggerInvasion = { sysId, planetId, empId -> vm.triggerInvasion(sysId, planetId, empId) },
-            onOpenColonyTab = { vm.selectTab(AppTab.COLONIES) }
+            onOpenColonyTab = { vm.selectTab(AppTab.COLONIES) },
+            flyToSystemId = flyToSystemId
         )
         AppTab.COLONIES -> ColonyScreen(
             gameState = gameState,

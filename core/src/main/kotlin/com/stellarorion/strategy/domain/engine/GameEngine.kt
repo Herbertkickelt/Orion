@@ -1668,7 +1668,8 @@ object GameEngine {
                         originSystemId = targetSys.id,
                         targetSystemId = null,
                         progress = 100,
-                        currentTurn = 0
+                        currentTurn = 0,
+                        arrivalTurn = nextTurn
                     )
                 }
             } else if (targetSys != null) {
@@ -2422,7 +2423,8 @@ object GameEngine {
                                 originSystemId = targetSys.id,
                                 targetSystemId = null,
                                 progress = 100,
-                                currentTurn = 0
+                                currentTurn = 0,
+                                arrivalTurn = turnNum
                             )
                         } else fleet
                     } else {

@@ -496,7 +496,9 @@ data class Fleet(
     val ships: List<FleetShip>,
     val formation: BattleFormation = BattleFormation.STANDARD,
     val admiralId: String? = null,
-    val autoExplore: Boolean = false
+    val autoExplore: Boolean = false,
+    /** Roadmap 6.10: turn of the last completed jump — drives the warp flash on the map. */
+    val arrivalTurn: Int = -1
 )
 
 @Serializable
