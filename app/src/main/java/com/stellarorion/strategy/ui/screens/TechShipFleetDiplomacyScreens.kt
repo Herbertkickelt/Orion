@@ -163,7 +163,7 @@ fun TechTreeScreen(
                     Text("No active research selected. Pick a discipline below.", color = OrionColors.TextSecondary)
                 }
 
-                Text("RESEARCH DIRECTIVE", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.AmberGold)
+                Text("RESEARCH DIRECTIVE", style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = OrionColors.AmberGold)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -565,7 +565,7 @@ fun FleetScreen(
                                 ) {
                                     Icon(Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.EmeraldSuccess)
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Rally: Defend", fontSize = 10.sp, color = OrionColors.EmeraldSuccess)
+                                    Text("Rally: Defend", fontSize = 12.sp, color = OrionColors.EmeraldSuccess)
                                 }
                                 OutlinedButton(
                                     onClick = { onScrapFleet(fleet.id) },
@@ -574,14 +574,14 @@ fun FleetScreen(
                                 ) {
                                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.CrimsonDanger)
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Scrap (+Alloys)", fontSize = 10.sp, color = OrionColors.CrimsonDanger)
+                                    Text("Scrap (+Alloys)", fontSize = 12.sp, color = OrionColors.CrimsonDanger)
                                 }
                                 OutlinedButton(
                                     onClick = { renamingFleetId = fleet.id; renameText = fleet.name ?: "Task Force ${fleet.id.takeLast(4)}" },
                                     modifier = Modifier.heightIn(min = 36.dp),
                                     contentPadding = PaddingValues(horizontal = 8.dp)
                                 ) {
-                                    Text("Rename", fontSize = 10.sp, color = OrionColors.TextSecondary)
+                                    Text("Rename", fontSize = 12.sp, color = OrionColors.TextSecondary)
                                 }
                             }                            }
                             Text(
@@ -703,7 +703,7 @@ fun DiplomacyScreen(
                         Text(
                             "${res.tier.label.uppercase()} — needs ≥${res.tier.thresholdPct}% council approval",
                             style = MaterialTheme.typography.labelMedium,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             color = tierColor
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -784,7 +784,7 @@ fun DiplomacyScreen(
                     // Roadmap 3.8: one-shot field supplies.
                     Text(
                         "FIELD SUPPLIES — one-shot items: Data Cube +300 RP • Gift +15 relations • Kit +50 Alloys",
-                        style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.EmeraldSuccess
+                        style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = OrionColors.EmeraldSuccess
                     )
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ConsumableItem.entries.forEach { item ->
@@ -811,7 +811,7 @@ fun DiplomacyScreen(
                     // Roadmap 3.5: black market — +30% cargo, -10 relations.
                     Text(
                         "BLACK MARKET: +30% cargo per purchase, every empire's opinion of you drops by 10",
-                        style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.CrimsonDanger
+                        style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = OrionColors.CrimsonDanger
                     )
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("alloys", "neutronium", "xenon", "antimatter").forEach { key ->
@@ -845,14 +845,14 @@ fun DiplomacyScreen(
                             FilterTabButton(gov.name.replace("_", " "), player.government == gov) { onSetGovernment(gov) }
                         }
                     }
-                    Text("CONQUEST DOCTRINE", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.CrimsonDanger)
+                    Text("CONQUEST DOCTRINE", style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = OrionColors.CrimsonDanger)
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ConquestPolicy.entries.forEach { pol ->
                             FilterTabButton(pol.displayName, player.conquestPolicy == pol) { onSetConquestPolicy(pol) }
                         }
                     }
                     Text(player.conquestPolicy.desc, fontSize = 12.sp, color = OrionColors.TextSecondary)
-                    Text("ACTIVE POLICY EDICTS (${player.activePolicies.size}/3)", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.AmberGold)
+                    Text("ACTIVE POLICY EDICTS (${player.activePolicies.size}/3)", style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = OrionColors.AmberGold)
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         PolicyEdict.entries.forEach { edict ->
                             val active = player.activePolicies.contains(edict)
@@ -893,7 +893,7 @@ fun DiplomacyScreen(
                         }
                     }
                     if (player.availableLeaders.isNotEmpty()) {
-                        Text("AVAILABLE RECRUITS", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = accent)
+                        Text("AVAILABLE RECRUITS", style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = accent)
                         player.availableLeaders.take(3).forEach { cand ->
                             Surface(color = OrionColors.SpaceBlack, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -901,7 +901,7 @@ fun DiplomacyScreen(
                                         Text("${cand.name} (${cand.role.displayName})", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                         Text(cand.bonusDesc, fontSize = 11.sp, color = OrionColors.TextSecondary)
                                         if (player.race in cand.favoredRaces) {
-                                            Text("★ RACIAL AFFINITY: draws on ${player.race.name.lowercase().replace("_", " ")} traditions", fontSize = 10.sp, color = OrionColors.AmberGold)
+                                            Text("★ RACIAL AFFINITY: draws on ${player.race.name.lowercase().replace("_", " ")} traditions", fontSize = 12.sp, color = OrionColors.AmberGold)
                                         }
                                     }
                                     Button(
@@ -949,12 +949,12 @@ fun DiplomacyScreen(
                             Text(rival.name, style = MaterialTheme.typography.titleMedium, color = empColor)
                             Text("${rival.category.displayName} • Leader: ${rival.leader} • $systemsCount Systems", style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                             if (isHatred) {
-                                Text("RACIAL HATRED", fontSize = 10.sp, color = OrionColors.CrimsonDanger, fontWeight = FontWeight.Bold)
+                                Text("RACIAL HATRED", fontSize = 12.sp, color = OrionColors.CrimsonDanger, fontWeight = FontWeight.Bold)
                             }
                             Text(
                                 "${rival.personality.localizedTitle(lang)} — ${rival.personality.localizedDesc(lang)}",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = if (rival.personality == com.stellarorion.strategy.domain.model.AiPersonality.AGGRESSOR) OrionColors.CrimsonDanger else OrionColors.IndigoAccent
                             )
                         }
@@ -1078,7 +1078,7 @@ fun DiplomacyScreen(
                         ) {
                             Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.IndigoAccent)
                             Spacer(Modifier.width(4.dp))
-                            Text(str.trainAgent, fontSize = 10.sp, color = OrionColors.IndigoAccent)
+                            Text(str.trainAgent, fontSize = 12.sp, color = OrionColors.IndigoAccent)
                         }
                         EspionageMission.entries.forEach { mission ->
                             OutlinedButton(
@@ -1089,7 +1089,7 @@ fun DiplomacyScreen(
                             ) {
                                 Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(14.dp), tint = OrionColors.IndigoAccent)
                                 Spacer(Modifier.width(4.dp))
-                                Text("${mission.title} (${mission.costEp} EP)", fontSize = 10.sp)
+                                Text("${mission.title} (${mission.costEp} EP)", fontSize = 12.sp)
                             }
                         }
                     }
@@ -1121,7 +1121,7 @@ fun DiplomacyScreen(
                                             border = BorderStroke(1.dp, OrionColors.EmeraldSuccess),
                                             contentPadding = PaddingValues(horizontal = 8.dp)
                                         ) {
-                                            Text("${str.buyLabel}: ${tech.name} ($price)", fontSize = 10.sp, color = OrionColors.EmeraldSuccess, maxLines = 1)
+                                            Text("${str.buyLabel}: ${tech.name} ($price)", fontSize = 12.sp, color = OrionColors.EmeraldSuccess, maxLines = 1)
                                         }
                                     }
                                 }
@@ -1135,7 +1135,7 @@ fun DiplomacyScreen(
                                             border = BorderStroke(1.dp, OrionColors.AmberGold),
                                             contentPadding = PaddingValues(horizontal = 8.dp)
                                         ) {
-                                            Text("${str.sellLabel}: ${tech.name} (+$price)", fontSize = 10.sp, color = OrionColors.AmberGold, maxLines = 1)
+                                            Text("${str.sellLabel}: ${tech.name} (+$price)", fontSize = 12.sp, color = OrionColors.AmberGold, maxLines = 1)
                                         }
                                     }
                                 }

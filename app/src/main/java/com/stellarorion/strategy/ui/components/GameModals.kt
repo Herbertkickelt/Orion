@@ -376,7 +376,7 @@ fun TacticalCombatDialog(
                 }
 
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(175.dp).onSizeChanged { gridSize = it },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp).onSizeChanged { gridSize = it },
                     color = OrionColors.SpaceBlack,
                     border = BorderStroke(1.dp, OrionColors.BorderSubtle),
                     shape = RoundedCornerShape(8.dp)
@@ -576,11 +576,11 @@ fun TacticalCombatDialog(
                             ) {
                                 Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("${u.name}${if (u.vetLevel > 0) " ★${u.vetLevel}" else ""}", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("HP ${u.hp}/${u.maxHp} • SHD ${u.shield} • RNG ${u.range}", style = MonoNumericStyle.copy(fontSize = 10.sp), color = OrionColors.EmeraldSuccess)
+                                    Text("HP ${u.hp}/${u.maxHp} • SHD ${u.shield} • RNG ${u.range}", style = MonoNumericStyle.copy(fontSize = 12.sp), color = OrionColors.EmeraldSuccess)
                                     Text(
                                         text = "${if (u.hasMoved) "MOVED" else "SPD ${u.speed}"} • ${if (u.hasActed) "FIRED" else "READY"}",
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         color = OrionColors.TextSecondary
                                     )
                                 }
@@ -603,7 +603,7 @@ fun TacticalCombatDialog(
                                         Text(enemy.name, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         if (canFire) Icon(Icons.Default.FlashOn, contentDescription = "Target", tint = OrionColors.AmberGold, modifier = Modifier.size(16.dp))
                                     }
-                                    Text("HP ${enemy.hp}/${enemy.maxHp} • SHD ${enemy.shield} • Rear: ${(enemy.maxShield + 1) / 2}", style = MonoNumericStyle.copy(fontSize = 10.sp), color = OrionColors.CrimsonDanger)
+                                    Text("HP ${enemy.hp}/${enemy.maxHp} • SHD ${enemy.shield} • Rear: ${(enemy.maxShield + 1) / 2}", style = MonoNumericStyle.copy(fontSize = 12.sp), color = OrionColors.CrimsonDanger)
                                 }
                             }
                         }
@@ -757,7 +757,7 @@ fun NotificationDialog(
                                 Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
                                     Text(n.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = OrionColors.TextPrimary)
                                     Text(n.detail, fontSize = 11.sp, color = OrionColors.TextSecondary)
-                                    Text(n.tab, style = MonoNumericStyle.copy(fontSize = 9.sp), color = accent)
+                                    Text(n.tab, style = MonoNumericStyle.copy(fontSize = 11.sp), color = accent)
                                 }
                                 var snoozeMenu by remember { mutableStateOf(false) }
                                 Box {
@@ -1260,7 +1260,7 @@ fun CodexDialog(
                             border = BorderStroke(1.dp, if (active) Color(mode.accentHex) else OrionColors.BorderSubtle),
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
-                            Text(mode.label.split(" ").last(), fontSize = 10.sp, color = Color(mode.accentHex), maxLines = 1)
+                            Text(mode.label.split(" ").last(), fontSize = 12.sp, color = Color(mode.accentHex), maxLines = 1)
                         }
                     }
                 }
@@ -1380,7 +1380,7 @@ fun CodexDialog(
                                     if (xrefs.isNotEmpty()) {
                                         Text(
                                             ">> " + xrefs.joinToString(" • "),
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             color = OrionColors.AmberGold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis

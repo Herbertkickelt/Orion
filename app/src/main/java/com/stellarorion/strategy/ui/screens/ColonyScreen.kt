@@ -263,7 +263,7 @@ private fun ColonyDetailHub(
                             enabled = gameState.empireBuildQueue.isNotEmpty(),
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
-                            Text("Clear (${gameState.empireBuildQueue.size})", fontSize = 10.sp, color = OrionColors.TextSecondary)
+                            Text("Clear (${gameState.empireBuildQueue.size})", fontSize = 12.sp, color = OrionColors.TextSecondary)
                         }
                     }
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -279,7 +279,7 @@ private fun ColonyDetailHub(
                                 border = BorderStroke(1.dp, OrionColors.IndigoAccent),
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
-                                Text("+ $label", fontSize = 10.sp, color = OrionColors.IndigoAccent)
+                                Text("+ $label", fontSize = 12.sp, color = OrionColors.IndigoAccent)
                             }
                         }
                     }
@@ -290,7 +290,7 @@ private fun ColonyDetailHub(
                             color = OrionColors.TextSecondary
                         )
                     } else {
-                        Text("Idle colonies pull queued items automatically.", fontSize = 10.sp, color = OrionColors.TextSecondary)
+                        Text("Idle colonies pull queued items automatically.", fontSize = 12.sp, color = OrionColors.TextSecondary)
                     }
                 }
             }
@@ -395,7 +395,7 @@ private fun ColonyDetailHub(
                             ) {
                                 Text(
                                     spec.localized(lang),
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     maxLines = 1,
                                     color = if (active) accent else OrionColors.TextSecondary,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
@@ -524,7 +524,7 @@ private fun ColonyDetailHub(
                                 Text(building.localizedName(lang), fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
                                 if (reqTech != null && !techOk) {
                                     val techName = GameData.TECHNOLOGIES.firstOrNull { it.id == reqTech }?.let { it.techName(lang) } ?: reqTech
-                                    Text("Requires: $techName", fontSize = 10.sp, color = OrionColors.CrimsonDanger)
+                                    Text("Requires: $techName", fontSize = 12.sp, color = OrionColors.CrimsonDanger)
                                 }
                                 Text(building.description, style = MaterialTheme.typography.bodyMedium, fontSize = 12.sp, color = OrionColors.TextSecondary)
                                 Text("Cost: ${building.cost} PROD • Upkeep: ${building.maintenance} BC", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.AmberGold)

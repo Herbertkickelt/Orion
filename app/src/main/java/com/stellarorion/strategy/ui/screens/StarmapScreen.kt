@@ -713,7 +713,7 @@ fun StarmapScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .heightIn(max = 440.dp),
+                        .heightIn(max = (config.screenHeightDp * 0.55f).dp),
                     color = OrionColors.PanelSlate,
                     border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
                     shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
@@ -828,7 +828,7 @@ private fun SystemInspectorContent(
                     if (system.hasAsteroidBelt && isExplored) add("ASTEROID BELT")
                     system.guardian?.takeIf { !it.defeated }?.let { add("⚠ GUARDIAN: ${it.name} (PWR ${it.power})") }
                 }.joinToString(" • ")
-                Text(tags, style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = if (system.guardian?.defeated == false) OrionColors.CrimsonDanger else OrionColors.AmberGold)
+                Text(tags, style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = if (system.guardian?.defeated == false) OrionColors.CrimsonDanger else OrionColors.AmberGold)
             }
             val canOutpost = system != null && system.outpostOwnerId == null &&
                 system.planets.all { it.owner == null } &&
@@ -1108,7 +1108,7 @@ private fun SystemInspectorContent(
                                 ) {
                                     Text(
                                         text = form.name,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         color = if (active) OrionColors.AmberGold else OrionColors.TextSecondary,
                                         fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
                                     )

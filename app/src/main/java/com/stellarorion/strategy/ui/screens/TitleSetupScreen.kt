@@ -458,7 +458,7 @@ private fun RaceSelectionSection(
             if (races.size < RaceId.entries.size) {
                 Text(
                     "${races.size} of ${RaceId.entries.size} shown",
-                    style = MonoNumericStyle.copy(fontSize = 10.sp),
+                    style = MonoNumericStyle.copy(fontSize = 12.sp),
                     color = OrionColors.TextSecondary
                 )
             }
@@ -570,7 +570,7 @@ private fun RaceCard(
                     Text(
                         text = "${race.category.displayName} • ${race.leader}",
                         style = MaterialTheme.typography.labelMedium,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = accent
@@ -582,7 +582,7 @@ private fun RaceCard(
             if (race.id != RaceId.CUSTOM) {
                 Text(
                     text = race.localizedDescription(lang),
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     lineHeight = 13.sp,
                     color = OrionColors.TextSecondary,
                     maxLines = 2,
@@ -623,7 +623,7 @@ private fun RaceStatPill(icon: androidx.compose.ui.graphics.vector.ImageVector, 
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(11.dp))
             Text(
                 "${if (positive) "+" else ""}${(value * 100).roundToInt()}% $label",
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 color = color,
                 fontWeight = FontWeight.SemiBold
             )
@@ -651,7 +651,7 @@ private fun SubspeciesSelectorPanel(
             )
             Text(
                 "Pick a starting branch — it defines your first colonies' strengths.",
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 color = OrionColors.TextSecondary
             )
             Row(
@@ -676,7 +676,7 @@ private fun SubspeciesSelectorPanel(
                             Text(sub.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (active) OrionColors.AmberGold else OrionColors.TextPrimary)
                             Text("PRO: ${sub.localizedPros(lang)}", fontSize = 11.sp, color = OrionColors.EmeraldSuccess)
                             Text("CON: ${sub.localizedCons(lang)}", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
-                            Text("Home: ${sub.preferredBiome.name}", style = MonoNumericStyle.copy(fontSize = 10.sp), color = OrionColors.TextSecondary)
+                            Text("Home: ${sub.preferredBiome.name}", style = MonoNumericStyle.copy(fontSize = 12.sp), color = OrionColors.TextSecondary)
                         }
                     }
                 }
@@ -773,7 +773,7 @@ private fun CustomRaceBuilderPanel(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(trait.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(trait.description, fontSize = 10.sp, color = if (isFlaw) OrionColors.CrimsonDanger else OrionColors.TextSecondary, maxLines = 1)
+                                    Text(trait.description, fontSize = 12.sp, color = if (isFlaw) OrionColors.CrimsonDanger else OrionColors.TextSecondary, maxLines = 1)
                                 }
                                 if (picked) Icon(Icons.Default.Check, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                                 else Text("${if (trait.pickCost > 0) "+" else ""}${trait.pickCost}", style = MonoNumericStyle.copy(fontSize = 11.sp), color = if (isFlaw) OrionColors.EmeraldSuccess else OrionColors.AmberGold)
@@ -908,7 +908,7 @@ private fun CampaignConfigPanel(
                             ),
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
-                            Text(label, fontSize = 10.sp, color = if (active) OrionColors.IndigoAccent else OrionColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(label, fontSize = 12.sp, color = if (active) OrionColors.IndigoAccent else OrionColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
