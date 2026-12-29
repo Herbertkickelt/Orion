@@ -864,7 +864,14 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
 
     fun queueShip(planetId: String, hullSize: HullSize) {
         sound.playClick()
+        val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
         val hDef = GameData.SHIP_HULLS[hullSize] ?: return
+        // Roadmap 5.2: engine-side gate — racial hulls only queue for their owning race.
+        if (!GameData.canEmpireDesign(player, hDef)) {
+            _statusBanner.value = "This hull belongs to another race."
+            return
+        }
         enqueueItem(planetId, BuildQueueItem(BuildItemType.SHIP, hullSize.name.lowercase(), 0, hDef.cost))
     }
 
@@ -974,9 +981,17 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
     fun saveShipDesign(name: String, hull: HullSize, hullTier: Int, components: List<String>, attack: Int, defense: Int, hp: Int, cost: Int) {
         sound.playClick()
         val state = _gameState.value
+        val player = state.empires.firstOrNull { it.id == state.playerEmpireId } ?: return
+        val hullDef = GameData.SHIP_HULLS[hull]
+        // Roadmap 5.2: engine-side gate — racial hulls only design for their owning race.
+        if (hullDef != null && !GameData.canEmpireDesign(player, hullDef)) {
+            _statusBanner.value = "Only ${hullDef.requiredRace} shipwrights may build the ${hullDef.name}."
+            return
+        }
         val resolvedComps = components.mapNotNull { id -> GameData.SHIP_COMPONENTS.firstOrNull { it.id == id } }
         val special = resolvedComps.firstOrNull { it.special != SpecialModule.NONE }?.special ?: SpecialModule.NONE
-        val speed = max(1, resolvedComps.filter { it.type == ComponentType.ENGINE }.sumOf { it.power } + 1)
+        // Roadmap 5.2: racial hulls fold their signature speed bonus into the design.
+        val speed = max(1, resolvedComps.filter { it.type == ComponentType.ENGINE }.sumOf { it.power } + 1 + GameData.SHIP_HULLS.getValue(hull).bonusSpeed)
         val design = ShipDesign(
             id = "design_${UUID.randomUUID().toString().take(6)}",
             empireId = state.playerEmpireId,
@@ -1005,6 +1020,14 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         if (result.ok) {
             _gameState.value = result.state
         }
+        _statusBanner.value = result.message
+    }
+
+    /** Roadmap 3.10: one discounted resource deal per rogue trader post. */
+    fun tradeAtRoguePost(systemId: String) {
+        sound.playClick()
+        val result = GameEngine.tradeAtRoguePost(_gameState.value, _gameState.value.playerEmpireId, systemId)
+        if (result.ok) _gameState.value = result.state
         _statusBanner.value = result.message
     }
 

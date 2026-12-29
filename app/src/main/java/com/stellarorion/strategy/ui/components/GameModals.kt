@@ -1266,7 +1266,7 @@ fun CodexDialog(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Races (28)", "Hulls (8)", "Tech", "Trophies", "Charts", "Meta").forEachIndexed { idx, title ->
+                    listOf("Races (28)", "Hulls (${HullSize.entries.size})", "Tech", "Trophies", "Charts", "Meta").forEachIndexed { idx, title ->
                         OutlinedButton(
                             onClick = { tab = idx },
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -1361,7 +1361,7 @@ fun CodexDialog(
                             Surface(color = OrionColors.SurfaceElevated, shape = RoundedCornerShape(8.dp)) {
                                 Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
                                     Text(h.name, fontWeight = FontWeight.Bold, color = OrionColors.AmberGold)
-                                    Text("HP ${h.hp} • Space ${h.space} • Slots ${h.defaultSlots} • Cost ${h.cost} PROD • ${h.alloyCost} Alloys", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.TextSecondary)
+                                    Text("HP ${h.hp + h.bonusHp} • Space ${h.space} • Slots ${h.defaultSlots} • Cost ${h.cost} PROD • ${h.alloyCost} Alloys", style = MonoNumericStyle.copy(fontSize = 11.sp), color = OrionColors.TextSecondary)
                                 }
                             }
                         }

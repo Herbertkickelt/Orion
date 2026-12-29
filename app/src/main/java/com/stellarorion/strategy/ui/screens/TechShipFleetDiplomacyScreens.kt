@@ -46,8 +46,10 @@ import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
+import com.stellarorion.strategy.ui.localizedBonusDesc
 import com.stellarorion.strategy.ui.localizedDesc
 import com.stellarorion.strategy.ui.localizedTitle
+import com.stellarorion.strategy.ui.localizedName
 import com.stellarorion.strategy.ui.techDescription
 import com.stellarorion.strategy.ui.techName
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
@@ -287,8 +289,9 @@ fun ShipDesignerScreen(
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
+    val lang = LocalAppLanguage.current
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId } ?: return
-    var selectedHullSize by remember { mutableStateOf(HullSize.DESTROYER) }
+    var selectedHullSize by remember(player.id) { mutableStateOf(HullSize.DESTROYER) }
     var selectedTier by remember { mutableStateOf(1) }
     var designName by remember { mutableStateOf("Valkyrie Mk-II") }
     var equippedIds by remember { mutableStateOf(listOf("engine_nuclear", "armor_titanium", "weapon_laser")) }
@@ -301,9 +304,11 @@ fun ShipDesignerScreen(
     val equippedComponents = equippedIds.mapNotNull { id -> GameData.SHIP_COMPONENTS.firstOrNull { it.id == id } }
     val usedSpace = equippedComponents.sumOf { it.space }
     val attack = equippedComponents.filter { it.type == ComponentType.WEAPON }.sumOf { it.power } +
-        equippedComponents.filter { it.type == ComponentType.COMPUTER }.sumOf { it.power / 2 }
-    val defense = equippedComponents.filter { it.type == ComponentType.SHIELD || it.type == ComponentType.ARMOR }.sumOf { it.power }
-    val totalHp = hull.hp + equippedComponents.filter { it.type == ComponentType.ARMOR }.sumOf { it.power }
+        equippedComponents.filter { it.type == ComponentType.COMPUTER }.sumOf { it.power / 2 } +
+        hull.bonusAttack // Roadmap 5.2: racial hull signature bonus
+    val defense = equippedComponents.filter { it.type == ComponentType.SHIELD || it.type == ComponentType.ARMOR }.sumOf { it.power } +
+        hull.bonusDefense // Roadmap 5.2: racial hull signature bonus
+    val totalHp = hull.hp + hull.bonusHp + equippedComponents.filter { it.type == ComponentType.ARMOR }.sumOf { it.power } // Roadmap 5.2: racial hull bonus HP
     val totalCost = hull.cost + equippedComponents.sumOf { it.cost }
     val specialEquipped = equippedComponents.firstOrNull { it.special != SpecialModule.NONE }?.special ?: SpecialModule.NONE
     // Roadmap 1.4: all colonies of the player — strategic resource deposits gate components.
@@ -329,12 +334,16 @@ fun ShipDesignerScreen(
                     Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
                         Column {
                             Text(str.shipyardDesigner, style = MaterialTheme.typography.labelMedium, color = accent)
-                            Text(hull.name, style = MaterialTheme.typography.headlineMedium)
+                            Text(hull.localizedName(lang), style = MaterialTheme.typography.headlineMedium)
                     hull.requiredTechId?.let { rt ->
                         if (!player.researchedTechs.contains(rt)) {
                             val reqName = GameData.TECHNOLOGIES.firstOrNull { it.id == rt }?.name ?: rt
                             Text("Requires: $reqName", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
                         }
+                    }
+                    // Roadmap 5.2: racial hull signature bonus line.
+                    hull.localizedBonusDesc(lang)?.let { bd ->
+                        Text("★ $bd", fontSize = 11.sp, color = OrionColors.AmberGold)
                     }
                         }
                         Text(
@@ -349,9 +358,9 @@ fun ShipDesignerScreen(
 
         item {
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                HullSize.entries.forEach { size ->
-                    val h = GameData.SHIP_HULLS.getValue(size)
-                    FilterTabButton(h.name, selectedHullSize == size) { selectedHullSize = size }
+                // Roadmap 5.2: racial hulls only appear for their owning race.
+                HullSize.entries.mapNotNull { GameData.SHIP_HULLS[it] }.filter { GameData.canEmpireDesign(player, it) }.forEach { h ->
+                    FilterTabButton(h.name, selectedHullSize == h.id) { selectedHullSize = h.id }
                 }
             }
         }

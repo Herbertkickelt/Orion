@@ -53,6 +53,8 @@ import com.stellarorion.strategy.R
 import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
+import com.stellarorion.strategy.ui.AppLanguage
+import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.components.AnimatedPlanetOrb
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
@@ -72,6 +74,7 @@ fun StarmapScreen(
     onSelectSystem: (String?) -> Unit,
     onColonizePlanet: (String, String) -> Unit,
     onScanAnomaly: (String) -> Unit,
+    onTradeAtPost: (String) -> Unit,
     onBuildMiningStation: (String) -> Unit,
     onBuildOrUpgradeStarbase: (String) -> Unit,
     onFoundOutpost: (String) -> Unit,
@@ -692,6 +695,7 @@ fun StarmapScreen(
                     onSelectSystem = onSelectSystem,
                     onColonizePlanet = onColonizePlanet,
                     onScanAnomaly = onScanAnomaly,
+                    onTradeAtPost = onTradeAtPost,
                     onBuildMiningStation = onBuildMiningStation,
                     onBuildOrUpgradeStarbase = onBuildOrUpgradeStarbase,
                         onFoundOutpost = onFoundOutpost,
@@ -724,6 +728,7 @@ fun StarmapScreen(
                         onSelectSystem = onSelectSystem,
                         onColonizePlanet = onColonizePlanet,
                         onScanAnomaly = onScanAnomaly,
+                        onTradeAtPost = onTradeAtPost,
                         onBuildMiningStation = onBuildMiningStation,
                         onBuildOrUpgradeStarbase = onBuildOrUpgradeStarbase,
                         onFoundOutpost = onFoundOutpost,
@@ -748,6 +753,7 @@ private fun SystemInspectorContent(
     onSelectSystem: (String?) -> Unit,
     onColonizePlanet: (String, String) -> Unit,
     onScanAnomaly: (String) -> Unit,
+    onTradeAtPost: (String) -> Unit,
     onBuildMiningStation: (String) -> Unit,
     onBuildOrUpgradeStarbase: (String) -> Unit,
     onFoundOutpost: (String) -> Unit,
@@ -932,6 +938,45 @@ private fun SystemInspectorContent(
                 border = BorderStroke(1.dp, OrionColors.AmberGold)
             ) {
                 Text("Build Asteroid Mining Rig (100 BC • +10 Alloys/t)", fontSize = 12.sp, color = OrionColors.AmberGold)
+            }
+        }
+
+        // Roadmap 3.10: rogue trader post — discounted resource deal while in orbit.
+        val sysPost = system.traderPost
+        if (sysPost != null && isExplored) {
+            val lang = LocalAppLanguage.current
+            val postName = if (lang == AppLanguage.GERMAN) sysPost.nameDe else sysPost.name
+            val marketCost = GameEngine.marketBuyCost(sysPost.resource, gameState.market)
+            val dealCost = GameEngine.roguePostDealCost(sysPost.resource, gameState.market)
+            val qty = GameEngine.MARKET_BASE[sysPost.resource]?.third ?: 0
+            val dealtThisCycle = sysPost.buyersThisTurn.contains(gameState.playerEmpireId)
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, OrionColors.AmberGold.copy(alpha = 0.6f))
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        "★ $postName — ${sysPost.resource.replaceFirstChar { it.uppercase() }}: +$qty ${sysPost.resource} for $dealCost BC (market: $marketCost BC)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OrionColors.AmberGold
+                    )
+                    OutlinedButton(
+                        onClick = { onTradeAtPost(system.id) },
+                        enabled = !dealtThisCycle && (fleetInOrbit || isPlayerOwned) && (playerEmpire?.bc ?: 0) >= dealCost,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        border = BorderStroke(1.dp, OrionColors.AmberGold)
+                    ) {
+                        Text(
+                            if (dealtThisCycle) "Deal made this cycle" else "Trade at $postName",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OrionColors.AmberGold
+                        )
+                    }
+                }
             }
         }
 

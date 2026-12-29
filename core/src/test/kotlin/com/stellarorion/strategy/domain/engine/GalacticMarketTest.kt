@@ -36,6 +36,28 @@ class GalacticMarketTest {
     }
 
     @Test
+    fun `buying one resource does not duplicate the others`() {
+        val state = newGame()
+        val player = state.empires.first { it.isPlayer }
+        val result = GameEngine.tradeMarketResource(state, player.id, "neutronium", buy = true)
+        assertTrue(result.ok, result.message)
+        val after = result.state.empires.first { it.isPlayer }
+        val qty = GameEngine.MARKET_BASE.getValue("neutronium").third
+        assertEquals(player.neutronium + qty, after.neutronium, "the purchased resource arrives")
+        assertEquals(player.alloys, after.alloys, "alloys must not be duplicated")
+        assertEquals(player.xenon, after.xenon, "xenon must stay untouched")
+        assertEquals(player.antimatter, after.antimatter, "antimatter must stay untouched")
+
+        // Same invariant on the black market branch.
+        val black = GameEngine.tradeMarketResource(result.state, player.id, "neutronium", buy = true, blackMarket = true)
+        assertTrue(black.ok, black.message)
+        val blackAfter = black.state.empires.first { it.isPlayer }
+        assertEquals(after.alloys, blackAfter.alloys, "black market buys must not duplicate alloys either")
+        assertEquals(after.xenon, blackAfter.xenon)
+        assertEquals(after.antimatter, blackAfter.antimatter)
+    }
+
+    @Test
     fun `insufficient funds are rejected without state change`() {
         val state = newGame()
         val broke = state.copy(empires = state.empires.map { if (it.isPlayer) it.copy(bc = 10) else it })

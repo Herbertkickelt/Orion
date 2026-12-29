@@ -619,6 +619,7 @@ private fun ActiveTabViewport(
             onSelectSystem = { vm.selectSystem(it) },
             onColonizePlanet = { sysId, planetId -> vm.colonizePlanet(sysId, planetId) },
             onScanAnomaly = { vm.scanAnomaly(it) },
+            onTradeAtPost = { sysId -> vm.tradeAtRoguePost(sysId) },
             onBuildMiningStation = { vm.buildMiningStation(it) },
             onBuildOrUpgradeStarbase = { vm.buildOrUpgradeStarbase(it) },
             onFoundOutpost = { vm.foundOutpost(it) },

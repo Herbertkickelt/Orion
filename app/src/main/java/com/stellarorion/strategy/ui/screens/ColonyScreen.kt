@@ -42,6 +42,7 @@ import com.stellarorion.strategy.ui.LocalAppLanguage
 import com.stellarorion.strategy.ui.techName
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.localizedName
+import com.stellarorion.strategy.ui.localizedBonusDesc
 import com.stellarorion.strategy.ui.localized
 import com.stellarorion.strategy.ui.LocalAnimationsEnabled
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
@@ -489,7 +490,10 @@ private fun ColonyDetailHub(
                             (b.requiredTechId == null || playerEmpire.researchedTechs.contains(b.requiredTechId)) &&
                             GameData.canEmpireBuild(playerEmpire, b)
                     }
-                val tabs = listOf("Buildings ($visibleBuildingCount)", "Hulls (8)", "Designs (${playerEmpire.customDesigns.size})", "Megastructures")
+                // Roadmap 5.2: hull count = standard hulls + the empire's own racial hull.
+                val designableHullCount = HullSize.entries.mapNotNull { GameData.SHIP_HULLS[it] }
+                    .count { GameData.canEmpireDesign(playerEmpire, it) }
+                val tabs = listOf("Buildings ($visibleBuildingCount)", "Hulls ($designableHullCount)", "Designs (${playerEmpire.customDesigns.size})", "Megastructures")
                 tabs.forEachIndexed { idx, label ->
                     val selected = buildCategoryTab == idx
                     OutlinedButton(
@@ -557,7 +561,9 @@ private fun ColonyDetailHub(
                 }
             }
             1 -> {
+                // Roadmap 5.2: racial hulls only appear for the owning race.
                 val hulls = HullSize.entries.mapNotNull { GameData.SHIP_HULLS[it] }
+                    .filter { GameData.canEmpireDesign(playerEmpire, it) }
                 items(hulls, key = { it.id.name }) { hull ->
                     val reqTech = hull.requiredTechId
                     val techOk = reqTech == null || playerEmpire.researchedTechs.contains(reqTech)
@@ -568,12 +574,16 @@ private fun ColonyDetailHub(
                     ) {
                         Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                                Text(hull.name, fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
+                                Text(hull.localizedName(lang), fontWeight = FontWeight.SemiBold, color = OrionColors.TextPrimary)
                                 Text(
-                                    "Cost: ${hull.cost} PROD • Alloys: ${hull.alloyCost} • HP ${hull.hp} • Upkeep ${hull.upkeepBc} BC",
+                                    "Cost: ${hull.cost} PROD • Alloys: ${hull.alloyCost} • HP ${hull.hp + hull.bonusHp} • Upkeep ${hull.upkeepBc} BC", // Roadmap 5.2: HP includes the racial hull bonus
                                     style = MonoNumericStyle.copy(fontSize = 11.sp),
                                     color = accent
                                 )
+                                // Roadmap 5.2: racial hull signature bonus line.
+                                hull.localizedBonusDesc(lang)?.let { bd ->
+                                    Text("★ $bd", fontSize = 11.sp, color = OrionColors.AmberGold)
+                                }
                             }
                             Button(
                                 onClick = { onQueueShip(planet.id, hull.id) },

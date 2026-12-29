@@ -84,6 +84,16 @@ object GameData {
         "Magnetar Vein (+15% Trade)"
     )
 
+    /** Roadmap 3.10: rogue trader post names (EN/DE) — neutral merchants of the void. */
+    val ROGUE_TRADER_POSTS: List<Pair<String, String>> = listOf(
+        "Free Merchant Enclave" to "Freie Kaufmanns-Enklave",
+        "Rogue Trade Station Vega" to "Schmuggelstation Vega",
+        "Crimson Bazaar Platform" to "Karmesin-Basar",
+        "Void Caravanserai" to "Void-Karawanserei",
+        "Kite's Rest Trading Post" to "Handelsposten Kites Ruh",
+        "Gilded Exchange Sprout" to "Vergoldete Wechselbuehne"
+    )
+
     val LEADERS_CATALOG: List<Leader> = listOf(
         // Roadmap 5.10: favoredRaces = racial affinity — each race sees its own
         // archetypes first in the recruit pool (Terrans: diplomats, Klackons: workers...).
@@ -146,6 +156,45 @@ object GameData {
     /** Roadmap 5.6: race-gated structures — only the owning race may queue them. */
     fun canEmpireBuild(empire: Empire, building: Building): Boolean =
         building.requiredRace == null || building.requiredRace == empire.race
+
+    /** Roadmap 5.2: racial hulls may only be designed by the owning race. */
+    fun canEmpireDesign(empire: Empire, hull: ShipHull): Boolean =
+        hull.requiredRace == null || hull.requiredRace == empire.race
+
+    /** Roadmap 5.2: the standard hull class a hull belongs to — racial hulls inherit
+     *  the class behavior (range, speed, doctrine) of the hull they are based on. */
+    fun hullClassOf(hull: HullSize): HullSize = RACIAL_HULL_BASE[hull] ?: hull
+
+    private val RACIAL_HULL_BASE: Map<HullSize, HullSize> = mapOf(
+        HullSize.TERRAN_FLAGCRUISER to HullSize.CRUISER,
+        HullSize.MECHANOID_BULWARK to HullSize.BATTLESHIP,
+        HullSize.PSILON_LANCE to HullSize.CRUISER,
+        HullSize.KLACKON_HIVE_BASTION to HullSize.BATTLESHIP,
+        HullSize.SILICOID_CRYSTAL_HULK to HullSize.CRUISER,
+        HullSize.DRACONIS_PYRE_DREAD to HullSize.DREADNOUGHT,
+        HullSize.ZEEDIAN_MINDSPIKE to HullSize.DESTROYER,
+        HullSize.SYNDICATE_CUTTER to HullSize.DESTROYER,
+        HullSize.SYLVARI_CANOPY to HullSize.CRUISER,
+        HullSize.AETHERION_ABYSSAL to HullSize.CRUISER,
+        HullSize.VESPERA_NIGHTWING to HullSize.DESTROYER,
+        HullSize.SOLARIX_CLIPPER to HullSize.SCOUT,
+        HullSize.MYKORRHIZA_MYCELIUM to HullSize.CRUISER,
+        HullSize.KAELOR_PACKHUNTER to HullSize.DESTROYER,
+        HullSize.IGNIS_MAGMA_FORGE to HullSize.BATTLESHIP,
+        HullSize.CHRONOS_ORRERY to HullSize.CRUISER,
+        HullSize.AEGIS_BULWARK_CARRIER to HullSize.BATTLESHIP,
+        HullSize.FERRUM_NANITE_CLOUD to HullSize.DESTROYER,
+        HullSize.VALHALLA_WARSHRINE to HullSize.BATTLESHIP,
+        HullSize.ARCHIVIST_VAULTSHIP to HullSize.CRUISER,
+        HullSize.HELIOS_PHOTON_BARQUE to HullSize.CRUISER,
+        HullSize.NEXIS_NEURAL_BLADE to HullSize.CRUISER,
+        HullSize.VALKYRIA_BANNER_SHIP to HullSize.BATTLESHIP,
+        HullSize.SYNAPSE_NODE_SHIP to HullSize.CRUISER,
+        HullSize.TACHYON_SKIFF to HullSize.DESTROYER,
+        HullSize.XENOGRAFT_CHIRURG to HullSize.CRUISER,
+        HullSize.AURELIA_GILDED_FLAGSHIP to HullSize.BATTLESHIP,
+        HullSize.OBSIDIAN_ZENITH to HullSize.CRUISER
+    )
 
     val CUSTOM_TRAITS: List<CustomTraitOption> = listOf(
         CustomTraitOption("trait_creative", "Creative Geniuses", "Unlock ALL techs in MoO2 Exclusive Mode", 4, RaceBonuses(creativeResearch = true, research = 0.05)),
@@ -1061,7 +1110,38 @@ object GameData {
         HullSize.BATTLESHIP to ShipHull(HullSize.BATTLESHIP, "Command Battleship", 330, 140, 7, 11, 320, 10),
         HullSize.DREADNOUGHT to ShipHull(HullSize.DREADNOUGHT, "Imperial Dreadnought", 580, 260, 12, 16, 600, 14, requiredTechId = "const_3"),
         HullSize.COLONY_SHIP to ShipHull(HullSize.COLONY_SHIP, "Colony Ark", 110, 40, 2, 3, 50, 2, isCivilian = true),
-        HullSize.TRANSPORT_SHIP to ShipHull(HullSize.TRANSPORT_SHIP, "Troop Invasion Transport", 130, 45, 2, 4, 70, 3, isCivilian = true)
+        HullSize.TRANSPORT_SHIP to ShipHull(HullSize.TRANSPORT_SHIP, "Troop Invasion Transport", 130, 45, 2, 4, 70, 3, isCivilian = true),
+
+        // Roadmap 5.2: racial ship hulls — one signature hull per race (requiredRace-gated) with built-in bonuses.
+        // Stats rule: copy of the base class, cost & alloyCost +15% (rounded up to the nearest 5), otherwise identical.
+        HullSize.TERRAN_FLAGCRUISER to ShipHull(HullSize.TERRAN_FLAGCRUISER, "Charter Flagcruiser", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.TERRAN, bonusAttack = 2, bonusDefense = 2, bonusSpeed = 1, bonusDesc = "chartered versatility pays in every theater", bonusDescDe = "Charta-Vielseitigkeit zahlt sich in jedem Gefecht aus", nameDe = "Charta-Flaggkreuzer"),
+        HullSize.MECHANOID_BULWARK to ShipHull(HullSize.MECHANOID_BULWARK, "Cybertronic Bulwark", 380, 165, 7, 11, 320, 10, requiredRace = RaceId.MECHANOID, bonusDefense = 6, bonusDesc = "self-optimizing armor matrix", bonusDescDe = "selbstoptimierende Panzermatrix", nameDe = "Kybertronisches Bollwerk"),
+        HullSize.PSILON_LANCE to ShipHull(HullSize.PSILON_LANCE, "Cognitive Lance", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.PSILON, bonusAttack = 4, bonusDesc = "predictive targeting algorithms", bonusDescDe = "praediktive Zielalgorithmen", nameDe = "Kognitive Lanze"),
+        HullSize.KLACKON_HIVE_BASTION to ShipHull(HullSize.KLACKON_HIVE_BASTION, "Hive Bastion", 380, 165, 7, 11, 320, 10, requiredRace = RaceId.KLACKON, bonusHp = 70, bonusDesc = "brood-built hull mass", bonusDescDe = "brutgezogene Rumpfmasse", nameDe = "Brut-Bastion"),
+        HullSize.SILICOID_CRYSTAL_HULK to ShipHull(HullSize.SILICOID_CRYSTAL_HULK, "Crystalline Hulk", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.SILICOID, bonusHp = 90, bonusDesc = "grown from living rock", bonusDescDe = "aus lebendigem Gestein gewachsen", nameDe = "Kristallkoloss"),
+        HullSize.DRACONIS_PYRE_DREAD to ShipHull(HullSize.DRACONIS_PYRE_DREAD, "Pyre Dreadnought", 670, 300, 12, 16, 600, 14, requiredTechId = "const_3", requiredRace = RaceId.DRACONIS, bonusAttack = 8, bonusDesc = "flame-battery broadsides", bonusDescDe = "Breitseiten der Flammenbatterien", nameDe = "Pyra-Dreadnought"),
+        HullSize.ZEEDIAN_MINDSPIKE to ShipHull(HullSize.ZEEDIAN_MINDSPIKE, "Mindspike Corvette", 105, 45, 2, 6, 80, 5, requiredRace = RaceId.ZEEDIAN, bonusAttack = 3, bonusSpeed = 1, bonusDesc = "telepathic fire coordination", bonusDescDe = "telepathische Feuerkoordination", nameDe = "Gedankendorn-Korvette"),
+        HullSize.SYNDICATE_CUTTER to ShipHull(HullSize.SYNDICATE_CUTTER, "Smuggler's Cutter", 105, 45, 2, 6, 80, 5, requiredRace = RaceId.ORION_SYNDICATE, bonusSpeed = 2, bonusDesc = "blockade-running hull lines", bonusDescDe = "blockadebrechende Rumpflinien", nameDe = "Schmuggler-Kutter"),
+        HullSize.SYLVARI_CANOPY to ShipHull(HullSize.SYLVARI_CANOPY, "Living Canopy Ship", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.SYLVARI, bonusDefense = 2, bonusHp = 40, bonusDesc = "photosynthetic armor weave", bonusDescDe = "photosynthetisches Panzergewebe", nameDe = "Lebendiges Baldachin-Schiff"),
+        HullSize.AETHERION_ABYSSAL to ShipHull(HullSize.AETHERION_ABYSSAL, "Abyssal Cruiser", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.AETHERION, bonusDefense = 4, bonusDesc = "harmonic resonance shielding", bonusDescDe = "harmonische Resonanzschilde", nameDe = "Tiefsee-Kreuzer"),
+        HullSize.VESPERA_NIGHTWING to ShipHull(HullSize.VESPERA_NIGHTWING, "Nightwing Raider", 105, 45, 2, 6, 80, 5, requiredRace = RaceId.VESPERA, bonusAttack = 2, bonusSpeed = 2, bonusDesc = "strikes from darkness", bonusDescDe = "schlaegt aus der Dunkelheit zu", nameDe = "Nachtfluegel-Raeuber"),
+        HullSize.SOLARIX_CLIPPER to ShipHull(HullSize.SOLARIX_CLIPPER, "Solar Clipper", 50, 20, 1, 4, 35, 3, requiredRace = RaceId.SOLARIX, bonusSpeed = 2, bonusHp = 10, bonusDesc = "solar-sail sprint", bonusDescDe = "Sonnensegel-Sprint", nameDe = "Solar-Clipper"),
+        HullSize.MYKORRHIZA_MYCELIUM to ShipHull(HullSize.MYKORRHIZA_MYCELIUM, "Mycelium Grove Ship", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.MYKORRHIZA, bonusHp = 50, bonusDesc = "self-regenerating tissue", bonusDescDe = "selbstregenerierendes Gewebe", nameDe = "Myzel-Hainschiff"),
+        HullSize.KAELOR_PACKHUNTER to ShipHull(HullSize.KAELOR_PACKHUNTER, "Pack Hunter", 105, 45, 2, 6, 80, 5, requiredRace = RaceId.KAELOR, bonusAttack = 4, bonusDesc = "coordinated pack strikes", bonusDescDe = "koordinierte Rudelangriffe", nameDe = "Rudeljaeger"),
+        HullSize.IGNIS_MAGMA_FORGE to ShipHull(HullSize.IGNIS_MAGMA_FORGE, "Magma Forge Ship", 380, 165, 7, 11, 320, 10, requiredRace = RaceId.IGNIS, bonusAttack = 6, bonusDesc = "plasma-vein weapon forge", bonusDescDe = "Plasmaader-Waffenschmiede", nameDe = "Magma-Schmiedeschiff"),
+        HullSize.CHRONOS_ORRERY to ShipHull(HullSize.CHRONOS_ORRERY, "Temporal Orrery", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.CHRONOS_PRIME, bonusSpeed = 2, bonusDefense = 3, bonusDesc = "evades what has not happened yet", bonusDescDe = "weicht aus, was noch nicht geschah", nameDe = "Temporal-Planetarium"),
+        HullSize.AEGIS_BULWARK_CARRIER to ShipHull(HullSize.AEGIS_BULWARK_CARRIER, "Bulwark Carrier", 380, 165, 7, 11, 320, 10, requiredRace = RaceId.AEGIS_BASTION, bonusDefense = 8, bonusDesc = "fortification lattice plating", bonusDescDe = "Befestigungsgitter-Panzerung", nameDe = "Bollwerk-Traeger"),
+        HullSize.FERRUM_NANITE_CLOUD to ShipHull(HullSize.FERRUM_NANITE_CLOUD, "Nanite Cloud", 105, 45, 2, 6, 80, 5, requiredRace = RaceId.FERRUM_SWARM, bonusHp = 40, bonusSpeed = 1, bonusDesc = "redundant swarm architecture", bonusDescDe = "redundante Schwarmarchitektur", nameDe = "Nanit-Schwarm"),
+        HullSize.VALHALLA_WARSHRINE to ShipHull(HullSize.VALHALLA_WARSHRINE, "Warshrine Battleship", 380, 165, 7, 11, 320, 10, requiredRace = RaceId.VALHALLA_ENGINES, bonusAttack = 8, bonusDesc = "consecrated charge", bonusDescDe = "geweihter Ansturm", nameDe = "Kriegsschrein-Schlachtschiff"),
+        HullSize.ARCHIVIST_VAULTSHIP to ShipHull(HullSize.ARCHIVIST_VAULTSHIP, "Archive Vault Ship", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.ARCHIVIST_ZERO, bonusDefense = 3, bonusHp = 30, bonusDesc = "curated precursor alloys", bonusDescDe = "katalogisierte Praekursor-Legierungen", nameDe = "Archiv-Tresorschiff"),
+        HullSize.HELIOS_PHOTON_BARQUE to ShipHull(HullSize.HELIOS_PHOTON_BARQUE, "Photon Barque", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.HELIOS_AUTOMATA, bonusSpeed = 1, bonusDefense = 2, bonusDesc = "photon-weave skin", bonusDescDe = "Photonengewebe-Huelle", nameDe = "Photonen-Barke"),
+        HullSize.NEXIS_NEURAL_BLADE to ShipHull(HullSize.NEXIS_NEURAL_BLADE, "Neural Blade", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.NEXIS_CYBORG, bonusAttack = 5, bonusDesc = "thinking gun-decks", bonusDescDe = "denkende Geschützdecks", nameDe = "Neurale Klinge"),
+        HullSize.VALKYRIA_BANNER_SHIP to ShipHull(HullSize.VALKYRIA_BANNER_SHIP, "Chapter Banner Ship", 380, 165, 7, 11, 320, 10, requiredRace = RaceId.VALKYRIA_ORDER, bonusDefense = 5, bonusHp = 40, bonusDesc = "knightly shieldwall discipline", bonusDescDe = "ritterliche Schildwall-Disziplin", nameDe = "Ordensbanner-Schiff"),
+        HullSize.SYNAPSE_NODE_SHIP to ShipHull(HullSize.SYNAPSE_NODE_SHIP, "Synapse Node Ship", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.SYNAPSE_HIVE, bonusDefense = 3, bonusSpeed = 2, bonusDesc = "distributed reflex mesh", bonusDescDe = "verteiltes Reflexnetz", nameDe = "Synapsen-Knotenschiff"),
+        HullSize.TACHYON_SKIFF to ShipHull(HullSize.TACHYON_SKIFF, "Tachyon Skiff", 105, 45, 2, 6, 80, 5, requiredRace = RaceId.TACHYON_CORSAIRS, bonusSpeed = 3, bonusDesc = "outruns its own wake", bonusDescDe = "ueberholt sein eigenes Kielwasser", nameDe = "Tachyon-Kahn"),
+        HullSize.XENOGRAFT_CHIRURG to ShipHull(HullSize.XENOGRAFT_CHIRURG, "Graft Surgeon Ship", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.XENO_GRAFT, bonusHp = 50, bonusDesc = "adaptive graft tissue", bonusDescDe = "adaptives Transplantatgewebe", nameDe = "Graft-Chirurgen-Schiff"),
+        HullSize.AURELIA_GILDED_FLAGSHIP to ShipHull(HullSize.AURELIA_GILDED_FLAGSHIP, "Gilded Flagship", 380, 165, 7, 11, 320, 10, requiredRace = RaceId.AURELIA_ARISTOCRACY, bonusDefense = 5, bonusSpeed = 2, bonusDesc = "prestige-honed maneuvering", bonusDescDe = "prestige-geschliffene Manoever", nameDe = "Vergoldetes Flaggschiff"),
+        HullSize.OBSIDIAN_ZENITH to ShipHull(HullSize.OBSIDIAN_ZENITH, "Obsidian Zenith", 200, 90, 4, 8, 160, 7, requiredRace = RaceId.OBSIDIAN_WALKERS, bonusDefense = 4, bonusDesc = "meditative stillness armor", bonusDescDe = "meditative Stille-Panzerung", nameDe = "Obsidian-Zenit")
     )
 
     val SHIP_COMPONENTS: List<ShipComponent> = listOf(

@@ -466,6 +466,13 @@ fun com.stellarorion.strategy.domain.model.LeaderTalent.localizedDescription(l: 
 fun com.stellarorion.strategy.domain.model.Building.localizedName(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
 
+fun com.stellarorion.strategy.domain.model.ShipHull.localizedName(l: AppLanguage): String =
+    if (l == AppLanguage.GERMAN) (nameDe ?: name) else name
+
+/** Roadmap 5.2: racial hull bonus flavor line (EN fallback if no DE text exists). */
+fun com.stellarorion.strategy.domain.model.ShipHull.localizedBonusDesc(l: AppLanguage): String? =
+    if (l == AppLanguage.GERMAN) (bonusDescDe ?: bonusDesc) else bonusDesc
+
 fun com.stellarorion.strategy.domain.model.RandomEvent.localizedTitle(l: AppLanguage): String =
     if (l == AppLanguage.GERMAN) (titleDe ?: title) else title
 

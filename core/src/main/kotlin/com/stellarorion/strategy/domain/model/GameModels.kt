@@ -425,7 +425,9 @@ data class StarSystem(
     /** Ancient guardian monster blocking the system until destroyed. */
     val guardian: PlanetGuardian? = null,
     /** Outpost claim on an otherwise unclaimed system (roadmap #24). */
-    val outpostOwnerId: String? = null
+    val outpostOwnerId: String? = null,
+    /** Roadmap 3.10: neutral rogue trader post selling its resource at a discount. */
+    val traderPost: RogueTraderPost? = null
 )
 
 /** Ancient war machine guarding a rich system (MoO2 Guardian style). */
@@ -438,9 +440,27 @@ data class PlanetGuardian(
     val defeatedBy: String? = null
 )
 
+/** Roadmap 3.10: neutral rogue trader post — sells its strategic resource
+ *  at a discount vs. the galactic market; one deal per empire per turn. */
+@Serializable
+data class RogueTraderPost(
+    val name: String,
+    val resource: String,   // "alloys" | "neutronium" | "xenon" | "antimatter"
+    val nameDe: String,
+    val buyersThisTurn: List<String> = emptyList()
+)
+
 @Serializable
 enum class HullSize {
-    SCOUT, DESTROYER, CRUISER, BATTLESHIP, DREADNOUGHT, COLONY_SHIP, TRANSPORT_SHIP, SCIENCE_VESSEL
+    SCOUT, DESTROYER, CRUISER, BATTLESHIP, DREADNOUGHT, COLONY_SHIP, TRANSPORT_SHIP, SCIENCE_VESSEL,
+    // Roadmap 5.2: racial signature hulls — one per non-custom race (order follows RaceId), gated via ShipHull.requiredRace.
+    TERRAN_FLAGCRUISER, MECHANOID_BULWARK, PSILON_LANCE, KLACKON_HIVE_BASTION,
+    SILICOID_CRYSTAL_HULK, DRACONIS_PYRE_DREAD, ZEEDIAN_MINDSPIKE, SYNDICATE_CUTTER,
+    SYLVARI_CANOPY, AETHERION_ABYSSAL, VESPERA_NIGHTWING, SOLARIX_CLIPPER,
+    MYKORRHIZA_MYCELIUM, KAELOR_PACKHUNTER, IGNIS_MAGMA_FORGE, CHRONOS_ORRERY,
+    AEGIS_BULWARK_CARRIER, FERRUM_NANITE_CLOUD, VALHALLA_WARSHRINE, ARCHIVIST_VAULTSHIP,
+    HELIOS_PHOTON_BARQUE, NEXIS_NEURAL_BLADE, VALKYRIA_BANNER_SHIP, SYNAPSE_NODE_SHIP,
+    TACHYON_SKIFF, XENOGRAFT_CHIRURG, AURELIA_GILDED_FLAGSHIP, OBSIDIAN_ZENITH
 }
 
 @Serializable
@@ -454,7 +474,17 @@ data class ShipHull(
     val hp: Int,
     val defaultSlots: Int,
     val isCivilian: Boolean = false,
-    val requiredTechId: String? = null
+    val requiredTechId: String? = null,
+    /** Roadmap 5.2: racial signature hull — only this race may design it. */
+    val requiredRace: RaceId? = null,
+    val bonusAttack: Int = 0,
+    val bonusDefense: Int = 0,
+    val bonusHp: Int = 0,
+    val bonusSpeed: Int = 0,
+    val bonusDesc: String? = null,
+    val bonusDescDe: String? = null,
+    /** German localization (roadmap #49). */
+    val nameDe: String? = null
 )
 
 /** Roadmap 1.8: named Mk II / Mk III upgrade tier for a combat hull (static catalog entry, gated by tech). */

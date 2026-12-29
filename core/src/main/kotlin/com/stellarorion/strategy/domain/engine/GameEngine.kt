@@ -454,18 +454,18 @@ object GameEngine {
             else {
                 val updatedEmpires = if (blackMarket) {
                     state.empires.map { e ->
-                        if (e.id == empireId) e.copy(bc = e.bc - cost, alloys = e.alloys + if (resource == "alloys") qty else e.alloys,
-                            neutronium = e.neutronium + if (resource == "neutronium") qty else e.neutronium,
-                            xenon = e.xenon + if (resource == "xenon") qty else e.xenon,
-                            antimatter = e.antimatter + if (resource == "antimatter") qty else e.antimatter)
+                        if (e.id == empireId) e.copy(bc = e.bc - cost, alloys = e.alloys + if (resource == "alloys") qty else 0,
+                            neutronium = e.neutronium + if (resource == "neutronium") qty else 0,
+                            xenon = e.xenon + if (resource == "xenon") qty else 0,
+                            antimatter = e.antimatter + if (resource == "antimatter") qty else 0) // Roadmap 3.4 fix: buying one resource must not duplicate the others.
                         else e.copy(relations = e.relations + (empireId to ((e.relations[empireId] ?: 50) - 10).coerceIn(0, 100)))
                     }
                 } else {
                     state.empires.map { e ->
-                        if (e.id == empireId) e.copy(bc = e.bc - cost, alloys = e.alloys + if (resource == "alloys") qty else e.alloys,
-                            neutronium = e.neutronium + if (resource == "neutronium") qty else e.neutronium,
-                            xenon = e.xenon + if (resource == "xenon") qty else e.xenon,
-                            antimatter = e.antimatter + if (resource == "antimatter") qty else e.antimatter)
+                        if (e.id == empireId) e.copy(bc = e.bc - cost, alloys = e.alloys + if (resource == "alloys") qty else 0,
+                            neutronium = e.neutronium + if (resource == "neutronium") qty else 0,
+                            xenon = e.xenon + if (resource == "xenon") qty else 0,
+                            antimatter = e.antimatter + if (resource == "antimatter") qty else 0) // Roadmap 3.4 fix: buying one resource must not duplicate the others.
                         else e
                     }
                 }
@@ -500,6 +500,43 @@ object GameEngine {
                 MarketTradeResult(state.copy(empires = updatedEmpires), "Sold $qty $resource for $revenue BC.", true)
             }
         }
+    }
+
+    /** Roadmap 3.10: rogue posts sell at 25% below the live market price (minimum 1 BC). */
+    fun roguePostDealCost(resource: String, market: GalacticMarketState): Int =
+        (marketBuyCost(resource, market) * 0.75).roundToInt().coerceAtLeast(1)
+
+    /** Roadmap 3.10: buy the post's strategic resource at a 25% discount vs. the live market —
+     *  one purchase per empire per post per turn. Requires the system to be explored. */
+    fun tradeAtRoguePost(state: GameState, empireId: String, systemId: String): MarketTradeResult {
+        val system = state.systems.firstOrNull { it.id == systemId }
+            ?: return MarketTradeResult(state, "Unknown system", false)
+        val post = system.traderPost ?: return MarketTradeResult(state, "No rogue trader post here", false)
+        if (!system.exploredBy.contains(empireId)) return MarketTradeResult(state, "Unexplored system", false)
+        if (post.buyersThisTurn.contains(empireId)) return MarketTradeResult(state, "Only one deal per trading cycle.", false)
+        val emp = state.empires.firstOrNull { it.id == empireId }
+            ?: return MarketTradeResult(state, "Unknown empire", false)
+        val base = MARKET_BASE[post.resource] ?: return MarketTradeResult(state, "Unknown resource: ${post.resource}", false)
+        val qty = base.third
+        val cost = roguePostDealCost(post.resource, state.market)
+        if (emp.bc < cost) return MarketTradeResult(state, "Need $cost BC to buy $qty ${post.resource} from ${post.name}.", false)
+        val updatedEmpires = state.empires.map { e ->
+            if (e.id == empireId) e.copy(
+                bc = e.bc - cost,
+                alloys = e.alloys + if (post.resource == "alloys") qty else 0,
+                neutronium = e.neutronium + if (post.resource == "neutronium") qty else 0,
+                xenon = e.xenon + if (post.resource == "xenon") qty else 0,
+                antimatter = e.antimatter + if (post.resource == "antimatter") qty else 0
+            ) else e
+        }
+        val updatedSystems = state.systems.map { s ->
+            if (s.id == systemId) s.copy(traderPost = post.copy(buyersThisTurn = post.buyersThisTurn + empireId)) else s
+        }
+        return MarketTradeResult(
+            state.copy(empires = updatedEmpires, systems = updatedSystems),
+            "Rogue trader deal: +$qty ${post.resource} for $cost BC (25% below market).",
+            true
+        )
     }
 
     /** Roadmap 2.8: military access — every treaty partner shares its star charts.
@@ -1168,6 +1205,25 @@ object GameEngine {
                 AnomalyType.entries[i % AnomalyType.entries.size]
             } else null
 
+            val sysGuardian = when {
+                !settings.guardiansEnabled -> null
+                sysName == "Orion" -> PlanetGuardian("Guardian of Orion", power = 180, rewardBc = 2500)
+                wormholeTarget == null && !isHomeworld && i >= systemCount / 2 && i % 7 == 3 ->
+                    PlanetGuardian("Ancient War Drone", power = 90, rewardBc = 900)
+                wormholeTarget == null && !isHomeworld && i >= systemCount / 2 && i % 7 == 5 ->
+                    PlanetGuardian("Derelict Battlestation", power = 120, rewardBc = 1400)
+                else -> null
+            }
+
+            // Roadmap 3.10: neutral rogue trader posts — stride placement, resource & name cycle deterministically.
+            // No post on homeworlds and none in guardian-held systems (the monster deters merchants).
+            val traderPost = if (!isHomeworld && sysGuardian == null && i % 6 == 4) {
+                val traderPostIdx = i / 6
+                val res = listOf("alloys", "neutronium", "xenon", "antimatter")[traderPostIdx % 4]
+                val (nEn, nDe) = GameData.ROGUE_TRADER_POSTS[traderPostIdx % GameData.ROGUE_TRADER_POSTS.size]
+                RogueTraderPost(name = nEn, resource = res, nameDe = nDe)
+            } else null
+
             StarSystem(
                 id = "sys_$i",
                 name = sysName,
@@ -1182,15 +1238,8 @@ object GameEngine {
                 wormholeTargetId = wormholeTarget,
                 hasAsteroidBelt = !isHomeworld && i % 4 == 2,
                 culturalInfluence = if (isHomeworld) mapOf(ownerEmpire!!.id to 100) else emptyMap(),
-                guardian = when {
-                    !settings.guardiansEnabled -> null
-                    sysName == "Orion" -> PlanetGuardian("Guardian of Orion", power = 180, rewardBc = 2500)
-                    wormholeTarget == null && !isHomeworld && i >= systemCount / 2 && i % 7 == 3 ->
-                        PlanetGuardian("Ancient War Drone", power = 90, rewardBc = 900)
-                    wormholeTarget == null && !isHomeworld && i >= systemCount / 2 && i % 7 == 5 ->
-                        PlanetGuardian("Derelict Battlestation", power = 120, rewardBc = 1400)
-                    else -> null
-                }
+                guardian = sysGuardian,
+                traderPost = traderPost
             )
         }
 
@@ -2466,6 +2515,13 @@ object GameEngine {
             pendingTutorial = step
         }
 
+        // Roadmap 3.10: rogue trader posts refresh their deal slots each turn.
+        systems = systems.map { sys ->
+            if (sys.traderPost != null && sys.traderPost.buyersThisTurn.isNotEmpty())
+                sys.copy(traderPost = sys.traderPost.copy(buyersThisTurn = emptyList()))
+            else sys
+        }.toMutableList()
+
         val nextState = state.copy(
             turn = nextTurn,
             playerEmpireId = firstPlayerId,
@@ -3059,14 +3115,17 @@ object GameEngine {
             val explosive = custom?.components?.contains("weapon_plasma") == true
             val hull = custom?.hull ?: HullSize.entries.firstOrNull { it.name.equals(fs.designId, true) } ?: HullSize.DESTROYER
             val hullDef = GameData.SHIP_HULLS.getValue(hull)
+            // Roadmap 5.2: racial hulls inherit their base class behavior.
+            val hullClass = GameData.hullClassOf(hull)
             val vetMult = 1.0 + (fs.vetLevel * 0.12)
-            val baseHp = ((custom?.hp ?: hullDef.hp) * vetMult).roundToInt()
-            var baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6)
+            // Roadmap 5.2: racial hulls carry built-in combat bonuses (custom designs already price them in).
+            val baseHp = ((custom?.hp ?: (hullDef.hp + hullDef.bonusHp)) * vetMult).roundToInt()
+            var baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6 + hullDef.bonusAttack)
             // VALHALLA doctrine (roadmap #3): battleship/dreadnought firepower +15%.
-            if (atkEmp?.race == RaceId.VALHALLA_ENGINES && (hull == HullSize.BATTLESHIP || hull == HullSize.DREADNOUGHT)) {
+            if (atkEmp?.race == RaceId.VALHALLA_ENGINES && (hullClass == HullSize.BATTLESHIP || hullClass == HullSize.DREADNOUGHT)) {
                 baseAtk = (baseAtk * 1.15).roundToInt()
             }
-            val baseDef = custom?.defense ?: (hullDef.defaultSlots * 4)
+            val baseDef = custom?.defense ?: (hullDef.defaultSlots * 4 + hullDef.bonusDefense)
             val maxShd = (30 * atkShieldMod + idx * 10).roundToInt()
             TacticalUnit(
                 id = "atk_${idx + 1}",
@@ -3086,8 +3145,8 @@ object GameEngine {
                 shieldRegen = 10,
                 attack = (baseAtk * atkMod * vetMult).roundToInt(),
                 defense = (baseDef * atkDefMod).roundToInt(),
-                range = if (hull == HullSize.DREADNOUGHT || hull == HullSize.BATTLESHIP) 5 else 4,
-                speed = (if (hull == HullSize.SCOUT || hull == HullSize.DESTROYER) 3 else 2) + atkSpdBonus + (if (atkEmp?.race == RaceId.SOLARIX) 1 else 0),
+                range = if (hullClass == HullSize.DREADNOUGHT || hullClass == HullSize.BATTLESHIP) 5 else 4,
+                speed = (if (hullClass == HullSize.SCOUT || hullClass == HullSize.DESTROYER) 3 else 2) + atkSpdBonus + (if (atkEmp?.race == RaceId.SOLARIX) 1 else 0),
                 special = custom?.special ?: SpecialModule.NONE,
                 damageType = if (explosive) DamageType.EXPLOSIVE else DamageType.STANDARD,
                 pointDefense = if (custom?.special == SpecialModule.POINT_DEFENSE) 30 else 0,
@@ -3138,12 +3197,15 @@ object GameEngine {
             val explosive = custom?.components?.contains("weapon_plasma") == true
             val hull = custom?.hull ?: HullSize.entries.firstOrNull { it.name.equals(fs.designId, true) } ?: HullSize.DESTROYER
             val hullDef = GameData.SHIP_HULLS.getValue(hull)
-            var baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6)
+            // Roadmap 5.2: racial hulls inherit their base class behavior.
+            val hullClass = GameData.hullClassOf(hull)
+            // Roadmap 5.2: racial hulls carry built-in combat bonuses (custom designs already price them in).
+            var baseAtk = custom?.attack ?: (hullDef.defaultSlots * 6 + hullDef.bonusAttack)
             // VALHALLA doctrine: +15% on capital hulls (defender spawn).
-            if (defEmp?.race == RaceId.VALHALLA_ENGINES && (hull == HullSize.BATTLESHIP || hull == HullSize.DREADNOUGHT)) {
+            if (defEmp?.race == RaceId.VALHALLA_ENGINES && (hullClass == HullSize.BATTLESHIP || hullClass == HullSize.DREADNOUGHT)) {
                 baseAtk = (baseAtk * 1.15).roundToInt()
             }
-            val baseDef = custom?.defense ?: (hullDef.defaultSlots * 4)
+            val baseDef = custom?.defense ?: (hullDef.defaultSlots * 4 + hullDef.bonusDefense)
             defUnits.add(
                 TacticalUnit(
                     id = "def_${idx + 1}",
@@ -3153,8 +3215,8 @@ object GameEngine {
                     hull = hull,
                     x = 7,
                     y = (1 + idx * 2) % 7,
-                    hp = custom?.hp ?: hullDef.hp,
-                    maxHp = custom?.hp ?: hullDef.hp,
+                    hp = custom?.hp ?: (hullDef.hp + hullDef.bonusHp),
+                    maxHp = custom?.hp ?: (hullDef.hp + hullDef.bonusHp),
                     shield = 120,
                     maxShield = 30,
                     shieldFacings = formationShieldFacings((30 * (1.0 + (defEmp?.bonuses?.shieldBonus ?: 0.0) + (defEmp?.let { techCount(it, "field_5", "field_6", "field_10", "field_21") * 0.20 + (if (hasArtifact(it, "art_shieldgen")) 0.15 else 0.0) } ?: 0.0) + (if (defEmp?.race == RaceId.AETHERION) 0.10 else 0.0))).roundToInt().coerceAtLeast(10), facing = 3, defFormation),
@@ -3163,8 +3225,8 @@ object GameEngine {
                     damageType = if (explosive) DamageType.EXPLOSIVE else DamageType.STANDARD,
                     attack = (baseAtk * defMod).roundToInt(),
                     defense = (baseDef * defDefMod).roundToInt(),
-                    range = if (hull == HullSize.DREADNOUGHT || hull == HullSize.BATTLESHIP) 5 else 4,
-                    speed = if (hull == HullSize.SCOUT || hull == HullSize.DESTROYER) 3 else 2
+                    range = if (hullClass == HullSize.DREADNOUGHT || hullClass == HullSize.BATTLESHIP) 5 else 4,
+                    speed = if (hullClass == HullSize.SCOUT || hullClass == HullSize.DESTROYER) 3 else 2
                 )
             )
         }
