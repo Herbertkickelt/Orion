@@ -533,6 +533,12 @@ object GameEngine {
         }
     }
 
+    /** Roadmap 3.2: luxury resources currently enjoyed by an empire. */
+    fun luxuryBonuses(state: GameState, empireId: String): List<LuxuryDef> =
+        state.systems.flatMap { it.planets }
+            .filter { it.owner == empireId && it.luxuryYield != null }
+            .mapNotNull { p -> GameData.LUXURY_RESOURCES.firstOrNull { it.id == p.luxuryYield } }
+
     fun applyArtifact(state: GameState, empireId: String, artifact: ArtifactDef): GameState {
         val updated = state.empires.map { emp ->
             if (emp.id != empireId) emp else emp.copy(
@@ -921,6 +927,12 @@ object GameEngine {
 
         val spectralPool = StarSpectralClass.entries
         val rarities = listOf("Neutronium", "Xenon", "Antimatter", null, null, null)
+        // Roadmap 3.2: luxury resource pool (12 luxuries + gaps, deterministic stride).
+        val luxuryPool = listOf(
+            null, "lux_silks", null, "lux_spices", "lux_chrono", null, "lux_orchids", null, "lux_coral",
+            "lux_psi", null, "lux_honey", "lux_wine", null, "lux_ivory", null, "lux_truffles",
+            "lux_pearls", null, "lux_lace", null, null
+        )
 
         val systems = (0 until systemCount).map { i ->
             val sysName = systemNames.getOrNull(i) ?: "Sector ${i + 1}"
@@ -966,6 +978,7 @@ object GameEngine {
                     cultureScore = if (isHomeworld) 60 else 10,
                     buildings = if (isHomeworld) listOf(BuildingType.FACTORY, BuildingType.RESEARCH_LAB) else emptyList(),
                     rarityYield = if (!isHomeworld) rarities[(i + pIdx) % rarities.size] else null,
+                    luxuryYield = if (!isHomeworld) luxuryPool[(i * 2 + pIdx * 3 + 5) % luxuryPool.size] else null,
                     landmark = landmark
                 )
             }
@@ -1290,6 +1303,15 @@ object GameEngine {
 
             // Colonies
             val enslavementActive = emp.activePolicies.contains(PolicyEdict.ENSLAVEMENT)
+            // Roadmap 3.2: luxury resource yields — owning a colony grants the passive.
+            val ownedLuxuries = systems.flatMap { it.planets }
+                .filter { it.owner == emp.id && it.luxuryYield != null }
+                .mapNotNull { p -> GameData.LUXURY_RESOURCES.firstOrNull { it.id == p.luxuryYield } }
+            val luxMorale = ownedLuxuries.sumOf { it.morale }
+            val luxResearch = ownedLuxuries.sumOf { it.research }
+            val luxTrade = ownedLuxuries.sumOf { it.trade }
+            val luxGrowth = ownedLuxuries.sumOf { it.growth }.toFloat()
+            val luxEspionage = ownedLuxuries.sumOf { it.espionage }
             // Roadmap 1.6: terror occupation doctrine (stacks with ENSLAVEMENT effects).
             val terrorOccupation = emp.conquestPolicy == ConquestPolicy.TERROR
             val liberationDoctrine = emp.conquestPolicy == ConquestPolicy.LIBERATION
@@ -1365,12 +1387,12 @@ object GameEngine {
                         (planet.pollution + max(0, (rawPollution * (if (emp.researchedTechs.contains("planet_9")) 0.8 else 1.0)).roundToInt() - 8 - buildingCleanup)).coerceIn(0, 100)
                     }
                     val bioAscend = if (emp.researchedTechs.contains("planet_4")) 15 else 0
-                    val targetMorale = (100 - emp.taxRate / 2 - nextPollution / 3 + buildingCulture / 3 + govMorale + polMorale + bioAscend).coerceIn(25, 100)
+                    val targetMorale = (100 - emp.taxRate / 2 - nextPollution / 3 + buildingCulture / 3 + govMorale + polMorale + bioAscend + luxMorale).coerceIn(25, 100)
                     var nextMorale = targetMorale
 
                     val growthChance = when (emp.category) {
-                        RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
-                        RaceCategory.MECHANICAL -> (0.16f + (planet.prodAlloc + buildingProd) / 240f + emp.bonuses.growth.toFloat())
+                        RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + luxGrowth + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
+                        RaceCategory.MECHANICAL -> (0.16f + (planet.prodAlloc + buildingProd) / 240f + emp.bonuses.growth.toFloat() + luxGrowth)
                         RaceCategory.SEMI_MECHANICAL -> (0.15f + (planet.foodAlloc + planet.prodAlloc) / 420f + emp.bonuses.growth.toFloat() - nextPollution / 400f)
                     } .let {
                         (it + techCount(emp, "planet_5", "planet_6") * 0.05f +
@@ -1667,7 +1689,7 @@ object GameEngine {
             val obsidianDiscount = if (emp.race == RaceId.OBSIDIAN_WALKERS) 0.15 else 0.0
             val fleetUpkeep = ((fleetUpkeepRaw + overCommandLimit * 3) * (1.0 + emp.bonuses.upkeepMod + govUpkeep + (if (armsLimitActive) 0.15 else 0.0) - obsidianDiscount) * (1.0 - logisticsAdmirals * 0.10)).roundToInt().coerceAtLeast(0)
             val outpostCount = systems.count { it.outpostOwnerId == emp.id }
-            val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus + techCount(emp, "comp_10", "prop_4", "prop_29") * 0.10 +
+            val tradeRouteIncome = (emp.tradeRoutes.sumOf { it.value } * (1.0 + emp.bonuses.trade + govTrade + polTrade + luxTrade + (if (freeTradeActive) 0.15 else 0.0) + emp.personality.tradeBonus + techCount(emp, "comp_10", "prop_4", "prop_29") * 0.10 +
                 (if (emp.race == RaceId.ORION_SYNDICATE) 0.25 else 0.0) + (if (emp.race == RaceId.AURELIA_ARISTOCRACY) 0.10 else 0.0)) * (if (senate.enactedLaws.contains("res_sanctions") && senate.sanctionedEmpireIds.contains(emp.id)) 0.7 else 1.0)).roundToInt() +
                 outpostCount * 2 +
                 systems.sumOf { s -> s.planets.count { it.owner == emp.id && it.specialization == PlanetSpecialization.TRADE } } * 15
@@ -1692,6 +1714,7 @@ object GameEngine {
 
             val rpMult = 1.0 + emp.bonuses.research + govRes + polRes + leadSciBonus + openSciBonus +
                 emp.researchPactPartners.size * 0.08 +
+                luxResearch +
                 techCount(emp, "comp_5", "comp_9") * 0.10 + (if (hasArtifact(emp, "art_archive")) 0.10 else 0.0) +
                 (if (emp.race == RaceId.PSILON) 0.15 else 0.0)
             val rpBase = totalRpGain + emp.researchedTechs.size * 4
@@ -1722,7 +1745,7 @@ object GameEngine {
             }
             summary.addAll(stalledShips)
 
-            val epGain = (totalEpGain * (1.0 + emp.bonuses.espionageBonus + polShadow + techCount(emp, "comp_16") * 0.15 +
+            val epGain = (totalEpGain * (1.0 + emp.bonuses.espionageBonus + luxEspionage + polShadow + techCount(emp, "comp_16") * 0.15 +
                 (if (emp.race == RaceId.ZEEDIAN) 0.35 else 0.0) + (if (emp.race == RaceId.VESPERA) 0.25 else 0.0))).roundToInt()
             val netBc = totalBcDelta + tradeRouteIncome + colonialFundIncome + (tradeRouteIncome * alliedTradeBonus).roundToInt() - fleetUpkeep
             val nextScore = (colonyCount * 50) + (updatedResearched.size * 35) + (empFleets.sumOf { f -> f.ships.sumOf { it.count } } * 15) + ((emp.bc + netBc) / 25)

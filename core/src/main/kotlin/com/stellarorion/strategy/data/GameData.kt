@@ -89,6 +89,22 @@ object GameData {
         Leader("ldr_sci_orion", "Curator Talos", LeaderRole.SCIENTIST, 1, 0, "+20% Research & +15 EP/turn", 0.20, 190, favoredRaces = listOf(RaceId.ORION_SYNDICATE, RaceId.XENO_GRAFT))
     )
 
+    /** Roadmap 3.2: 12 luxury resources with empire-wide passive bonuses. */
+    val LUXURY_RESOURCES: List<LuxuryDef> = listOf(
+        LuxuryDef("lux_silks", "Aurora Silks", "Aurora-Seide", "Soft light-weave: +5 colony morale target", morale = 5),
+        LuxuryDef("lux_spices", "Void Spices", "Void-Gewuerze", "Exotic aromatics: +10% trade income", trade = 0.10),
+        LuxuryDef("lux_chrono", "Chrono Crystals", "Chrono-Kristalle", "Time-tuned lattices: +8% research output", research = 0.08),
+        LuxuryDef("lux_orchids", "Titan Orchids", "Titan-Orchideen", "Colossal blooms: +10% population growth", growth = 0.10),
+        LuxuryDef("lux_coral", "Stellar Coral", "Sternen-Koralle", "Living reefs: +3 morale, +5% trade", morale = 3, trade = 0.05),
+        LuxuryDef("lux_psi", "Psi Blossoms", "Psi-Blueeten", "Thought-sensitive pollen: +15% espionage", espionage = 0.15),
+        LuxuryDef("lux_honey", "Fusion Honey", "Fusionshonig", "Radiant nectar: +4 morale, +4% growth", morale = 4, growth = 0.04),
+        LuxuryDef("lux_wine", "Obsidian Wine", "Obsidian-Wein", "Vintage volcanic vintage: +5 morale", morale = 5),
+        LuxuryDef("lux_ivory", "Quantum Ivory", "Quantum-Elfenbein", "Entangled tusks: +5% research, +5% trade", research = 0.05, trade = 0.05),
+        LuxuryDef("lux_truffles", "Helix Truffles", "Helix-Truffel", "Spiral fungi: +8% growth, +2 morale", growth = 0.08, morale = 2),
+        LuxuryDef("lux_pearls", "Plasma Pearls", "Plasma-Perlen", "Magnetic luster: +8% trade", trade = 0.08),
+        LuxuryDef("lux_lace", "Neutron Lace", "Neutron-Spitze", "Dense filaments: +4% research, +2 morale", research = 0.04, morale = 2)
+    )
+
     /** Roadmap 5.3: forced starting governments per race (MoO2 lore).
      *  Empires may still reform their government later via the diplomacy screen. */
     val RACIAL_GOVERNMENTS: Map<RaceId, GovernmentType> = mapOf(

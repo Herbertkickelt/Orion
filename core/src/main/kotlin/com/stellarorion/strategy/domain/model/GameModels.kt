@@ -335,6 +335,8 @@ data class Planet(
     val morale: Int = 85,
     val autoGovernor: Boolean = false,
     val rarityYield: String? = null,
+    /** Roadmap 3.2: luxury resource id this colony yields (empire-wide passive bonus). */
+    val luxuryYield: String? = null,
     val landmark: String? = null,
     val blockadedBy: String? = null,
     /** Economic focus chosen by the governor: boosts one output channel. */
@@ -344,6 +346,20 @@ data class Planet(
 )
 
 /** Planet economic focus (roadmap #23). */
+/** Roadmap 3.2: luxury resource — empire-wide passive bonus for owning a yielding colony. */
+@Serializable
+data class LuxuryDef(
+    val id: String,
+    val name: String,
+    val nameDe: String?,
+    val desc: String,
+    val morale: Int = 0,
+    val research: Double = 0.0,
+    val trade: Double = 0.0,
+    val growth: Double = 0.0,
+    val espionage: Double = 0.0
+)
+
 @Serializable
 enum class PlanetSpecialization(val en: String, val de: String) {
     NONE("Balanced", "Ausbalanciert"),

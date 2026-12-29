@@ -942,7 +942,7 @@ private fun SystemInspectorContent(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(planet.name, fontWeight = FontWeight.Bold, color = OrionColors.TextPrimary)
                             Text(
-                                "${planet.type.name} • ${planet.mineralRichness.name} • Pop ${planet.pops.size}/${planet.maxPopulation}${planet.rarityYield?.let { " • $it" } ?: ""}",
+                                "${planet.type.name} • ${planet.mineralRichness.name} • Pop ${planet.pops.size}/${planet.maxPopulation}${planet.rarityYield?.let { " • $it" } ?: ""}${planet.luxuryYield?.let { lid -> " • ⚘ ${GameData.LUXURY_RESOURCES.firstOrNull { it.id == lid }?.name ?: lid}" } ?: ""}",
                                 style = MonoNumericStyle.copy(fontSize = 11.sp),
                                 color = OrionColors.TextSecondary
                             )

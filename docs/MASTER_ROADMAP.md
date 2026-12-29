@@ -44,7 +44,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | # | Feature | Status | Aufwand | Beschreibung |
 |---|---|---|---|---|
 | 3.1 | **Trade Fleets** | 🆕 | mittel | Sichtbare Frachter zwischen Handelspartnern |
-| 3.2 | **Luxury Resources** | 🆕 | mittel | 10+ Luxus-Ressourcen mit Imperiums-Bonus (Aurora Silks: +10% Moral) |
+| 3.2 | **Luxury Resources** | ✅ | mittel | 10+ Luxus-Ressourcen mit Imperiums-Bonus (Aurora Silks: +10% Moral) |
 | 3.3 | **Trade Route Piracy** | 🆕 | mittel | Piraten spawnen an Routen, könnnen gejagt werden |
 | 3.4 | **Galactic Market Fluctuation** | ✅ | gering | Preise ändern sich mit Krieg/Frieden/Events |
 | 3.5 | **Black Market** | ✅ | gering | Illegale Käufe: +30% Menge, -10% Reputation |
