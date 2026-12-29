@@ -12,6 +12,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -359,6 +361,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                 textContentColor = OrionColors.TextSecondary,
                 title = { Text(str.proposalTitle) },
                 text = {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
                         "${fromEmp?.name ?: "An empire"} proposes a ${prop.kind.title}.\n\n" +
                             when (prop.kind) {
@@ -373,6 +376,7 @@ fun StellarOrionApp(vm: GameViewModel) {
                                 }
                             }
                     )
+                    }
                 },
                 confirmButton = {
                     Button(onClick = { vm.resolveProposal(true) }) {

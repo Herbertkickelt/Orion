@@ -841,7 +841,7 @@ private fun SystemInspectorContent(
                 val isRally = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId }?.rallySystemId == system.id
                 OutlinedButton(
                     onClick = { onSetRallyPoint(system.id) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     border = BorderStroke(1.dp, if (isRally) OrionColors.EmeraldSuccess else OrionColors.AmberGold)
                 ) {
                     Text(
@@ -854,7 +854,7 @@ private fun SystemInspectorContent(
             if (canOutpost) {
                 OutlinedButton(
                     onClick = { onFoundOutpost(system.id) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     border = BorderStroke(1.dp, OrionColors.IndigoAccent)
                 ) {
                     Text(str.foundOutpost, color = OrionColors.IndigoAccent, fontSize = 12.sp)
@@ -928,7 +928,7 @@ private fun SystemInspectorContent(
             OutlinedButton(
                 onClick = { onBuildMiningStation(system.id) },
                 enabled = (fleetInOrbit || isPlayerOwned) && (playerEmpire?.bc ?: 0) >= 100,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 border = BorderStroke(1.dp, OrionColors.AmberGold)
             ) {
                 Text("Build Asteroid Mining Rig (100 BC • +10 Alloys/t)", fontSize = 12.sp, color = OrionColors.AmberGold)

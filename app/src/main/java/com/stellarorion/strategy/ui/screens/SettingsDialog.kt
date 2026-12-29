@@ -193,7 +193,7 @@ fun SettingsDialog(
                         Spacer(Modifier.height(4.dp))
                         OutlinedButton(
                             onClick = { onUpdate(AppPreferences()) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
                         ) {
                             Text(str.resetDefaults, color = OrionColors.CrimsonDanger)

@@ -238,7 +238,7 @@ fun MultiplayerDialog(
                                 }
                                 OutlinedButton(
                                     onClick = onDisconnect,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                     border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
                                 ) {
                                     Text(str.disconnectSession, color = OrionColors.CrimsonDanger)
@@ -912,7 +912,7 @@ fun InvasionDialog(
                             val active = invasion.tactic == tac
                             OutlinedButton(
                                 onClick = { onSetTactic(tac) },
-                                modifier = Modifier.weight(1f).heightIn(min = 40.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 border = BorderStroke(1.dp, if (active) accent else OrionColors.BorderSubtle),
                                 contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
@@ -923,7 +923,7 @@ fun InvasionDialog(
                     if (invasion.bombardmentAvailable) {
                         OutlinedButton(
                             onClick = onFundEquipment,
-                            modifier = Modifier.heightIn(min = 44.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, OrionColors.AmberGold)
                         ) {
                             Icon(Icons.Default.Bolt, contentDescription = null, tint = OrionColors.AmberGold, modifier = Modifier.size(16.dp))
@@ -931,7 +931,7 @@ fun InvasionDialog(
                         }
                         OutlinedButton(
                             onClick = onBombard,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, OrionColors.AmberGold)
                         ) {
                             Text("Orbital Bombardment (Break Shield + Garrison)", fontSize = 11.sp, color = OrionColors.AmberGold)
@@ -1176,7 +1176,7 @@ fun SaveLoadDialog(
                 }
 
                 item {
-                    OutlinedButton(onClick = { showCrossPlatform = !showCrossPlatform }, modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)) {
+                    OutlinedButton(onClick = { showCrossPlatform = !showCrossPlatform }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(str.crossSync)
@@ -1190,7 +1190,7 @@ fun SaveLoadDialog(
                                 if (canSaveCurrentGame) {
                                     Button(
                                         onClick = { clipboard.setText(AnnotatedString(onExportJson())) },
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                     ) {
                                         Text(str.copyJson)
                                     }
@@ -1205,7 +1205,7 @@ fun SaveLoadDialog(
                                 Button(
                                     onClick = { if (onImportJson(importText)) onDismiss() },
                                     enabled = importText.isNotBlank(),
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 ) {
                                     Text(str.importJson)
                                 }
@@ -1269,7 +1269,7 @@ fun CodexDialog(
                     listOf("Races (28)", "Hulls (8)", "Tech", "Trophies", "Charts", "Meta").forEachIndexed { idx, title ->
                         OutlinedButton(
                             onClick = { tab = idx },
-                            modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, if (tab == idx) accent else OrionColors.BorderSubtle),
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {

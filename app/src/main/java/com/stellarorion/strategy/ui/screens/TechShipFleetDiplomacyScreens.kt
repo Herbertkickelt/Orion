@@ -270,7 +270,7 @@ private fun FilterTabButton(label: String, selected: Boolean, onClick: () -> Uni
     val accent = LocalHudAccent.current
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 44.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
         border = BorderStroke(1.dp, if (selected) accent else OrionColors.BorderSubtle),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) accent.copy(alpha = 0.16f) else OrionColors.PanelSlate),
         contentPadding = PaddingValues(horizontal = 12.dp)
@@ -533,7 +533,7 @@ fun FleetScreen(
                         val sysName = gameState.systems.firstOrNull { it.id == sysId }?.name ?: sysId
                         Button(
                             onClick = { onMergeSystemFleets(sysId) },
-                            modifier = Modifier.heightIn(min = 44.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = OrionColors.AmberGold, contentColor = Color(0xFF1A1000))
                         ) {
                             Icon(Icons.Default.MergeType, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -709,14 +709,14 @@ fun DiplomacyScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { onVoteSenate(true) },
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OrionColors.EmeraldSuccess, contentColor = Color(0xFF02160E))
                             ) {
                                 Text("${str.voteAye} (w+${GameEngine.senateVoteWeight(player, gameState.systems, gameState.senate.presidentEmpireId)})", fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                             Button(
                                 onClick = { onVoteSenate(false) },
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OrionColors.CrimsonDanger, contentColor = Color.White)
                             ) {
                                 Text("${str.voteNay} (w+${GameEngine.senateVoteWeight(player, gameState.systems, gameState.senate.presidentEmpireId)})", fontWeight = FontWeight.Bold, maxLines = 1)
@@ -772,11 +772,11 @@ fun DiplomacyScreen(
                                 mod < 0.95 -> OrionColors.EmeraldSuccess
                                 else -> OrionColors.TextSecondary
                             }
-                            OutlinedButton(onClick = { onTradeMarket(key, true, false) }, modifier = Modifier.heightIn(min = 42.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                            OutlinedButton(onClick = { onTradeMarket(key, true, false) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
                                 Text("Buy ${key.replaceFirstChar { it.uppercase() }} ($buyPrice BC)", fontSize = 11.sp, color = OrionColors.EmeraldSuccess)
                                 Text(trend, fontSize = 11.sp, color = trendColor)
                             }
-                            OutlinedButton(onClick = { onTradeMarket(key, false, false) }, modifier = Modifier.heightIn(min = 42.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                            OutlinedButton(onClick = { onTradeMarket(key, false, false) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
                                 Text("Sell $key ($sellPrice BC)", fontSize = 11.sp, color = OrionColors.AmberGold)
                             }
                         }
@@ -791,7 +791,7 @@ fun DiplomacyScreen(
                             val stock = player.consumables[item.name] ?: 0
                             OutlinedButton(
                                 onClick = { onBuyConsumable(item) },
-                                modifier = Modifier.heightIn(min = 42.dp),
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 border = BorderStroke(1.dp, OrionColors.EmeraldSuccess.copy(alpha = 0.6f)),
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
@@ -800,7 +800,7 @@ fun DiplomacyScreen(
                             OutlinedButton(
                                 onClick = { onUseConsumable(item) },
                                 enabled = stock > 0,
-                                modifier = Modifier.heightIn(min = 42.dp),
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 border = BorderStroke(1.dp, if (stock > 0) OrionColors.AmberGold else OrionColors.BorderSubtle),
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
@@ -818,7 +818,7 @@ fun DiplomacyScreen(
                             val buyPrice = GameEngine.marketBuyCost(key, gameState.market)
                             OutlinedButton(
                                 onClick = { onTradeMarket(key, true, true) },
-                                modifier = Modifier.heightIn(min = 42.dp),
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 border = BorderStroke(1.dp, OrionColors.CrimsonDanger.copy(alpha = 0.6f)),
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
@@ -858,7 +858,7 @@ fun DiplomacyScreen(
                             val active = player.activePolicies.contains(edict)
                             OutlinedButton(
                                 onClick = { onTogglePolicy(edict) },
-                                modifier = Modifier.heightIn(min = 42.dp),
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 border = BorderStroke(1.dp, if (active) OrionColors.EmeraldSuccess else OrionColors.BorderSubtle),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = if (active) OrionColors.EmeraldSuccess.copy(alpha = 0.16f) else Color.Transparent
@@ -907,7 +907,7 @@ fun DiplomacyScreen(
                                     Button(
                                         onClick = { onHireLeader(cand.id) },
                                         enabled = player.bc >= cand.hireCostBc,
-                                        modifier = Modifier.heightIn(min = 44.dp),
+                                        modifier = Modifier.heightIn(min = 48.dp),
                                         contentPadding = PaddingValues(horizontal = 10.dp)
                                     ) {
                                         Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -968,7 +968,7 @@ fun DiplomacyScreen(
                         if (status == DiplomaticStatus.WAR) {
                             Button(
                                 onClick = { onProposePeace(rival.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OrionColors.EmeraldSuccess, contentColor = Color(0xFF02160E))
                             ) {
                                 Icon(Icons.Default.Handshake, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -978,7 +978,7 @@ fun DiplomacyScreen(
                         } else {
                             Button(
                                 onClick = { onDeclareWar(rival.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OrionColors.CrimsonDanger, contentColor = Color.White)
                             ) {
                                 Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -988,7 +988,7 @@ fun DiplomacyScreen(
                         }
 
                         if (status != DiplomaticStatus.ALLIANCE && status != DiplomaticStatus.WAR) {
-                            OutlinedButton(onClick = { onFormAlliance(rival.id) }, modifier = Modifier.weight(1f).heightIn(min = 46.dp)) {
+                            OutlinedButton(onClick = { onFormAlliance(rival.id) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                                 Text("Alliance", fontSize = 12.sp, maxLines = 1)
                             }
                         }
@@ -997,7 +997,7 @@ fun DiplomacyScreen(
                             // A pact keeps the rival from declaring war while it holds.
                             OutlinedButton(
                                 onClick = { onSignNonAggressionPact(rival.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 border = BorderStroke(1.dp, OrionColors.IndigoAccent)
                             ) {
                                 Text("Pact", fontSize = 12.sp, color = OrionColors.IndigoAccent, maxLines = 1)
@@ -1007,7 +1007,7 @@ fun DiplomacyScreen(
                         OutlinedButton(
                             onClick = { onSignTradeTreaty(rival.id) },
                             enabled = !hasTrade && status != DiplomaticStatus.WAR,
-                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, OrionColors.AmberGold)
                         ) {
                             Text(
@@ -1026,7 +1026,7 @@ fun DiplomacyScreen(
                         OutlinedButton(
                             onClick = { onProposeResearchPact(rival.id) },
                             enabled = !hasResearch && status != DiplomaticStatus.WAR,
-                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, OrionColors.EmeraldSuccess)
                         ) {
                             Text(
@@ -1041,7 +1041,7 @@ fun DiplomacyScreen(
                         OutlinedButton(
                             onClick = { onSignMilitaryAccess(rival.id) },
                             enabled = !hasAccess && status != DiplomaticStatus.WAR,
-                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, OrionColors.IndigoAccent)
                         ) {
                             Text(
@@ -1055,7 +1055,7 @@ fun DiplomacyScreen(
                         OutlinedButton(
                             onClick = { onBreakTreaty(rival.id) },
                             enabled = hasTrade || hasResearch || hasAccess || status == DiplomaticStatus.NON_AGGRESSION || status == DiplomaticStatus.ALLIANCE,
-                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
                         ) {
                             Text(str.breakTreaty, color = OrionColors.CrimsonDanger, fontSize = if (isWide) 12.sp else 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1098,7 +1098,7 @@ fun DiplomacyScreen(
                     if (status != DiplomaticStatus.WAR) {
                         OutlinedButton(
                             onClick = { onDenounce(rival.id) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, OrionColors.CrimsonDanger)
                         ) {
                             Text("Denounce", color = OrionColors.CrimsonDanger, fontSize = 11.sp)

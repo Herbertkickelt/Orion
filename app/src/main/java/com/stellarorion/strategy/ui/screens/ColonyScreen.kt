@@ -389,7 +389,7 @@ private fun ColonyDetailHub(
                             val active = planet.specialization == spec
                             OutlinedButton(
                                 onClick = { onSetSpecialization(planet.systemId, planet.id, spec) },
-                                modifier = Modifier.heightIn(min = 40.dp),
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 border = BorderStroke(1.dp, if (active) accent else OrionColors.BorderSubtle),
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
@@ -416,7 +416,7 @@ private fun ColonyDetailHub(
                     if (planet.type != PlanetType.GAIA && playerEmpire.researchedTechs.contains("planet_3")) {
                         OutlinedButton(
                             onClick = { onQueueTerraform(planet.id) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, OrionColors.EmeraldSuccess)
                         ) {
                             Icon(Icons.Default.Public, contentDescription = null, tint = OrionColors.EmeraldSuccess)
@@ -488,7 +488,7 @@ private fun ColonyDetailHub(
                     val selected = buildCategoryTab == idx
                     OutlinedButton(
                         onClick = { buildCategoryTab = idx },
-                        modifier = Modifier.heightIn(min = 46.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
                         border = BorderStroke(1.dp, if (selected) accent else OrionColors.BorderSubtle),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) accent.copy(alpha = 0.16f) else Color.Transparent),
                         contentPadding = PaddingValues(horizontal = 10.dp)

@@ -489,7 +489,7 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
     val accent = LocalHudAccent.current
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 40.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
         border = BorderStroke(1.dp, if (selected) accent else OrionColors.BorderSubtle),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (selected) accent.copy(alpha = 0.18f) else OrionColors.PanelSlate
@@ -738,7 +738,7 @@ private fun CustomRaceBuilderPanel(
                     val active = config.category == cat
                     OutlinedButton(
                         onClick = { onChange(config.copy(category = cat)) },
-                        modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         border = BorderStroke(1.dp, if (active) accent else OrionColors.BorderSubtle),
                         contentPadding = PaddingValues(horizontal = 4.dp)
                     ) {
@@ -788,7 +788,7 @@ private fun CustomRaceBuilderPanel(
                 Button(
                     onClick = onSave,
                     enabled = usedPicks <= maxPicks,
-                    modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
@@ -874,7 +874,7 @@ private fun CampaignConfigPanel(
                         val active = galaxySize == size
                         OutlinedButton(
                             onClick = { onGalaxySizeChange(size) },
-                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, if (active) accent else OrionColors.BorderSubtle),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (active) accent.copy(alpha = 0.16f) else Color.Transparent
@@ -901,7 +901,7 @@ private fun CampaignConfigPanel(
                         val active = galaxyShape == shape
                         OutlinedButton(
                             onClick = { onGalaxyShapeChange(shape) },
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, if (active) OrionColors.IndigoAccent else OrionColors.BorderSubtle),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (active) OrionColors.IndigoAccent.copy(alpha = 0.18f) else Color.Transparent
@@ -922,7 +922,7 @@ private fun CampaignConfigPanel(
                         val active = difficulty == diff
                         OutlinedButton(
                             onClick = { onDifficultyChange(diff) },
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, if (active) OrionColors.AmberGold else OrionColors.BorderSubtle),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (active) OrionColors.AmberGold.copy(alpha = 0.16f) else Color.Transparent
@@ -946,7 +946,7 @@ private fun CampaignConfigPanel(
                         val active = researchMode == rm
                         OutlinedButton(
                             onClick = { onResearchModeChange(rm) },
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, if (active) accent else OrionColors.BorderSubtle),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (active) accent.copy(alpha = 0.16f) else Color.Transparent
