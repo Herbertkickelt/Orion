@@ -15,9 +15,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PrecisionManufacturing
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -67,6 +74,7 @@ fun TitleSetupScreen(
     var selectedRace by remember { mutableStateOf(RaceId.TERRAN) }
     var selectedSubspeciesId by remember { mutableStateOf<String?>("terran_core") }
     var categoryFilter by remember { mutableStateOf<RaceCategory?>(null) }
+    var raceSearchQuery by remember { mutableStateOf("") }
 
     var customConfig by remember {
         mutableStateOf(
@@ -172,7 +180,7 @@ fun TitleSetupScreen(
                         color = accent
                     )
                     Text(
-                        text = "28 Civilizations • Cross-Platform LAN • AGSL Shaders",
+                        text = "${RaceId.entries.size - 1} Civilizations • Cross-Platform LAN • AGSL Shaders",
                         style = MaterialTheme.typography.labelMedium,
                         color = OrionColors.TextSecondary
                     )
@@ -222,6 +230,8 @@ fun TitleSetupScreen(
                             selectedRace = selectedRace,
                             categoryFilter = categoryFilter,
                             onFilterChange = { categoryFilter = it },
+                            searchQuery = raceSearchQuery,
+                            onSearchQueryChange = { raceSearchQuery = it },
                             onSelect = { r ->
                                 selectedRace = r
                                 selectedSubspeciesId = GameData.RACES[r]?.subspecies?.firstOrNull()?.id
@@ -282,6 +292,8 @@ fun TitleSetupScreen(
                     selectedRace = selectedRace,
                     categoryFilter = categoryFilter,
                     onFilterChange = { categoryFilter = it },
+                    searchQuery = raceSearchQuery,
+                    onSearchQueryChange = { raceSearchQuery = it },
                     onSelect = { r ->
                         selectedRace = r
                         selectedSubspeciesId = GameData.RACES[r]?.subspecies?.firstOrNull()?.id
@@ -343,59 +355,130 @@ private fun RaceSelectionSection(
     selectedRace: RaceId,
     categoryFilter: RaceCategory?,
     onFilterChange: (RaceCategory?) -> Unit,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
     onSelect: (RaceId) -> Unit
 ) {
     val accent = LocalHudAccent.current
-    Text(
-        text = "SELECT IMPERIAL CIVILIZATION (28 RACES + CUSTOM)",
-        style = MaterialTheme.typography.labelMedium,
-        color = accent
-    )
+    val lang = LocalAppLanguage.current
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        CategoryChip("All (29)", categoryFilter == null && selectedRace != RaceId.CUSTOM) {
-            onFilterChange(null)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "CHOOSE YOUR CIVILIZATION",
+                style = MaterialTheme.typography.labelMedium,
+                color = accent,
+                modifier = Modifier.weight(1f)
+            )
         }
-        RaceCategory.entries.forEach { cat ->
-            CategoryChip(cat.displayName, categoryFilter == cat) {
-                onFilterChange(cat)
-            }
-        }
-        CategoryChip("Custom Builder", selectedRace == RaceId.CUSTOM) {
-            onFilterChange(null)
-            onSelect(RaceId.CUSTOM)
-        }
-    }
 
-    val races = remember(categoryFilter) {
-        RaceId.entries
-            .map { GameData.RACES.getValue(it) }
-            .filter { r ->
-                if (categoryFilter == null) true
-                else r.id == RaceId.CUSTOM || r.category == categoryFilter
-            }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        races.chunked(2).forEach { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                pair.forEach { race ->
-                    RaceCard(
-                        race = race,
-                        selected = race.id == selectedRace,
-                        onClick = { onSelect(race.id) },
-                        modifier = Modifier.weight(1f)
-                    )
+        // Search field: filter by name / leader (roadmap UX).
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onSearchQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Search by name or leader…", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = OrionColors.TextSecondary) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { onSearchQueryChange("") }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Delete, contentDescription = "Clear", tint = OrionColors.TextSecondary, modifier = Modifier.size(16.dp))
+                    }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = accent,
+                unfocusedBorderColor = OrionColors.BorderSubtle,
+                focusedContainerColor = OrionColors.PanelSlate,
+                unfocusedContainerColor = OrionColors.PanelSlate,
+                focusedTextColor = OrionColors.TextPrimary,
+                unfocusedTextColor = OrionColors.TextPrimary,
+                cursorColor = accent
+            )
+        )
+
+        // Category filter chips with dynamic counts.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val total = RaceId.entries.size
+            CategoryChip("All ($total)", categoryFilter == null && selectedRace != RaceId.CUSTOM) {
+                onFilterChange(null)
+            }
+            RaceCategory.entries.forEach { cat ->
+                val count = GameData.RACES.values.count { it.category == cat }
+                CategoryChip("${cat.displayName} ($count)", categoryFilter == cat) {
+                    onFilterChange(cat)
+                }
+            }
+            CategoryChip("Custom Builder", selectedRace == RaceId.CUSTOM) {
+                onFilterChange(null)
+                onSelect(RaceId.CUSTOM)
+            }
+        }
+
+        val races = remember(categoryFilter, searchQuery) {
+            val query = searchQuery.trim().lowercase()
+            RaceId.entries
+                .map { GameData.RACES.getValue(it) }
+                .filter { r ->
+                    val matchesCategory = categoryFilter == null || r.id == RaceId.CUSTOM || r.category == categoryFilter
+                    val matchesQuery = query.isBlank() ||
+                        r.name.lowercase().contains(query) ||
+                        r.leader.lowercase().contains(query) ||
+                        r.adjective.lowercase().contains(query)
+                    matchesCategory && matchesQuery
+                }
+        }
+
+        if (races.isEmpty()) {
+            Surface(
+                color = OrionColors.PanelSlate,
+                border = BorderStroke(1.dp, OrionColors.BorderSubtle),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "No civilization matches \"${searchQuery.trim()}\" — try another name.",
+                    modifier = Modifier.padding(14.dp),
+                    color = OrionColors.TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        } else {
+            if (races.size < RaceId.entries.size) {
+                Text(
+                    "${races.size} of ${RaceId.entries.size} shown",
+                    style = MonoNumericStyle.copy(fontSize = 10.sp),
+                    color = OrionColors.TextSecondary
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                races.chunked(2).forEach { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        pair.forEach { race ->
+                            RaceCard(
+                                race = race,
+                                selected = race.id == selectedRace,
+                                onClick = { onSelect(race.id) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
@@ -406,7 +489,7 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
     val accent = LocalHudAccent.current
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 42.dp),
+        modifier = Modifier.heightIn(min = 40.dp),
         border = BorderStroke(1.dp, if (selected) accent else OrionColors.BorderSubtle),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (selected) accent.copy(alpha = 0.18f) else OrionColors.PanelSlate
@@ -417,6 +500,7 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RaceCard(
     race: RaceTrait,
@@ -428,75 +512,121 @@ private fun RaceCard(
     val accent = Color(race.colorHex)
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         color = if (selected) OrionColors.SurfaceElevated else OrionColors.PanelSlate,
         border = BorderStroke(
             width = if (selected) 2.dp else 1.dp,
             color = if (selected) accent else OrionColors.BorderSubtle
         ),
-        shape = RoundedCornerShape(10.dp)
+        shape = RoundedCornerShape(12.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (race.id == RaceId.CUSTOM) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(accent.copy(alpha = 0.22f))
-                        .border(1.dp, accent, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Tune, contentDescription = "Custom Race", tint = accent)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (race.id == RaceId.CUSTOM) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(accent.copy(alpha = 0.22f))
+                            .border(1.dp, accent, RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Tune, contentDescription = "Custom Race", tint = accent)
+                    }
+                } else {
+                    Image(
+                        painter = painterResource(id = portraitResForRace(race.id, race.category)),
+                        contentDescription = race.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, accent, RoundedCornerShape(8.dp))
+                    )
                 }
-            } else {
-                Image(
-                    painter = painterResource(id = portraitResForRace(race.id, race.category)),
-                    contentDescription = race.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, accent, RoundedCornerShape(8.dp))
-                )
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = race.localizedName(lang),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = OrionColors.TextPrimary,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (selected) {
+                            Icon(Icons.Default.Check, contentDescription = "Selected", tint = accent, modifier = Modifier.size(15.dp))
+                        }
+                    }
+                    Text(
+                        text = "${race.category.displayName} • ${race.leader}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = accent
+                    )
+                }
             }
 
-            Column(modifier = Modifier.weight(1f)) {
+            // Playstyle flavor (2 lines) instead of cryptic stat soup.
+            if (race.id != RaceId.CUSTOM) {
                 Text(
-                    text = race.localizedName(lang),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = OrionColors.TextPrimary
-                )
-                Text(
-                    text = "${race.category.displayName} • ${race.leader}",
-                    style = MaterialTheme.typography.labelMedium,
+                    text = race.localizedDescription(lang),
                     fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = accent
-                )
-                val bonusText = buildString {
-                    if (race.bonuses.research != 0.0) append("RES ${(race.bonuses.research * 100).roundToInt()}% ")
-                    if (race.bonuses.production != 0.0) append("PRD ${(race.bonuses.production * 100).roundToInt()}% ")
-                    if (race.bonuses.combat != 0.0) append("CMB ${(race.bonuses.combat * 100).roundToInt()}% ")
-                    if (race.bonuses.trade != 0.0) append("TRD ${(race.bonuses.trade * 100).roundToInt()}% ")
-                    if (race.bonuses.growth != 0.0) append("GRW ${(race.bonuses.growth * 100).roundToInt()}% ")
-                }.trim()
-                Text(
-                    text = bonusText.ifBlank { "Custom Trait Matrix" },
-                    style = MonoNumericStyle.copy(fontSize = 10.sp),
+                    lineHeight = 13.sp,
                     color = OrionColors.TextSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+
+            // Concrete trait pills: icon + signed percent (green/red).
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                race.bonuses.research.takeIf { it != 0.0 }?.let { RaceStatPill(Icons.Default.Science, "Research", it) }
+                race.bonuses.production.takeIf { it != 0.0 }?.let { RaceStatPill(Icons.Default.PrecisionManufacturing, "Prod", it) }
+                race.bonuses.combat.takeIf { it != 0.0 }?.let { RaceStatPill(Icons.Default.MilitaryTech, "Combat", it) }
+                race.bonuses.trade.takeIf { it != 0.0 }?.let { RaceStatPill(Icons.Default.SwapHoriz, "Trade", it) }
+                race.bonuses.growth.takeIf { it != 0.0 }?.let { RaceStatPill(Icons.Default.TrendingUp, "Growth", it) }
+                race.bonuses.shieldBonus.takeIf { it != 0.0 }?.let { RaceStatPill(Icons.Default.Shield, "Shields", it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RaceStatPill(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: Double) {
+    val positive = value > 0
+    val color = if (positive) OrionColors.EmeraldSuccess else OrionColors.CrimsonDanger
+    Surface(
+        color = color.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(11.dp))
+            Text(
+                "${if (positive) "+" else ""}${(value * 100).roundToInt()}% $label",
+                fontSize = 10.sp,
+                color = color,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -519,12 +649,22 @@ private fun SubspeciesSelectorPanel(
                 style = MaterialTheme.typography.labelMedium,
                 color = OrionColors.AmberGold
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "Pick a starting branch — it defines your first colonies' strengths.",
+                fontSize = 10.sp,
+                color = OrionColors.TextSecondary
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 race.subspecies.forEach { sub ->
                     val active = selectedSubId == sub.id
                     Surface(
                         modifier = Modifier
-                            .weight(1f)
+                            .width(168.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .clickable { onSelectSub(sub.id) },
                         color = if (active) OrionColors.SurfaceElevated else OrionColors.SpaceBlack,
@@ -751,7 +891,12 @@ private fun CampaignConfigPanel(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(str.galaxyTopology, style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    GalaxyShape.entries.forEach { shape ->
+                    listOf(
+                        GalaxyShape.SPIRAL to "Spiral",
+                        GalaxyShape.RING to "Ring",
+                        GalaxyShape.CLUSTER to "Cluster",
+                        GalaxyShape.ELLIPTICAL to "Elliptical"
+                    ).forEach { (shape, label) ->
                         val active = galaxyShape == shape
                         OutlinedButton(
                             onClick = { onGalaxyShapeChange(shape) },
@@ -762,7 +907,7 @@ private fun CampaignConfigPanel(
                             ),
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
-                            Text(shape.name.take(6), fontSize = 11.sp, color = if (active) OrionColors.IndigoAccent else OrionColors.TextSecondary, maxLines = 1)
+                            Text(label, fontSize = 10.sp, color = if (active) OrionColors.IndigoAccent else OrionColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -782,7 +927,7 @@ private fun CampaignConfigPanel(
                                 containerColor = if (active) OrionColors.AmberGold.copy(alpha = 0.16f) else Color.Transparent
                             )
                         ) {
-                            Text(diff.name, fontSize = 11.sp, color = if (active) OrionColors.AmberGold else OrionColors.TextSecondary)
+                            Text(diff.name.lowercase().replaceFirstChar { c -> c.uppercase() }, fontSize = 11.sp, color = if (active) OrionColors.AmberGold else OrionColors.TextSecondary)
                         }
                     }
                 }
