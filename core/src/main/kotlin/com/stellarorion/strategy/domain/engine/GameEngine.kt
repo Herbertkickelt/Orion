@@ -1961,7 +1961,9 @@ object GameEngine {
 
         // 2.5 Roadmap 3.3: trade lane piracy — unescorted routes get raided
         // (warships in orbit at either endpoint hunt the raiders and prevent losses).
-        empires = processTradeRaids(empires, systems, fleets, nextTurn, logs).toMutableList()
+        val raidedEmpires = processTradeRaids(empires, systems, fleets, nextTurn, logs)
+        empires.clear()
+        empires.addAll(raidedEmpires)
 
         // Credit guardian salvage to the victors.
         if (guardianRewards.isNotEmpty()) {
