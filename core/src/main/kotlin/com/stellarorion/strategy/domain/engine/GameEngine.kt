@@ -308,6 +308,20 @@ object GameEngine {
         return state.copy(empires = updated)
     }
 
+    // ==================== CONQUEST DOCTRINE (roadmap 1.6) ====================
+
+    /** Conquest doctrine shifts galactic opinion: LIBERATION +5, TERROR -5 relations with everyone. */
+    fun applyConquestDiplomacy(state: GameState, conquerorId: String): GameState {
+        val conqueror = state.empires.firstOrNull { it.id == conquerorId } ?: return state
+        val shift = if (conqueror.conquestPolicy == ConquestPolicy.TERROR) -5 else 5
+        return state.copy(
+            empires = state.empires.map { e ->
+                if (e.id == conquerorId) e
+                else e.copy(relations = e.relations + (conquerorId to ((e.relations[conquerorId] ?: 50) + shift).coerceIn(0, 100)))
+            }
+        )
+    }
+
     // ==================== COMBAT PREVIEW (roadmap #21) ====================
 
     data class CombatPreview(
@@ -645,6 +659,8 @@ object GameEngine {
                 colorHex = trait.colorHex,
                 isPlayer = false,
                 personality = AiPersonality.entries[(idx + 1) % AiPersonality.entries.size],
+                // Roadmap 1.6: warmongering AI regimes rule by fear, diplomats liberate.
+                conquestPolicy = if (AiPersonality.entries[(idx + 1) % AiPersonality.entries.size].warThresholdDelta >= 10) ConquestPolicy.TERROR else ConquestPolicy.LIBERATION,
                 bc = if (settings.difficulty == Difficulty.HARD) 1300 else 950,
                 alloys = 140,
                 bonuses = GameData.combineBonuses(trait.bonuses, sub)
@@ -954,6 +970,9 @@ object GameEngine {
 
             // Colonies
             val enslavementActive = emp.activePolicies.contains(PolicyEdict.ENSLAVEMENT)
+            // Roadmap 1.6: terror occupation doctrine (stacks with ENSLAVEMENT effects).
+            val terrorOccupation = emp.conquestPolicy == ConquestPolicy.TERROR
+            val liberationDoctrine = emp.conquestPolicy == ConquestPolicy.LIBERATION
             var unrestProdMult = 1.0
             var colonyCount = 0
             systems = systems.map { sys ->
@@ -1075,9 +1094,10 @@ object GameEngine {
                     }
 
                     // Occupation unrest (roadmap #17): conquered populations simmer.
-                    if (planet.occupied) {
-                        var unrestMorale = targetMorale - (if (enslavementActive) 12 else 0)
-                        if (enslavementActive) unrestProdMult += 0.20
+                    // Roadmap 1.6: LIBERATION doctrine assimilates occupied colonies — no unrest at all.
+                    if (planet.occupied && !liberationDoctrine) {
+                        var unrestMorale = targetMorale - (if (enslavementActive || terrorOccupation) 12 else 0)
+                        if (enslavementActive || terrorOccupation) unrestProdMult += 0.20
                         if (engineRandom.nextFloat() < 0.20f) {
                             unrestMorale -= 8
                             logs.add("Turn $nextTurn: Unrest on occupied ${planet.name} (-8 morale).")
@@ -1095,8 +1115,13 @@ object GameEngine {
                             }
                         }
                         nextMorale = unrestMorale.coerceIn(10, 100)
-                        // Assimilation (roadmap #9): stable occupation converts foreign pops.
-                        if (nextMorale >= 50 && newPops.any { it.species != emp.race } && engineRandom.nextFloat() < 0.15f) {
+                    }
+
+                    // Assimilation (roadmap #9): stable occupation converts foreign pops.
+                    // Roadmap 1.6: LIBERATION converts twice as fast, TERROR occupation rarely.
+                    if (planet.occupied && nextMorale >= 50 && newPops.any { it.species != emp.race }) {
+                        val convertChance = if (liberationDoctrine) 0.30f else 0.15f
+                        if (engineRandom.nextFloat() < convertChance) {
                             var converted = false
                             newPops = newPops.map { p ->
                                 if (!converted && p.species != emp.race) { converted = true; p.copy(species = emp.race) } else p
@@ -1133,7 +1158,7 @@ object GameEngine {
                         (if (emp.race == RaceId.SYLVARI && (planet.type == PlanetType.TERRAN || planet.type == PlanetType.GAIA)) 2 else 0)
 
                     if (curBuild != null) {
-                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (if (senate.enactedLaws.contains("res_trade_league")) 1.10 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10 + (if (hasArtifact(emp, "art_factory")) 0.10 else 0.0) + (if (planet.occupied && enslavementActive) 0.20 else 0.0) + (if (emp.race == RaceId.NEXIS_CYBORG) 0.10 else 0.0)) * unrestProdMult).roundToInt())
+                        val prodRaw = max(6, ((popCount * 6 + buildingProd + (planet.prodAlloc / 3)) * richnessMult * (1.0 + emp.bonuses.production + govProd + polProd + govBonus + landmarkBonus) * blockadeMult * moraleFactor * (if (planet.specialization == PlanetSpecialization.FACTORY) 1.25 else 1.0) * (if (senate.enactedLaws.contains("res_trade_league")) 1.10 else 1.0) * (1.0 + techCount(emp, "const_4", "const_5", "const_11") * 0.10 + (if (hasArtifact(emp, "art_factory")) 0.10 else 0.0) + (if (planet.occupied && (enslavementActive || terrorOccupation)) 0.20 else 0.0) + (if (emp.race == RaceId.NEXIS_CYBORG) 0.10 else 0.0)) * unrestProdMult).roundToInt())
                         val nextProg = curBuild.progress + prodRaw
                         if (nextProg >= curBuild.cost) {
                             var completed = true
@@ -1248,7 +1273,7 @@ object GameEngine {
                         currentBuild = curBuild,
                         buildQueue = nextQueue,
                         pollution = nextPollution,
-                        morale = if (planet.occupied) nextMorale else targetMorale,
+                        morale = if (planet.occupied && !liberationDoctrine) nextMorale else targetMorale,
                         blockadedBy = hostileBlockader
                     )
                 }
@@ -2272,7 +2297,7 @@ object GameEngine {
                                         systems = systems.map { s ->
                                             if (s.id != targetSys.id) s
                                             else s.copy(planets = s.planets.map { p ->
-                                                if (p.id == raidTarget.id) p.copy(owner = emp.id, morale = 50, currentBuild = null, buildQueue = emptyList(), blockadedBy = null) else p
+                                                if (p.id == raidTarget.id) p.copy(owner = emp.id, morale = if (emp.conquestPolicy == ConquestPolicy.TERROR) 50 else 75, currentBuild = null, buildQueue = emptyList(), blockadedBy = null) else p
                                             })
                                         }.toMutableList()
                                         logs.add("Turn $turnNum [INVASION]: ${emp.name} conquered ${raidTarget.name} from ${humans.firstOrNull { it.id == defenderId }?.name ?: defenderId}!")

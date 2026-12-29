@@ -115,6 +115,13 @@ enum class PolicyEdict(val title: String, val desc: String, val upkeepBc: Int) {
     ENSLAVEMENT("Occupation Drills", "Occupied colonies: +20% production, -12 morale, unrest risk", 18)
 }
 
+/** Roadmap 1.6: conquest doctrine — how conquered populations are treated. */
+@Serializable
+enum class ConquestPolicy(val displayName: String, val desc: String) {
+    LIBERATION("Liberation Doctrine", "Conquered colonies integrate fast: +25 morale, no occupation unrest, +5 relations on conquest"),
+    TERROR("Terror Occupation", "Conquered colonies: +20% production, -12 morale, unrest risk, -5 relations on conquest")
+}
+
 @Serializable
 enum class LeaderRole(val displayName: String) {
     ADMIRAL("Fleet Admiral"),
@@ -621,6 +628,8 @@ data class Empire(
     val antimatter: Int = 5,
     val taxRate: Int = 20,
     val government: GovernmentType = GovernmentType.OLIGARCHY,
+    /** Roadmap 1.6: doctrine applied to freshly conquered colonies. */
+    val conquestPolicy: ConquestPolicy = ConquestPolicy.LIBERATION,
     val activePolicies: List<PolicyEdict> = emptyList(),
     val leaders: List<Leader> = emptyList(),
     val availableLeaders: List<Leader> = emptyList(),

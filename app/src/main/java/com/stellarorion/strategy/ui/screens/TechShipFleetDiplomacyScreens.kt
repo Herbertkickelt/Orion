@@ -605,6 +605,7 @@ fun DiplomacyScreen(
     onSetTaxRate: (Int) -> Unit,
     onSetGovernment: (GovernmentType) -> Unit,
     onTogglePolicy: (PolicyEdict) -> Unit,
+    onSetConquestPolicy: (ConquestPolicy) -> Unit,
     onHireLeader: (String) -> Unit
 ) {
     val accent = LocalHudAccent.current
@@ -722,6 +723,13 @@ fun DiplomacyScreen(
                             FilterTabButton(gov.name.replace("_", " "), player.government == gov) { onSetGovernment(gov) }
                         }
                     }
+                    Text("CONQUEST DOCTRINE", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.CrimsonDanger)
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ConquestPolicy.entries.forEach { pol ->
+                            FilterTabButton(pol.displayName, player.conquestPolicy == pol) { onSetConquestPolicy(pol) }
+                        }
+                    }
+                    Text(player.conquestPolicy.desc, fontSize = 12.sp, color = OrionColors.TextSecondary)
                     Text("ACTIVE POLICY EDICTS (${player.activePolicies.size}/3)", style = MaterialTheme.typography.labelMedium, fontSize = 10.sp, color = OrionColors.AmberGold)
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         PolicyEdict.entries.forEach { edict ->

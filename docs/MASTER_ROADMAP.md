@@ -16,7 +16,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 1.3 | **Federation System** | 🆕 | groß | Multi-Imperium-Föderation: Präsident, gemeinsame Flotte, geteilter Sieg |
 | 1.4 | **Ship Component Gates** | 🆕 | mittel | Komponenten an strategische Vorkommen koppeln (Neutronium → Neutronium-Panzer) |
 | 1.5 | **Ascension Paths** | 🆕 | groß | 4 Pfade: Technological / Biological / Psionic / Synthetic (Stellaris Utopia) |
-| 1.6 | **Befreiung vs Terror** | 🔶 | mittel | Eroberungs-Politik: Befreiung (Moral+100, Diplo+) vs Terror (Prod+20%, Rep−) |
+| 1.6 | **Befreiung vs Terror** | ✅ | mittel | Eroberungs-Politik: Befreiung (Moral+, Diplo+, Assimilation ×2) vs Terror (Prod+20%, Rep−) |
 | 1.7 | **Political Parties** | 🆕 | mittel | Interne Fraktionen mit Zufriedenheit und Forderungen (ES2 Political Parties) |
 | 1.8 | **Ship Hull Upgrade Paths** | 🆕 | mittel | Per-Hull 3 Stufen: Destroyer → Heavy Destroyer → Nova Destroyer |
 

@@ -495,6 +495,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    /** Roadmap 1.6: conquest doctrine toggle (Liberation vs Terror). */
+    fun setConquestPolicy(policy: ConquestPolicy) {
+        sound.playClick()
+        val state = _gameState.value
+        _gameState.value = state.copy(
+            empires = state.empires.map { emp ->
+                if (emp.id != state.playerEmpireId) emp else emp.copy(conquestPolicy = policy)
+            }
+        )
+        logMessage("Conquest doctrine set to ${policy.displayName}.")
+    }
+
     fun hireLeader(leaderId: String) {
         sound.playVictory()
         val state = _gameState.value
@@ -1813,6 +1825,9 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         sound.playClick()
         val state = _gameState.value
         val attacker = state.empires.firstOrNull { it.id == inv.attackerEmpireId }
+        // Roadmap 1.6: conquest doctrine — LIBERATION integrates (75 morale), TERROR occupies (50, unrest).
+        val terror = attacker?.conquestPolicy == ConquestPolicy.TERROR
+        val conquestMorale = if (terror) 50 else 75
         // The transports that carried the troops are spent, win or lose.
         var remaining = inv.transportsCommitted
         val updatedFleets = state.fleets.mapNotNull { f ->
@@ -1840,12 +1855,14 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
                         val newPops = p.pops.ifEmpty {
                             listOf(PopUnit("pop_${UUID.randomUUID().toString().take(6)}", attacker?.race ?: RaceId.TERRAN, PopJob.WORKER, 75))
                         }
-                        p.copy(owner = inv.attackerEmpireId, pops = newPops, morale = 50, currentBuild = null, buildQueue = emptyList(), blockadedBy = null)
+                        p.copy(owner = inv.attackerEmpireId, pops = newPops, morale = conquestMorale, occupied = terror, currentBuild = null, buildQueue = emptyList(), blockadedBy = null)
                     } else p
                 }
             )
         }
-        _gameState.value = state.copy(systems = updatedSystems, fleets = updatedFleets, activeInvasion = null)
+        var nextState = state.copy(systems = updatedSystems, fleets = updatedFleets, activeInvasion = null)
+        if (inv.success) nextState = GameEngine.applyConquestDiplomacy(nextState, inv.attackerEmpireId)
+        _gameState.value = nextState
         if (inv.success) {
             unlockAchievement("first_invasion")
             logMessage("Conquered colony in ${systemName(inv.systemId)} via ground invasion!")

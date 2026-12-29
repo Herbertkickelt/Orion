@@ -655,6 +655,7 @@ private fun ActiveTabViewport(
             onSetTaxRate = { vm.setTaxRate(it) },
             onSetGovernment = { vm.setGovernment(it) },
             onTogglePolicy = { vm.togglePolicy(it) },
+            onSetConquestPolicy = { vm.setConquestPolicy(it) },
             onHireLeader = { vm.hireLeader(it) }
         )
     }
