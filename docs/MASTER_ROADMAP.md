@@ -93,17 +93,17 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | # | Feature | Status | Aufwand | Beschreibung |
 |---|---|---|---|---|
 | 6.1 | **Planet Rotation** | ✅ | gering | Tag/Nacht-Terminator mit animierter Grenze |
-| 6.2 | **Ship Damage States** | 🆕 | gering | Sichtbare Schäden (Brände, Rauch) bei HP < 50% |
+| 6.2 | **Ship Damage States** | ✅ | gering | Sichtbare Schäden (Brände, Rauch) bei HP < 50% |
 | 6.3 | **Explosion Particles** | ✅ | gering | Trümmer + Schockwelle (implementiert in Batch S) |
 | 6.4 | **Fleet Movement Trails** | ✅ | gering | Verblassende Schweife hinter Flotten |
 | 6.5 | **Combat Backgrounds** | 🆕 | mittel | System-abhängige Kulisse (Asteroiden, Gaswolke, Planet) |
 | 6.6 | **Ship 3D Preview** | 🆕 | mittel | Rotierbares Modell im Designer |
-| 6.7 | **Research Breakthrough Animation** | 🆕 | gering | Labor-Icon pulsiert bei Durchbruch |
-| 6.8 | **Colony Selection Pulse** | 🔶 | winzig | Aktive Kolonie pulsiert mit Imperiumsfarbe |
+| 6.7 | **Research Breakthrough Animation** | ✅ | gering | Labor-Icon pulsiert bei Durchbruch |
+| 6.8 | **Colony Selection Pulse** | ✅ | winzig | Aktive Kolonie pulsiert mit Imperiumsfarbe |
 | 6.9 | **Resource Glow Icons** | ✅ | gering | Neutronium pulsiert, Xenon funkelt |
 | 6.10 | **Warp Jump Effect** | ✅ | gering | Blaulicht + Streifen bei Flottenankunft |
 | 6.11 | **Star Spectral Colors** | ✅ | gering | O/B blau, F/G gelb, K/M orange |
-| 6.12 | **UI Transition Animations** | 🆕 | gering | Panel-Slide statt hartem Wechsel |
+| 6.12 | **UI Transition Animations** | ✅ | gering | Panel-Slide statt hartem Wechsel |
 
 ---
 

@@ -1,5 +1,6 @@
 package com.stellarorion.strategy.ui.components
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -337,6 +338,13 @@ fun TacticalCombatDialog(
     val enemyUnits = combat.units.filter { it.empireId != playerEmpireId }
     val activeAttacker = playerUnits.firstOrNull { it.id == selectedUnitId }
     var gridSize by remember { mutableStateOf(IntSize(1, 1)) }
+    // Roadmap 6.2: damage-state flicker driver (fires + smoke on crippled hulls).
+    val damagePhase by rememberInfiniteTransition(label = "damage_flicker").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(950, easing = LinearEasing), RepeatMode.Restart),
+        label = "damagePhase"
+    )
 
     Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
@@ -526,6 +534,28 @@ fun TacticalCombatDialog(
                                     close()
                                 }
                                 drawPath(path = hullPath, color = if (u.empStunned) OrionColors.IndigoAccent else color)
+
+                            // Roadmap 6.2: visible damage states — flickering fires + rising smoke
+                            // once the hull drops below 50%; second smoke column below 25%.
+                            if (u.hp < u.maxHp * 0.5f) {
+                                val flicker = 0.3f + 0.45f * abs(sin(damagePhase * 2f * PI.toFloat() + u.x + u.y))
+                                drawCircle(Color(0xFFFF6600).copy(alpha = flicker), radius = 3.6f, center = Offset(cx - 4f, cy + 5f))
+                                drawCircle(Color(0xFFFFAA00).copy(alpha = flicker * 0.85f), radius = 2.2f, center = Offset(cx + 3f, cy - 6f))
+                                val rise = (damagePhase * 7f) % 7f
+                                drawCircle(
+                                    Color(0xFF94A3B8).copy(alpha = 0.32f * (1f - rise / 7f)),
+                                    radius = 2.6f + rise * 0.45f,
+                                    center = Offset(cx + 2f, cy - 10f - rise)
+                                )
+                                if (u.hp < u.maxHp * 0.25f) {
+                                    val rise2 = (damagePhase * 7f + 3.5f) % 7f
+                                    drawCircle(
+                                        Color(0xFF64748B).copy(alpha = 0.30f * (1f - rise2 / 7f)),
+                                        radius = 2.4f + rise2 * 0.5f,
+                                        center = Offset(cx - 5f, cy - 8f - rise2)
+                                    )
+                                }
+                            }
                             }
                         }
                     }

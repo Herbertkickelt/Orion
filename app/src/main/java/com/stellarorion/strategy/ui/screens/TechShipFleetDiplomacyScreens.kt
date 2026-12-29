@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -71,17 +72,47 @@ fun TechTreeScreen(
         else GameData.TECHNOLOGIES.filter { it.category == selectedCategory }
     }
 
+    // Roadmap 6.7: breakthrough pulse — the research card flashes when a project completes.
+    var prevTechCount by remember { mutableStateOf(player.researchedTechs.size) }
+    var breakthroughFlash by remember { mutableStateOf(false) }
+    LaunchedEffect(player.researchedTechs.size) {
+        if (player.researchedTechs.size > prevTechCount) {
+            breakthroughFlash = true
+            kotlinx.coroutines.delay(3000)
+            breakthroughFlash = false
+        }
+        prevTechCount = player.researchedTechs.size
+    }
+    val breakthroughGlow by rememberInfiniteTransition(label = "breakthrough").animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "breakthroughGlow"
+    )
+
     Column(
         modifier = Modifier.fillMaxSize().padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         val activeTech = GameData.TECHNOLOGIES.firstOrNull { it.id == player.currentTechId }
         Surface(
-            color = OrionColors.PanelSlate,
-            border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
+            color = if (breakthroughFlash) OrionColors.SurfaceElevated else OrionColors.PanelSlate,
+            border = BorderStroke(
+                if (breakthroughFlash) 2.dp else 1.dp,
+                if (breakthroughFlash) OrionColors.EmeraldSuccess.copy(alpha = 0.4f + 0.6f * breakthroughGlow)
+                else accent.copy(alpha = 0.5f)
+            ),
             shape = RoundedCornerShape(10.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (breakthroughFlash) {
+                    Text(
+                        text = "\u2713 RESEARCH BREAKTHROUGH!",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OrionColors.EmeraldSuccess.copy(alpha = 0.5f + 0.5f * breakthroughGlow),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

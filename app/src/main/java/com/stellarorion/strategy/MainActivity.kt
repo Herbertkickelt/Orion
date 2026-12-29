@@ -3,6 +3,13 @@ package com.stellarorion.strategy
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -588,7 +595,16 @@ private fun ActiveTabViewport(
     onPreviewCombat: (String, String) -> Unit,
     flyToSystemId: String? = null
 ) {
-    when (activeTab) {
+    // Roadmap 6.12: animated panel transitions instead of hard tab switches.
+    AnimatedContent(
+        targetState = activeTab,
+        transitionSpec = {
+            (fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 20 })
+                .togetherWith(fadeOut(tween(150)) + slideOutVertically(tween(190)) { it / 20 })
+        },
+        label = "tab_switch"
+    ) { tab ->
+    when (tab) {
         AppTab.STARMAP -> StarmapScreen(
             gameState = gameState,
             selectedSystemId = selectedSystemId,
@@ -668,6 +684,7 @@ private fun ActiveTabViewport(
             onSetConquestPolicy = { vm.setConquestPolicy(it) },
             onHireLeader = { vm.hireLeader(it) }
         )
+    }
     }
 }
 

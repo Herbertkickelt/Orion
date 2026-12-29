@@ -43,9 +43,11 @@ import com.stellarorion.strategy.ui.techName
 import com.stellarorion.strategy.ui.LocalAppStrings
 import com.stellarorion.strategy.ui.localizedName
 import com.stellarorion.strategy.ui.localized
+import com.stellarorion.strategy.ui.LocalAnimationsEnabled
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
+import androidx.compose.animation.core.*
 import kotlin.math.roundToInt
 
 @Composable
@@ -188,10 +190,19 @@ fun ColonyScreen(
 @Composable
 private fun ColonySelectorItem(planet: Planet, selected: Boolean, onClick: () -> Unit) {
     val accent = LocalHudAccent.current
+    // Roadmap 6.8: the active colony breathes with the HUD accent color.
+    val animationsEnabled = LocalAnimationsEnabled.current
+    val pulseAlpha by rememberInfiniteTransition(label = "colony_pulse").animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "colonyPulseAlpha"
+    )
+    val borderAlpha = if (selected && animationsEnabled) pulseAlpha else if (selected) 0.9f else 1f
     Surface(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick),
         color = if (selected) OrionColors.SurfaceElevated else OrionColors.SpaceBlack,
-        border = BorderStroke(1.dp, if (selected) accent else OrionColors.BorderSubtle),
+        border = BorderStroke(1.dp, if (selected) accent.copy(alpha = borderAlpha) else OrionColors.BorderSubtle),
         shape = RoundedCornerShape(8.dp)
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
