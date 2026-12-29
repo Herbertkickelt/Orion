@@ -57,8 +57,8 @@ class CombatSplashTest {
             )
         )
         val after = GameEngine.resolveTacticalAttack(state, "atk_1", "def_1")
-        // rawDmg = 60 - 30/3 = 50; splash = max(4, 35% of 50) = 17 hull damage (no shields).
-        assertEquals(23, after.units.first { it.id == "def_2" }.hp)
+        // rawDmg = 60 - 30/3 = 50; splash = max(4, round(35% of 50)) = 18 hull damage (no shields).
+        assertEquals(22, after.units.first { it.id == "def_2" }.hp)
         assertTrue(after.log.last().contains("SPLASH"))
         assertEquals("SPLASH", after.lastActionType)
     }
@@ -88,9 +88,9 @@ class CombatSplashTest {
         )
         val after = GameEngine.resolveTacticalAttack(state, "atk_1", "def_1")
         val victim = after.units.first { it.id == "def_2" }
-        // 17 splash fully absorbed by the NORTH facing toward the blast: 4*30 - 17 = 103.
+        // 18 splash fully absorbed by the NORTH facing toward the blast: 4*30 - 18 = 102.
         assertEquals(40, victim.hp)
-        assertEquals(103, victim.shield)
+        assertEquals(102, victim.shield)
     }
 
     @Test
