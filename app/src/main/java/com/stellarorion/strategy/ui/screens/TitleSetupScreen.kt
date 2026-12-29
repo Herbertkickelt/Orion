@@ -235,7 +235,8 @@ fun TitleSetupScreen(
                             onSelect = { r ->
                                 selectedRace = r
                                 selectedSubspeciesId = GameData.RACES[r]?.subspecies?.firstOrNull()?.id
-                            }
+                            },
+                            columns = if (isWide) 3 else 2
                         )
                         if (selectedRace == RaceId.CUSTOM) {
                             CustomRaceBuilderPanel(
@@ -297,7 +298,8 @@ fun TitleSetupScreen(
                     onSelect = { r ->
                         selectedRace = r
                         selectedSubspeciesId = GameData.RACES[r]?.subspecies?.firstOrNull()?.id
-                    }
+                    },
+                    columns = if (isWide) 3 else 2
                 )
                 if (selectedRace == RaceId.CUSTOM) {
                     CustomRaceBuilderPanel(
@@ -357,7 +359,9 @@ private fun RaceSelectionSection(
     onFilterChange: (RaceCategory?) -> Unit,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
-    onSelect: (RaceId) -> Unit
+    onSelect: (RaceId) -> Unit,
+    /** Audit #5: 3 columns on wide screens cut the setup scroll distance. */
+    columns: Int = 2
 ) {
     val accent = LocalHudAccent.current
     val lang = LocalAppLanguage.current
@@ -463,7 +467,7 @@ private fun RaceSelectionSection(
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                races.chunked(2).forEach { pair ->
+                races.chunked(columns).forEach { pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
