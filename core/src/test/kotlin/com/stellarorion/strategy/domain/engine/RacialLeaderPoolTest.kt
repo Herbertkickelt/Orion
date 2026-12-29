@@ -26,7 +26,7 @@ class RacialLeaderPoolTest {
         val pool = GameData.racialLeaderPool(RaceId.TERRAN, Random(7))
         val ids = pool.map { it.id }
         // Terran has 4 favored candidates (diplomats & admiralty); exactly 2 slots are guaranteed.
-        assertTrue(ids.count { RaceId.TERRAN in it.favoredRaces } == 2, "expected exactly 2 Terran-favored recruits: $ids")
+        assertTrue(pool.count { RaceId.TERRAN in it.favoredRaces } == 2, "expected exactly 2 Terran-favored recruits: $ids")
         assertTrue(ids.size == 4)
     }
 
