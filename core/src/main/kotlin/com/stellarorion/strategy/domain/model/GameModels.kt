@@ -553,8 +553,21 @@ data class SenateResolution(
     val votesAgainst: Int = 0,
     val playerVoted: Boolean = false,
     /** Turn the resolution was brought to the floor; auto-resolves next turn. */
-    val sessionTurn: Int = 0
+    val sessionTurn: Int = 0,
+    /** Roadmap 2.2: motion tier — higher tiers need broader council approval. */
+    val tier: SenateTier = SenateTier.RESOLUTION
 )
+
+/** Roadmap 2.2: Resolution >50% • Directive ≥2/3 • Galactic Law ≥4/5 (exact integer fractions). */
+@Serializable
+enum class SenateTier(val label: String, val num: Int, val den: Int) {
+    RESOLUTION("Resolution", 1, 2),
+    DIRECTIVE("Directive", 2, 3),
+    LAW("Galactic Law", 4, 5);
+
+    /** Rounded-up approval percentage for UI display. */
+    val thresholdPct: Int get() = (num * 100 + den - 1) / den
+}
 
 @Serializable
 data class SenateState(

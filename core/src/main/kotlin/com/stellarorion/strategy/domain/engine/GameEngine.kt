@@ -63,22 +63,31 @@ object GameEngine {
         "Girtab" to StarSpectralClass.BLUE_O, "Enif" to StarSpectralClass.ORANGE_K
     )
 
+    /** Roadmap 2.2: senate motions carry a tier — Resolution >50%, Directive ≥2/3, Law ≥4/5. */
+    private data class SenateMotion(val id: String, val title: String, val desc: String, val tier: SenateTier)
+
     private val senatePool = listOf(
-        Triple("res_free_trade", "Galactic Free Trade Charter", "All empires gain +15% Trade BC & lower tariffs."),
-        Triple("res_eco_accord", "Biosphere Preservation Accord", "Reduces colony pollution generation by 35%."),
-        Triple("res_open_science", "Interstellar Science Exchange", "All active research gains +15% RP speed."),
-        Triple("res_fleet_limit", "Orbital Arms Limitation", "Increases warship upkeep by 15% to curb warmongers."),
-        Triple("res_peace_summit", "Galactic Peace Summit", "All ongoing wars between council members end at once."),
-        Triple("res_colonial_fund", "Colonial Development Fund", "Every empire gains +3 BC per colony each turn."),
-        Triple("res_mutual_defense", "Mutual Defense Doctrine", "Alliance partners grant +10% bonus trade income."),
-        Triple("res_sanctions", "Galactic Trade Sanctions", "Sanctioned empires suffer -30% trade income."),
-        Triple("res_denounce", "Denounce Warmongers", "All empires gain +5 relations when denouncing war."),
-        Triple("res_joint_research", "Joint Research Initiative", "All empires gain +200 RP to current research."),
-        Triple("res_military_access", "Military Access Treaty", "All fleets may pass through allied territory freely."),
-        Triple("res_trade_league", "Grand Trade League", "All empires gain +10% production and +10% trade."),
-        Triple("res_expel_crisis", "Expel Crisis Empire", "Crisis empire loses all starbases and fleets are weakened."),
-        Triple("res_forced_peace", "Forced Peace Decree", "Forces immediate peace between all warring members.")
+        SenateMotion("res_free_trade", "Galactic Free Trade Charter", "All empires gain +15% Trade BC & lower tariffs.", SenateTier.LAW),
+        SenateMotion("res_eco_accord", "Biosphere Preservation Accord", "Reduces colony pollution generation by 35%.", SenateTier.LAW),
+        SenateMotion("res_open_science", "Interstellar Science Exchange", "All active research gains +15% RP speed.", SenateTier.DIRECTIVE),
+        SenateMotion("res_fleet_limit", "Orbital Arms Limitation", "Increases warship upkeep by 15% to curb warmongers.", SenateTier.LAW),
+        SenateMotion("res_peace_summit", "Galactic Peace Summit", "All ongoing wars between council members end at once.", SenateTier.RESOLUTION),
+        SenateMotion("res_colonial_fund", "Colonial Development Fund", "Every empire gains +3 BC per colony each turn.", SenateTier.RESOLUTION),
+        SenateMotion("res_mutual_defense", "Mutual Defense Doctrine", "Alliance partners grant +10% bonus trade income.", SenateTier.DIRECTIVE),
+        SenateMotion("res_sanctions", "Galactic Trade Sanctions", "Sanctioned empires suffer -30% trade income.", SenateTier.RESOLUTION),
+        SenateMotion("res_denounce", "Denounce Warmongers", "All empires gain +5 relations when denouncing war.", SenateTier.RESOLUTION),
+        SenateMotion("res_joint_research", "Joint Research Initiative", "All empires gain +200 RP to current research.", SenateTier.DIRECTIVE),
+        SenateMotion("res_military_access", "Military Access Treaty", "All fleets may pass through allied territory freely.", SenateTier.LAW),
+        SenateMotion("res_trade_league", "Grand Trade League", "All empires gain +10% production and +10% trade.", SenateTier.LAW),
+        SenateMotion("res_expel_crisis", "Expel Crisis Empire", "Crisis empire loses all starbases and fleets are weakened.", SenateTier.RESOLUTION),
+        SenateMotion("res_forced_peace", "Forced Peace Decree", "Forces immediate peace between all warring members.", SenateTier.DIRECTIVE)
     )
+
+    /** Roadmap 2.2: exact-fraction tier check — aye must also outnumber nay. */
+    fun senatePassesTier(votesFor: Int, votesAgainst: Int, tier: SenateTier): Boolean {
+        if (votesFor <= votesAgainst || votesFor + votesAgainst <= 0) return false
+        return votesFor * tier.den >= (votesFor + votesAgainst) * tier.num
+    }
 
     private val civilianHulls = setOf("colony_ship", "transport_ship", "science_vessel")
 
@@ -513,10 +522,10 @@ object GameEngine {
             val inFavor = aiSenateVote(res.effectCode, atWar, ai.id == topMilitaryId)
             if (inFavor) votesFor += weight else votesAgainst += weight
         }
-        val passed = votesFor > votesAgainst
+        val passed = senatePassesTier(votesFor, votesAgainst, res.tier)
         val nextLaws = if (passed) (senateIn.enactedLaws + res.effectCode).distinct() else senateIn.enactedLaws
-        logs.add("Turn $nextTurn [SENATE]: ${res.title} ${if (passed) "passed" else "defeated"} $votesFor–$votesAgainst (uncontested session).")
-        summary.add("Senate: ${res.title} ${if (passed) "PASSED" else "REJECTED"} ($votesFor–$votesAgainst).")
+        logs.add("Turn $nextTurn [SENATE]: ${res.title} ${if (passed) "passed" else "defeated"} $votesFor–$votesAgainst (${res.tier.label}, ≥${res.tier.thresholdPct}%).")
+        summary.add("Senate: ${res.title} ${if (passed) "PASSED" else "REJECTED"} (${res.tier.label}, $votesFor–$votesAgainst).")
         return senateIn.copy(
             activeResolution = null,
             enactedLaws = nextLaws
@@ -641,11 +650,7 @@ object GameEngine {
                 Difficulty.HARD -> 750
                 Difficulty.NORMAL -> 1050
             }
-            val defaultGov = when (trait.category) {
-                RaceCategory.MECHANICAL -> GovernmentType.TECHNOCRACY
-                RaceCategory.SEMI_MECHANICAL -> GovernmentType.OLIGARCHY
-                RaceCategory.BIOLOGICAL -> GovernmentType.DEMOCRACY
-            }
+            val defaultGov = startingGovernment(rId, trait.category)
 
             Empire(
                 id = if (hIdx == 0) "emp_player_1" else "emp_player_${hIdx + 1}",
@@ -685,6 +690,8 @@ object GameEngine {
                 personality = AiPersonality.entries[(idx + 1) % AiPersonality.entries.size],
                 // Roadmap 1.6: warmongering AI regimes rule by fear, diplomats liberate.
                 conquestPolicy = if (AiPersonality.entries[(idx + 1) % AiPersonality.entries.size].warThresholdDelta >= 10) ConquestPolicy.TERROR else ConquestPolicy.LIBERATION,
+                // Roadmap 5.3: races bring their lore government to the table.
+                government = startingGovernment(rId, trait.category),
                 bc = if (settings.difficulty == Difficulty.HARD) 1300 else 950,
                 alloys = 140,
                 bonuses = GameData.combineBonuses(trait.bonuses, sub)
@@ -872,6 +879,14 @@ object GameEngine {
         265.5f to 480f,   // Girtab
         326.0f to 690f    // Enif
     )
+
+    /** Roadmap 5.3: race-locked start government, category fallback otherwise. */
+    private fun startingGovernment(race: RaceId, category: RaceCategory): GovernmentType =
+        GameData.RACIAL_GOVERNMENTS[race] ?: when (category) {
+            RaceCategory.MECHANICAL -> GovernmentType.TECHNOCRACY
+            RaceCategory.SEMI_MECHANICAL -> GovernmentType.OLIGARCHY
+            RaceCategory.BIOLOGICAL -> GovernmentType.DEMOCRACY
+        }
 
     private fun generateGalaxyCoordinates(count: Int, shape: GalaxyShape): List<Pair<Float, Float>> {
         if (shape == GalaxyShape.NEIGHBORHOOD) return neighborhoodLayout(count)
@@ -1717,14 +1732,15 @@ object GameEngine {
             ) empires.maxByOrNull { it.empireScore } else empires.firstOrNull { it.id == senate.presidentEmpireId }
             senate = senate.copy(
                 activeResolution = SenateResolution(
-                    id = resDef.first,
-                    title = resDef.second,
-                    description = resDef.third,
-                    effectCode = resDef.first,
+                    id = resDef.id,
+                    title = resDef.title,
+                    description = resDef.desc,
+                    effectCode = resDef.id,
                     votesFor = 0,
                     votesAgainst = 0,
                     playerVoted = false,
-                    sessionTurn = nextTurn
+                    sessionTurn = nextTurn,
+                    tier = resDef.tier
                 ),
                 nextSessionTurn = nextTurn + 6,
                 presidentEmpireId = president?.id ?: ""

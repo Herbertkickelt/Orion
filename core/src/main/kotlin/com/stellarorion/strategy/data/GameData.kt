@@ -89,6 +89,23 @@ object GameData {
         Leader("ldr_sci_orion", "Curator Talos", LeaderRole.SCIENTIST, 1, 0, "+20% Research & +15 EP/turn", 0.20, 190, favoredRaces = listOf(RaceId.ORION_SYNDICATE, RaceId.XENO_GRAFT))
     )
 
+    /** Roadmap 5.3: forced starting governments per race (MoO2 lore).
+     *  Empires may still reform their government later via the diplomacy screen. */
+    val RACIAL_GOVERNMENTS: Map<RaceId, GovernmentType> = mapOf(
+        RaceId.KLACKON to GovernmentType.HIVE_MIND,
+        RaceId.SYNAPSE_HIVE to GovernmentType.HIVE_MIND,
+        RaceId.AURELIA_ARISTOCRACY to GovernmentType.OLIGARCHY,
+        RaceId.VALKYRIA_ORDER to GovernmentType.AUTOCRACY,
+        RaceId.MECHANOID to GovernmentType.TECHNOCRACY,
+        RaceId.CHRONOS_PRIME to GovernmentType.TECHNOCRACY,
+        RaceId.ARCHIVIST_ZERO to GovernmentType.TECHNOCRACY,
+        RaceId.HELIOS_AUTOMATA to GovernmentType.TECHNOCRACY,
+        RaceId.NEXIS_CYBORG to GovernmentType.TECHNOCRACY,
+        RaceId.VALHALLA_ENGINES to GovernmentType.TECHNOCRACY,
+        RaceId.FERRUM_SWARM to GovernmentType.TECHNOCRACY,
+        RaceId.OBSIDIAN_WALKERS to GovernmentType.TECHNOCRACY
+    )
+
     /** Roadmap 5.10: racial recruit pool — favored candidates are guaranteed slots. */
     fun racialLeaderPool(race: RaceId, rng: kotlin.random.Random, count: Int = 4): List<Leader> {
         val favored = LEADERS_CATALOG.filter { race in it.favoredRaces }.shuffled(rng)

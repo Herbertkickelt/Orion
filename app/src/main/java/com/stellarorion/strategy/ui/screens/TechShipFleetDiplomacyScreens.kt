@@ -675,6 +675,18 @@ fun DiplomacyScreen(
                     if (res != null) {
                         Text(res.title, fontWeight = FontWeight.Bold, color = OrionColors.TextPrimary)
                         Text(res.description, fontSize = 12.sp, color = OrionColors.TextSecondary)
+                        // Roadmap 2.2: motion tier — Law needs 4/5 of the council, Directive 2/3.
+                        val tierColor = when (res.tier) {
+                            SenateTier.LAW -> OrionColors.AmberGold
+                            SenateTier.DIRECTIVE -> OrionColors.IndigoAccent
+                            SenateTier.RESOLUTION -> OrionColors.TextSecondary
+                        }
+                        Text(
+                            "${res.tier.label.uppercase()} — needs ≥${res.tier.thresholdPct}% council approval",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontSize = 10.sp,
+                            color = tierColor
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { onVoteSenate(true) },
