@@ -84,7 +84,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 | 5.7 | **New: Void Nomads** | 🆕 | groß | Flotten-Imperium ohne feste Kolonien (wandert, raidet, handelt) |
 | 5.8 | **New: Silica Network** | 🆕 | groß | Kollektive Intelligenz: geteilte Forschung (alle Kolonien +5%) |
 | 5.9 | **New: Aquatic Merfolk** | 🆕 | mittel | Ozean-Spezialisten: +50% auf Ozean-Welten |
-| 5.10 | **Racial Leader Abilities** | 🆕 | gering | Leader-Pool ist rassen-spezifisch (Terran: Diplomaten, Klackon: Arbeiter) |
+| 5.10 | **Racial Leader Abilities** | ✅ | gering | Leader-Pool ist rassen-spezifisch (Terran: Diplomaten, Klackon: Arbeiter) |
 
 ---
 
@@ -92,7 +92,7 @@ Quellen: Roadmap #1-50, Competitor Deep Analysis (9 Spiele), DLC Concepts, Subag
 
 | # | Feature | Status | Aufwand | Beschreibung |
 |---|---|---|---|---|
-| 6.1 | **Planet Rotation** | 🆕 | gering | Tag/Nacht-Terminator mit animierter Grenze |
+| 6.1 | **Planet Rotation** | ✅ | gering | Tag/Nacht-Terminator mit animierter Grenze |
 | 6.2 | **Ship Damage States** | 🆕 | gering | Sichtbare Schäden (Brände, Rauch) bei HP < 50% |
 | 6.3 | **Explosion Particles** | ✅ | gering | Trümmer + Schockwelle (implementiert in Batch S) |
 | 6.4 | **Fleet Movement Trails** | 🆕 | gering | Verblassende Schweife hinter Flotten |

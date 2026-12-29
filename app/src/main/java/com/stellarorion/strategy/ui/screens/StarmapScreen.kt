@@ -54,6 +54,7 @@ import com.stellarorion.strategy.data.GameData
 import com.stellarorion.strategy.domain.engine.GameEngine
 import com.stellarorion.strategy.domain.model.*
 import com.stellarorion.strategy.ui.LocalAppStrings
+import com.stellarorion.strategy.ui.components.AnimatedPlanetOrb
 import com.stellarorion.strategy.ui.theme.LocalHudAccent
 import com.stellarorion.strategy.ui.theme.MonoNumericStyle
 import com.stellarorion.strategy.ui.theme.OrionColors
@@ -178,7 +179,12 @@ fun StarmapScreen(
                             }
                             if (closestId != null) {
                                 onSelectSystem(closestId)
-                                if (!isWide) showPortraitInspector = true
+                                // Roadmap UX: tapping a system opens the inspector popup automatically.
+                                showPortraitInspector = true
+                            } else {
+                                // Tapping empty space closes the popup and clears the selection.
+                                onSelectSystem(null)
+                                showPortraitInspector = false
                             }
                         }
                     }
@@ -814,7 +820,13 @@ private fun SystemInspectorContent(
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Roadmap 6.1: rotating planet orb with animated day/night terminator.
+                        AnimatedPlanetOrb(
+                            planetType = planet.type,
+                            hasRings = planet.landmark != null,
+                            modifier = Modifier.size(44.dp)
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(planet.name, fontWeight = FontWeight.Bold, color = OrionColors.TextPrimary)
                             Text(

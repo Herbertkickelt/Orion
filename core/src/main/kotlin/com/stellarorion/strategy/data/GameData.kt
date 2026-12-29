@@ -73,19 +73,30 @@ object GameData {
     )
 
     val LEADERS_CATALOG: List<Leader> = listOf(
-        Leader("ldr_adm_vance", "Admiral Marcus Thorne", LeaderRole.ADMIRAL, 1, 0, "+22% Fleet Attack & +1 Tact. Speed", 0.22, 160),
-        Leader("ldr_adm_kaelen", "Commodore Sera Vex", LeaderRole.ADMIRAL, 1, 0, "+25% Fleet Shields & Precision", 0.25, 175),
-        Leader("ldr_adm_krix", "Warlord Drak'or", LeaderRole.ADMIRAL, 1, 0, "+30% Heavy Hull Attack", 0.30, 210),
-        Leader("ldr_adm_zhao", "Tactician Lin Zhao", LeaderRole.ADMIRAL, 1, 0, "+18% Combat & Point-Defense", 0.18, 150),
-        Leader("ldr_gov_elena", "Governor Elena Rostova", LeaderRole.GOVERNOR, 1, 0, "+25% Colony Production & Alloys", 0.25, 155),
-        Leader("ldr_gov_solis", "Magistrate Solis Valen", LeaderRole.GOVERNOR, 1, 0, "+30% Trade BC & +10% Morale", 0.30, 170),
-        Leader("ldr_gov_talia", "Warden Talia Mykor", LeaderRole.GOVERNOR, 1, 0, "+25% Bio Growth & -35% Pollution", 0.25, 145),
-        Leader("ldr_gov_kron", "Overseer Kron-9", LeaderRole.GOVERNOR, 1, 0, "+30% Industrial Output", 0.30, 190),
-        Leader("ldr_sci_arion", "Dr. Arion Voss", LeaderRole.SCIENTIST, 1, 0, "+25% Global Research Speed", 0.25, 180),
-        Leader("ldr_sci_lyra", "Arch-Savante Lyra", LeaderRole.SCIENTIST, 1, 0, "+30% Weapons & Propulsion RP", 0.30, 200),
-        Leader("ldr_sci_unit7", "Logic Core Seven", LeaderRole.SCIENTIST, 1, 0, "+22% Computers & Force Fields RP", 0.22, 165),
-        Leader("ldr_sci_orion", "Curator Talos", LeaderRole.SCIENTIST, 1, 0, "+20% Research & +15 EP/turn", 0.20, 190)
+        // Roadmap 5.10: favoredRaces = racial affinity — each race sees its own
+        // archetypes first in the recruit pool (Terrans: diplomats, Klackons: workers...).
+        Leader("ldr_adm_vance", "Admiral Marcus Thorne", LeaderRole.ADMIRAL, 1, 0, "+22% Fleet Attack & +1 Tact. Speed", 0.22, 160, favoredRaces = listOf(RaceId.TERRAN, RaceId.VALKYRIA_ORDER)),
+        Leader("ldr_adm_kaelen", "Commodore Sera Vex", LeaderRole.ADMIRAL, 1, 0, "+25% Fleet Shields & Precision", 0.25, 175, favoredRaces = listOf(RaceId.TERRAN, RaceId.AEGIS_BASTION)),
+        Leader("ldr_adm_krix", "Warlord Drak'or", LeaderRole.ADMIRAL, 1, 0, "+30% Heavy Hull Attack", 0.30, 210, favoredRaces = listOf(RaceId.DRACONIS, RaceId.IGNIS)),
+        Leader("ldr_adm_zhao", "Tactician Lin Zhao", LeaderRole.ADMIRAL, 1, 0, "+18% Combat & Point-Defense", 0.18, 150, favoredRaces = listOf(RaceId.TACHYON_CORSAIRS, RaceId.VESPERA)),
+        Leader("ldr_gov_elena", "Governor Elena Rostova", LeaderRole.GOVERNOR, 1, 0, "+25% Colony Production & Alloys", 0.25, 155, favoredRaces = listOf(RaceId.KLACKON, RaceId.TERRAN)),
+        Leader("ldr_gov_solis", "Magistrate Solis Valen", LeaderRole.GOVERNOR, 1, 0, "+30% Trade BC & +10% Morale", 0.30, 170, favoredRaces = listOf(RaceId.TERRAN, RaceId.AURELIA_ARISTOCRACY)),
+        Leader("ldr_gov_talia", "Warden Talia Mykor", LeaderRole.GOVERNOR, 1, 0, "+25% Bio Growth & -35% Pollution", 0.25, 145, favoredRaces = listOf(RaceId.SYLVARI, RaceId.MYKORRHIZA)),
+        Leader("ldr_gov_kron", "Overseer Kron-9", LeaderRole.GOVERNOR, 1, 0, "+30% Industrial Output", 0.30, 190, favoredRaces = listOf(RaceId.FERRUM_SWARM, RaceId.SYNAPSE_HIVE)),
+        Leader("ldr_sci_arion", "Dr. Arion Voss", LeaderRole.SCIENTIST, 1, 0, "+25% Global Research Speed", 0.25, 180, favoredRaces = listOf(RaceId.PSILON, RaceId.CHRONOS_PRIME)),
+        Leader("ldr_sci_lyra", "Arch-Savante Lyra", LeaderRole.SCIENTIST, 1, 0, "+30% Weapons & Propulsion RP", 0.30, 200, favoredRaces = listOf(RaceId.PSILON, RaceId.KAELOR)),
+        Leader("ldr_sci_unit7", "Logic Core Seven", LeaderRole.SCIENTIST, 1, 0, "+22% Computers & Force Fields RP", 0.22, 165, favoredRaces = listOf(RaceId.ARCHIVIST_ZERO, RaceId.HELIOS_AUTOMATA)),
+        Leader("ldr_sci_orion", "Curator Talos", LeaderRole.SCIENTIST, 1, 0, "+20% Research & +15 EP/turn", 0.20, 190, favoredRaces = listOf(RaceId.ORION_SYNDICATE, RaceId.XENO_GRAFT))
     )
+
+    /** Roadmap 5.10: racial recruit pool — favored candidates are guaranteed slots. */
+    fun racialLeaderPool(race: RaceId, rng: kotlin.random.Random, count: Int = 4): List<Leader> {
+        val favored = LEADERS_CATALOG.filter { race in it.favoredRaces }.shuffled(rng)
+        val neutrals = LEADERS_CATALOG.filter { race !in it.favoredRaces }.shuffled(rng)
+        val guaranteed = favored.take(2)
+        val fillers = neutrals.take((count - guaranteed.size).coerceAtLeast(0))
+        return (guaranteed + fillers).shuffled(rng)
+    }
 
     val CUSTOM_TRAITS: List<CustomTraitOption> = listOf(
         CustomTraitOption("trait_creative", "Creative Geniuses", "Unlock ALL techs in MoO2 Exclusive Mode", 4, RaceBonuses(creativeResearch = true, research = 0.05)),

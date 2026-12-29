@@ -140,6 +140,8 @@ data class Leader(
     val bonusVal: Double,
     val hireCostBc: Int,
     val assignedTargetId: String? = null,
+    /** Roadmap 5.10: racial affinity — these races find the candidate especially prominent. */
+    val favoredRaces: List<RaceId> = emptyList(),
     /** Roadmap #16: talents picked on each level-up (admirals only). */
     val talents: List<LeaderTalent> = emptyList()
 )

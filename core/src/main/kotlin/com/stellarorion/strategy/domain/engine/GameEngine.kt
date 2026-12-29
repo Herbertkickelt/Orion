@@ -638,7 +638,7 @@ object GameEngine {
                 xenon = 15,
                 antimatter = 5,
                 government = defaultGov,
-                availableLeaders = GameData.LEADERS_CATALOG.shuffled(engineRandom).take(4),
+                availableLeaders = GameData.racialLeaderPool(rId, engineRandom),
                 currentTechId = "comp_1",
                 bonuses = effectiveBonuses
             )

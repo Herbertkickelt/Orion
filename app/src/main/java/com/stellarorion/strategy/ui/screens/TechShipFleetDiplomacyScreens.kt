@@ -778,6 +778,9 @@ fun DiplomacyScreen(
                                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                         Text("${cand.name} (${cand.role.displayName})", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                         Text(cand.bonusDesc, fontSize = 11.sp, color = OrionColors.TextSecondary)
+                                        if (player.race in cand.favoredRaces) {
+                                            Text("★ RACIAL AFFINITY: draws on ${player.race.name.lowercase().replace("_", " ")} traditions", fontSize = 10.sp, color = OrionColors.AmberGold)
+                                        }
                                     }
                                     Button(
                                         onClick = { onHireLeader(cand.id) },

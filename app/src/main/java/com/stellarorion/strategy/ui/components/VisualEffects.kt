@@ -166,16 +166,20 @@ fun AnimatedPlanetOrb(
                         size = Size(r * 1.1f, r * 0.28f)
                     )
                 }
-                // Terminator dark shadow
-                drawCircle(
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.68f)),
-                        start = c - Offset(r * 0.4f, 0f),
-                        end = c + Offset(r, 0f)
-                    ),
-                    radius = r,
-                    center = c
-                )
+                // Roadmap 6.1: day/night terminator with animated boundary —
+                // the shadow edge sweeps around the globe as the planet rotates.
+                val termDegrees = (phase * 360f) % 360f
+                rotate(degrees = termDegrees, pivot = c) {
+                    drawCircle(
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.68f)),
+                            start = c - Offset(r * 0.4f, 0f),
+                            end = c + Offset(r, 0f)
+                        ),
+                        radius = r,
+                        center = c
+                    )
+                }
             }
 
             // Atmospheric Fresnel rim
