@@ -67,9 +67,15 @@ fun TechTreeScreen(
     var selectedCategory by remember { mutableStateOf<TechCategory?>(null) }
     val lang = LocalAppLanguage.current
 
-    val techs = remember(selectedCategory) {
-        if (selectedCategory == null) GameData.TECHNOLOGIES
-        else GameData.TECHNOLOGIES.filter { it.category == selectedCategory }
+    val techs = remember(selectedCategory, player.researchedTechs, player.lockedTechIds) {
+        GameData.TECHNOLOGIES
+            .filter { t -> if (selectedCategory == null) true else t.category == selectedCategory }
+            // Roadmap UX: hide unavailable techs — completed, rival-locked and prereq-gated ones.
+            .filter { t ->
+                !player.researchedTechs.contains(t.id) &&
+                !player.lockedTechIds.contains(t.id) &&
+                t.prereqs.all { player.researchedTechs.contains(it) }
+            }
     }
 
     // Roadmap 6.7: breakthrough pulse — the research card flashes when a project completes.
@@ -195,6 +201,16 @@ fun TechTreeScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
+            if (techs.isEmpty()) {
+                item {
+                    Text(
+                        "No researchable techs left in this discipline — every available project is completed or locked.",
+                        color = OrionColors.TextSecondary,
+                        modifier = Modifier.padding(12.dp),
+                        fontSize = 12.sp
+                    )
+                }
+            }
             items(techs, key = { it.id }) { tech ->
                 val researched = player.researchedTechs.contains(tech.id)
                 val lockedOut = player.lockedTechIds.contains(tech.id)

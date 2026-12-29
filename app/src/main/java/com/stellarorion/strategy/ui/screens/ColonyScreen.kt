@@ -501,7 +501,15 @@ private fun ColonyDetailHub(
 
         when (buildCategoryTab) {
             0 -> {
+                // Roadmap UX: hide buildings that are already present or still tech-locked.
                 val buildings = BuildingType.entries.mapNotNull { GameData.BUILDINGS[it] }
+                    .filter { b ->
+                        !planet.buildings.contains(b.id) &&
+                            (b.requiredTechId == null || playerEmpire.researchedTechs.contains(b.requiredTechId))
+                    }
+                if (buildings.isEmpty()) {
+                    item { Text("All available structures are already built here.", color = OrionColors.TextSecondary, modifier = Modifier.padding(12.dp), fontSize = 12.sp) }
+                }
                 items(buildings, key = { it.id.name }) { building ->
                     val isBuilt = planet.buildings.contains(building.id)
                     val reqTech = building.requiredTechId
