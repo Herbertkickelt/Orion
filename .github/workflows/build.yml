@@ -3,6 +3,7 @@ name: Build Cross-Platform Stellar Orion 4X
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
@@ -24,6 +25,34 @@ jobs:
       uses: gradle/actions/setup-gradle@v4
       with:
         gradle-version: '8.9'
+
+    - name: Clean Stale Outputs & Build Native Release APK
+      run: |
+        rm -rf app/build/outputs/apk/release/*.apk
+        gradle :app:assembleRelease --no-daemon
+
+    - name: Upload Unsigned APK Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: stellar-orion-unsigned-apk
+        path: app/build/outputs/apk/release/*.apk
+
+  # Roadmap 7.4: protected release signing — only on tag pushes and manual
+  # dispatch, gated by the 'release' environment (required reviewers).
+  sign-release:
+    needs: build-apk
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    environment: release
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up JDK 17 (apksigner runtime)
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'temurin'
+        java-version: '17'
 
     - name: Cache Release Signing Keystore
       uses: actions/cache@v4
@@ -50,21 +79,22 @@ jobs:
             -dname "CN=StellarOrion Release,OU=Mobile,O=StellarOrion,C=US"
         fi
 
-    - name: Clean Stale Outputs & Build Native Release APK
-      run: |
-        rm -rf app/build/outputs/apk/release/*.apk
-        gradle :app:assembleRelease --no-daemon
+    - name: Download Unsigned APK
+      uses: actions/download-artifact@v4
+      with:
+        name: stellar-orion-unsigned-apk
+        path: apk
 
     - name: Page-Align (.so) and Sign APK (v1 + v2 + v3)
       run: |
         SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
         BUILD_TOOLS=$(find "$SDK_DIR/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
-        UNSIGNED_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*-unsigned.apk" | head -n 1)
+        UNSIGNED_APK=$(find apk -maxdepth 1 -name "*-unsigned.apk" | head -n 1)
         if [ -z "$UNSIGNED_APK" ]; then
-          UNSIGNED_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+          UNSIGNED_APK=$(find apk -maxdepth 1 -name "*.apk" | head -n 1)
         fi
-        ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
-        SIGNED_APK="app/build/outputs/apk/release/stellar-orion-4x-native.apk"
+        ALIGNED_APK="apk/app-release-aligned.apk"
+        SIGNED_APK="apk/stellar-orion-4x-native.apk"
         rm -f "$ALIGNED_APK" "$SIGNED_APK"
         "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
         "$BUILD_TOOLS/apksigner" sign \
@@ -84,17 +114,17 @@ jobs:
 
     - name: Produce SHA-256 digest for the signed APK
       run: |
-        cd app/build/outputs/apk/release
+        cd apk
         sha256sum stellar-orion-4x-native.apk > stellar-orion-4x-native.apk.sha256
         cat stellar-orion-4x-native.apk.sha256
+
     - name: Upload Signed Native APK Artifact
       uses: actions/upload-artifact@v4
       with:
         name: stellar-orion-native-apk
         path: |
-          app/build/outputs/apk/release/stellar-orion-4x-native.apk
-          app/build/outputs/apk/release/stellar-orion-4x-native.apk.sha256
-          app/build/outputs/apk/release/stellar-orion-4x-native.apk.sha256
+          apk/stellar-orion-4x-native.apk
+          apk/stellar-orion-4x-native.apk.sha256
 
   build-desktop-server:
     runs-on: ubuntu-latest

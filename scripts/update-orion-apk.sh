@@ -33,14 +33,20 @@ trap 'rm -rf "$TMP"' EXIT
 APK=""
 if [ "$#" -ge 1 ] && [ "$1" = "--ci" ]; then
     command -v gh >/dev/null 2>&1 || { echo "FEHLER: gh fehlt: pkg install gh"; exit 1; }
-    RUN=$(gh run list --repo "$REPO" --workflow "$WORKFLOW" --branch main --status success \
-          --limit 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"') \
-        || { echo "FEHLER: kein erfolgreicher Build abrufbar (gh auth login?)."; exit 1; }
+    # Roadmap 7.4: Signierung nur bei Tag/Dispatch — bevorzugt signierte Runs
+    # (workflow_dispatch / Tag-Push), bevor ein beliebiger Main-Build probiert wird.
+    RUN=""
+    for EVENT in workflow_dispatch push; do
+        RUN=$(gh run list --repo "$REPO" --workflow "$WORKFLOW" --event "$EVENT" --status success \
+              --limit 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"' 2>/dev/null) || RUN=""
+        [ -n "$RUN" ] && break
+    done
+    [ -n "$RUN" ] || { echo "FEHLER: kein erfolgreicher Build abrufbar (gh auth login?)."; exit 1; }
     RUN_ID=${RUN% *}
     RUN_SHA=${RUN#* }
     echo "==> Build: Run $RUN_ID (Commit $(echo "$RUN_SHA" | cut -c1-7))"
     gh run download --repo "$REPO" "$RUN_ID" --name "$ARTIFACT" --dir "$TMP" \
-        || { echo "FEHLER: Artifact $ARTIFACT konnte nicht geladen werden."; exit 1; }
+        || { echo "FEHLER: Artifact $ARTIFACT konnte nicht geladen werden. Ab Roadmap 7.4 wird die APK nur noch bei Tag-Push oder manuellem Dispatch signiert: gh workflow run build.yml"; exit 1; }
 elif [ "$#" -ge 1 ]; then
     SRC="$1"
     if [ ! -f "$SRC" ]; then echo "FEHLER: $SRC nicht gefunden."; exit 1; fi
