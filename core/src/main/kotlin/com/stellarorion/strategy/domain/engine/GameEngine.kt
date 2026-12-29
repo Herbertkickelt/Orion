@@ -571,6 +571,16 @@ object GameEngine {
             .filter { it.owner == empireId && it.luxuryYield != null }
             .mapNotNull { p -> GameData.LUXURY_RESOURCES.firstOrNull { it.id == p.luxuryYield } }
 
+    /** Roadmap 3.7: colony food convoys — surplus farms (foodAlloc >= 60) feed
+     *  deficit colonies (foodAlloc < 25), boosting their growth automatically. */
+    fun foodConvoyBonus(planet: Planet, systems: List<StarSystem>, empireId: String): Float {
+        if (planet.owner != empireId || planet.foodAlloc >= 25) return 0f
+        val hasSurplusFarm = systems.any { s ->
+            s.planets.any { p -> p.owner == empireId && p.foodAlloc >= 60 }
+        }
+        return if (hasSurplusFarm) 0.06f else 0f
+    }
+
     /** Roadmap 3.3: pirates raid unescorted trade lanes — 3 turns of halted income;
      *  warships orbiting either endpoint count as escort and hunt the raiders. */
     fun processTradeRaids(
@@ -1461,8 +1471,8 @@ object GameEngine {
                     var nextMorale = targetMorale
 
                     val growthChance = when (emp.category) {
-                        RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + luxGrowth + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
-                        RaceCategory.MECHANICAL -> (0.16f + (planet.prodAlloc + buildingProd) / 240f + emp.bonuses.growth.toFloat() + luxGrowth)
+                        RaceCategory.BIOLOGICAL -> (0.14f + (planet.foodAlloc + buildingFood) / 220f + emp.bonuses.growth.toFloat() + luxGrowth + foodConvoyBonus(planet, systems, emp.id) + (if (polEco > 0) 0.12f else 0f) - nextPollution / 300f)
+                        RaceCategory.MECHANICAL -> (0.16f + (planet.prodAlloc + buildingProd) / 240f + emp.bonuses.growth.toFloat() + luxGrowth + foodConvoyBonus(planet, systems, emp.id))
                         RaceCategory.SEMI_MECHANICAL -> (0.15f + (planet.foodAlloc + planet.prodAlloc) / 420f + emp.bonuses.growth.toFloat() - nextPollution / 400f)
                     } .let {
                         (it + techCount(emp, "planet_5", "planet_6") * 0.05f +
