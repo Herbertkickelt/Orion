@@ -266,10 +266,11 @@ fun TechTreeScreen(
 }
 
 @Composable
-private fun FilterTabButton(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun FilterTabButton(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val accent = LocalHudAccent.current
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.heightIn(min = 48.dp),
         border = BorderStroke(1.dp, if (selected) accent else OrionColors.BorderSubtle),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) accent.copy(alpha = 0.16f) else OrionColors.PanelSlate),
@@ -282,16 +283,21 @@ private fun FilterTabButton(label: String, selected: Boolean, onClick: () -> Uni
 @Composable
 fun ShipDesignerScreen(
     gameState: GameState,
-    onSaveDesign: (String, HullSize, List<String>, Int, Int, Int, Int) -> Unit
+    onSaveDesign: (String, HullSize, Int, List<String>, Int, Int, Int, Int) -> Unit
 ) {
     val accent = LocalHudAccent.current
     val str = LocalAppStrings.current
     val player = gameState.empires.firstOrNull { it.id == gameState.playerEmpireId } ?: return
     var selectedHullSize by remember { mutableStateOf(HullSize.DESTROYER) }
+    var selectedTier by remember { mutableStateOf(1) }
     var designName by remember { mutableStateOf("Valkyrie Mk-II") }
     var equippedIds by remember { mutableStateOf(listOf("engine_nuclear", "armor_titanium", "weapon_laser")) }
 
-    val hull = GameData.SHIP_HULLS.getValue(selectedHullSize)
+    // Roadmap 1.8: hull upgrade tiers defined for this hull (1 = base).
+    val hullTiers = listOf(1) + GameData.HULL_UPGRADES.filter { it.hull == selectedHullSize }.map { it.tier }
+    val tier = if (hullTiers.contains(selectedTier)) selectedTier else 1
+    val researched = player.researchedTechs.toSet()
+    val hull = GameData.effectiveHull(selectedHullSize, tier, researched)
     val equippedComponents = equippedIds.mapNotNull { id -> GameData.SHIP_COMPONENTS.firstOrNull { it.id == id } }
     val usedSpace = equippedComponents.sumOf { it.space }
     val attack = equippedComponents.filter { it.type == ComponentType.WEAPON }.sumOf { it.power } +
@@ -300,6 +306,8 @@ fun ShipDesignerScreen(
     val totalHp = hull.hp + equippedComponents.filter { it.type == ComponentType.ARMOR }.sumOf { it.power }
     val totalCost = hull.cost + equippedComponents.sumOf { it.cost }
     val specialEquipped = equippedComponents.firstOrNull { it.special != SpecialModule.NONE }?.special ?: SpecialModule.NONE
+    // Roadmap 1.4: all colonies of the player — strategic resource deposits gate components.
+    val allPlanets = gameState.systems.flatMap { it.planets }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(10.dp),
@@ -348,6 +356,31 @@ fun ShipDesignerScreen(
             }
         }
 
+        // Roadmap 1.8: hull upgrade tier chips (Mk I base / Mk II Heavy / Mk III Nova).
+        if (hullTiers.size > 1) {
+            item {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    hullTiers.forEach { t ->
+                        val upgrade = GameData.hullUpgradeFor(selectedHullSize, t)
+                        val label = upgrade?.name ?: GameData.SHIP_HULLS.getValue(selectedHullSize).name
+                        val techOk = upgrade == null || researched.contains(upgrade.requiredTechId)
+                        FilterTabButton(label, tier == t, enabled = techOk) { selectedTier = t }
+                    }
+                }
+            }
+            item {
+                Column {
+                    hullTiers.forEach { t ->
+                        val upgrade = GameData.hullUpgradeFor(selectedHullSize, t)
+                        if (upgrade != null && !researched.contains(upgrade.requiredTechId)) {
+                            val reqName = GameData.TECHNOLOGIES.firstOrNull { it.id == upgrade.requiredTechId }?.name ?: upgrade.requiredTechId
+                            Text("${upgrade.name} requires: $reqName", fontSize = 11.sp, color = OrionColors.CrimsonDanger)
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -358,7 +391,7 @@ fun ShipDesignerScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Button(
-                    onClick = { onSaveDesign(designName, selectedHullSize, equippedIds, attack, defense, totalHp, totalCost) },
+                    onClick = { onSaveDesign(designName, selectedHullSize, tier, equippedIds, attack, defense, totalHp, totalCost) },
                     enabled = usedSpace <= hull.space && equippedIds.isNotEmpty(),
                     modifier = Modifier.heightIn(min = 54.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF021017))
@@ -401,24 +434,35 @@ fun ShipDesignerScreen(
             val fitsSlots = equippedIds.size < hull.defaultSlots
             val reqTech = comp.requiredTechId
             val techOk = reqTech == null || player.researchedTechs.contains(reqTech)
+            // Roadmap 1.4: gated components need an owned strategic resource deposit.
+            val requiredResource = comp.requiredResource
+            val resOk = requiredResource == null ||
+                GameData.empireHasResourceDeposit(player.id, allPlanets, requiredResource)
             Surface(color = OrionColors.PanelSlate, border = BorderStroke(1.dp, OrionColors.BorderSubtle), shape = RoundedCornerShape(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(comp.name, fontWeight = FontWeight.SemiBold, color = if (techOk) OrionColors.TextPrimary else OrionColors.TextSecondary)
+                        Text(comp.name, fontWeight = FontWeight.SemiBold, color = if (techOk && resOk) OrionColors.TextPrimary else OrionColors.TextSecondary)
                         Text(
                             "${comp.type.name} • Pwr ${comp.power} • Spc ${comp.space} • ${comp.cost} BC${if (comp.special != SpecialModule.NONE) " • ${comp.special.name}" else ""}",
                             style = MonoNumericStyle.copy(fontSize = 11.sp),
                             color = OrionColors.TextSecondary
                         )
+                        if (requiredResource != null) {
+                            Text(
+                                "Needs ${requiredResource.replaceFirstChar { it.uppercase() }} deposit · ${comp.resourceCost}/ship",
+                                fontSize = 11.sp,
+                                color = if (resOk) OrionColors.TextSecondary else OrionColors.CrimsonDanger
+                            )
+                        }
                     }
                     Button(
                         onClick = { equippedIds = equippedIds + comp.id },
-                        enabled = techOk && fitsSpace && fitsSlots,
+                        enabled = techOk && resOk && fitsSpace && fitsSlots,
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(if (techOk) "Mount" else "Tech")
+                        Text(if (!techOk) "Tech" else if (!resOk) "No Deposit" else "Mount")
                     }
                 }
             }

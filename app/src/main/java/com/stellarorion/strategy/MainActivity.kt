@@ -653,7 +653,7 @@ private fun ActiveTabViewport(
         )
         AppTab.SHIPYARD -> ShipDesignerScreen(
             gameState = gameState,
-            onSaveDesign = { n, h, c, a, d, hp, cost -> vm.saveShipDesign(n, h, c, a, d, hp, cost) }
+            onSaveDesign = { n, h, t, c, a, d, hp, cost -> vm.saveShipDesign(n, h, t, c, a, d, hp, cost) }
         )
         AppTab.FLEETS -> FleetScreen(
             gameState = gameState,

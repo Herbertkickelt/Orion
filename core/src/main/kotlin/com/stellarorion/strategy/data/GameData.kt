@@ -776,6 +776,8 @@ object GameData {
         TechItem("const_2", "Orbital Shipyard", TechCategory.CONSTRUCTION, 2, 110, "Space docks accelerating warship production.", listOf("const_1"), TechUnlocks(building = BuildingType.ORBITAL_SHIPYARD), nameDe = "Orbitale Werft", descriptionDe = "Weltraumdocks beschleunigen den Kriegsschiffbau."),
         TechItem("const_2b", "Heavy Alloy Smelting", TechCategory.CONSTRUCTION, 2, 110, "High-density ore smelters fueling Dreadnoughts.", listOf("const_1"), TechUnlocks(building = BuildingType.ALLOY_FOUNDRY), nameDe = "Schwere Legierungsschmelze", descriptionDe = "Hochdichte Erzschmelzen fuer Dreadnoughts."),
         TechItem("const_3", "Neutronium Armor", TechCategory.CONSTRUCTION, 3, 250, "Ultra-dense molecular armor & Imperial Dreadnought hulls.", listOf("const_2"), TechUnlocks(shipComponent = "armor_neutronium", hull = HullSize.DREADNOUGHT), nameDe = "Neutronium-Panzerung", descriptionDe = "Ultra-dichte Molekularpanzerung und Imperiale Dreadnought-Ruempfe."),
+        TechItem("hull_adv", "Advanced Hull Frames", TechCategory.CONSTRUCTION, 4, 900, "Reinforced spaceframes unlock Heavy (Mk II) hull variants of all combat hulls.", listOf("const_3"), nameDe = "Verstaerkte Raumrahmen", descriptionDe = "Verstaerkte Raumrahmen schalten alle Mk-II-Rumpfvarianten frei."),
+        TechItem("hull_nova", "Nova Hull Lattices", TechCategory.CONSTRUCTION, 7, 2600, "Exotic lattice matrices unlock Nova (Mk III) hull variants of all combat hulls.", listOf("hull_adv"), nameDe = "Nova-Rumpfgitter", descriptionDe = "Exotische Gittermatrizen schalten alle Mk-III-Rumpfvarianten frei."),
 
         TechItem("field_1", "Deflector Shields", TechCategory.FORCE_FIELDS, 1, 60, "Electromagnetic energy barrier deflecting incoming energy bolts.", emptyList(), TechUnlocks(shipComponent = "shield_deflector", building = BuildingType.PLANETARY_SHIELD), nameDe = "Deflektor-Schilde", descriptionDe = "Elektromagnetische Energieschilde gegen feindliche Salven."),
         TechItem("field_2", "Class III Shield", TechCategory.FORCE_FIELDS, 2, 150, "Heavy multi-layered shielding.", listOf("field_1"), TechUnlocks(shipComponent = "shield_class3"), nameDe = "Klasse-III-Schild", descriptionDe = "Schwere mehrschichtige Abschirmung."),
@@ -1023,26 +1025,64 @@ object GameData {
         ShipComponent("engine_hyper", "Hyper-Drive", ComponentType.ENGINE, 3, 50, 3, requiredTechId = "prop_3"),
 
         ShipComponent("armor_titanium", "Titanium Armor", ComponentType.ARMOR, 3, 15, 30),
-        ShipComponent("armor_neutronium", "Neutronium Armor", ComponentType.ARMOR, 4, 40, 75, requiredTechId = "const_3"),
+        ShipComponent("armor_neutronium", "Neutronium Armor", ComponentType.ARMOR, 4, 40, 75, requiredTechId = "const_3", requiredResource = "neutronium", resourceCost = 2),
 
         ShipComponent("shield_deflector", "Deflector Shield", ComponentType.SHIELD, 3, 20, 30, requiredTechId = "field_1"),
         ShipComponent("shield_class3", "Class III Shield", ComponentType.SHIELD, 4, 45, 65, requiredTechId = "field_2"),
 
         ShipComponent("weapon_laser", "Laser Beam", ComponentType.WEAPON, 3, 25, 18, range = 3),
         ShipComponent("weapon_plasma", "Plasma Torpedo", ComponentType.WEAPON, 5, 60, 42, range = 4, requiredTechId = "weap_2"),
-        ShipComponent("weapon_deathray", "Death Ray", ComponentType.WEAPON, 8, 120, 95, range = 5, requiredTechId = "weap_3"),
+        ShipComponent("weapon_deathray", "Death Ray", ComponentType.WEAPON, 8, 120, 95, range = 5, requiredTechId = "weap_3", requiredResource = "antimatter", resourceCost = 2),
 
         ShipComponent("comp_basic", "Targeting Computer", ComponentType.COMPUTER, 1, 15, 12),
         ShipComponent("comp_quantum", "Quantum AI Computer", ComponentType.COMPUTER, 2, 40, 35, requiredTechId = "comp_3"),
 
         // Tactical Special Modules
-        ShipComponent("spec_cloak", "Phase Cloaking Field", ComponentType.SPECIAL, 2, 55, 25, special = SpecialModule.CLOAKING, requiredTechId = "field_2"),
+        ShipComponent("spec_cloak", "Phase Cloaking Field", ComponentType.SPECIAL, 2, 55, 25, special = SpecialModule.CLOAKING, requiredTechId = "field_2", requiredResource = "xenon", resourceCost = 2),
         ShipComponent("spec_repair", "Nanite Repair Bots", ComponentType.SPECIAL, 2, 45, 20, special = SpecialModule.REPAIR_BOTS),
         ShipComponent("spec_pd", "Point-Defense Flak", ComponentType.SPECIAL, 2, 40, 22, special = SpecialModule.POINT_DEFENSE),
         ShipComponent("spec_emp", "EMP Shockwave Emitter", ComponentType.SPECIAL, 3, 70, 30, range = 3, special = SpecialModule.EMP_PULSE, requiredTechId = "field_3"),
         ShipComponent("spec_tractor", "Subspace Tractor Beam", ComponentType.SPECIAL, 2, 40, 15, range = 3, special = SpecialModule.TRACTOR_BEAM),
-        ShipComponent("spec_bombs", "Antimatter Bomb Bay", ComponentType.SPECIAL, 3, 65, 45, range = 2, special = SpecialModule.PLANETARY_BOMBS, requiredTechId = "weap_3")
+        ShipComponent("spec_bombs", "Antimatter Bomb Bay", ComponentType.SPECIAL, 3, 65, 45, range = 2, special = SpecialModule.PLANETARY_BOMBS, requiredTechId = "weap_3", requiredResource = "antimatter", resourceCost = 1)
     )
+
+    /** Roadmap 1.8: Mk II / Mk III upgrade tiers for the combat hulls (Heavy & Nova variants). */
+    val HULL_UPGRADES: List<HullUpgrade> = listOf(
+        HullUpgrade(HullSize.DESTROYER, 2, "Heavy Destroyer", 150, 60, 3, 9, 125, "hull_adv"),
+        HullUpgrade(HullSize.DESTROYER, 3, "Nova Destroyer", 240, 95, 5, 13, 180, "hull_nova"),
+        HullUpgrade(HullSize.CRUISER, 2, "Heavy Cruiser", 280, 120, 6, 12, 240, "hull_adv"),
+        HullUpgrade(HullSize.CRUISER, 3, "Nova Cruiser", 460, 190, 9, 17, 350, "hull_nova"),
+        HullUpgrade(HullSize.BATTLESHIP, 2, "Heavy Battleship", 530, 230, 11, 16, 480, "hull_adv"),
+        HullUpgrade(HullSize.BATTLESHIP, 3, "Nova Battleship", 880, 370, 16, 22, 700, "hull_nova"),
+        HullUpgrade(HullSize.DREADNOUGHT, 2, "Heavy Dreadnought", 920, 410, 18, 24, 900, "hull_adv"),
+        HullUpgrade(HullSize.DREADNOUGHT, 3, "Nova Dreadnought", 1500, 650, 26, 32, 1350, "hull_nova")
+    )
+
+    /** Roadmap 1.8: the upgrade tier defined for (hull, tier), or null for base tiers. */
+    fun hullUpgradeFor(hull: HullSize, tier: Int): HullUpgrade? =
+        HULL_UPGRADES.firstOrNull { it.hull == hull && it.tier == tier }
+
+    /** Roadmap 1.8: hull stats at the given tier — upgrade stats apply only once its tech is researched. */
+    fun effectiveHull(hull: HullSize, tier: Int, researchedTechs: Set<String>): ShipHull {
+        val base = SHIP_HULLS.getValue(hull)
+        val upgrade = hullUpgradeFor(hull, tier)?.takeIf { researchedTechs.contains(it.requiredTechId) } ?: return base
+        return base.copy(
+            name = upgrade.name,
+            cost = upgrade.cost,
+            alloyCost = upgrade.alloyCost,
+            upkeepBc = upgrade.upkeepBc,
+            space = upgrade.space,
+            hp = upgrade.hp
+        )
+    }
+
+    /** Roadmap 1.8: hull tiers the empire may currently design — [1] plus each researched upgrade tier. */
+    fun availableHullTiers(hull: HullSize, researchedTechs: Set<String>): List<Int> =
+        listOf(1) + HULL_UPGRADES.filter { it.hull == hull && researchedTechs.contains(it.requiredTechId) }.map { it.tier }
+
+    /** Roadmap 1.4: does the empire own a colony with a deposit of the strategic resource? */
+    fun empireHasResourceDeposit(ownerId: String, planets: List<Planet>, resource: String): Boolean =
+        planets.any { it.owner == ownerId && it.rarityYield?.equals(resource, ignoreCase = true) == true }
 
     fun resolveEffectiveRaceTrait(raceId: RaceId, customConfig: CustomRaceConfig?): RaceTrait {
         if (raceId == RaceId.CUSTOM && customConfig != null) {

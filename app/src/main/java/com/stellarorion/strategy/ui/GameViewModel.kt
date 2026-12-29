@@ -971,7 +971,7 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
         _statusBanner.value = if (bank > 0) "Researching ${tech.name} (+$bank banked RP applied)." else "Now researching ${tech.name}."
     }
 
-    fun saveShipDesign(name: String, hull: HullSize, components: List<String>, attack: Int, defense: Int, hp: Int, cost: Int) {
+    fun saveShipDesign(name: String, hull: HullSize, hullTier: Int, components: List<String>, attack: Int, defense: Int, hp: Int, cost: Int) {
         sound.playClick()
         val state = _gameState.value
         val resolvedComps = components.mapNotNull { id -> GameData.SHIP_COMPONENTS.firstOrNull { it.id == id } }
@@ -988,7 +988,8 @@ _gameState.value = state.copy(empires = updatedEmpires, systems = updatedSystems
             hp = hp,
             speed = speed,
             cost = cost,
-            special = special
+            special = special,
+            hullTier = hullTier
         )
         val updatedEmpires = state.empires.map { emp ->
             if (emp.id == state.playerEmpireId) emp.copy(customDesigns = emp.customDesigns + design) else emp

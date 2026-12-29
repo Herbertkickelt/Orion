@@ -436,6 +436,20 @@ data class ShipHull(
     val requiredTechId: String? = null
 )
 
+/** Roadmap 1.8: named Mk II / Mk III upgrade tier for a combat hull (static catalog entry, gated by tech). */
+@Serializable
+data class HullUpgrade(
+    val hull: HullSize,
+    val tier: Int,
+    val name: String,
+    val cost: Int,
+    val alloyCost: Int,
+    val upkeepBc: Int,
+    val space: Int,
+    val hp: Int,
+    val requiredTechId: String
+)
+
 @Serializable
 enum class ComponentType {
     ENGINE, ARMOR, SHIELD, WEAPON, COMPUTER, SPECIAL
@@ -462,7 +476,11 @@ data class ShipComponent(
     val power: Int,
     val range: Int = 0,
     val special: SpecialModule = SpecialModule.NONE,
-    val requiredTechId: String? = null
+    val requiredTechId: String? = null,
+    /** Roadmap 1.4: strategic resource this component is gated on (lowercase: neutronium/xenon/antimatter). */
+    val requiredResource: String? = null,
+    /** Roadmap 1.4: units of the strategic resource consumed per ship commissioning. */
+    val resourceCost: Int = 0
 )
 
 @Serializable
@@ -477,7 +495,9 @@ data class ShipDesign(
     val hp: Int,
     val speed: Int,
     val cost: Int,
-    val special: SpecialModule = SpecialModule.NONE
+    val special: SpecialModule = SpecialModule.NONE,
+    /** Roadmap 1.8: hull upgrade tier (1 = base, 2 = Heavy, 3 = Nova). */
+    val hullTier: Int = 1
 )
 
 @Serializable

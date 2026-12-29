@@ -854,10 +854,14 @@ object GameEngine {
         }
     }
 
-    /** Alloys a queued hull costs when it leaves the yard; custom designs pay their hull's price. */
-    private fun alloyCostOf(item: BuildQueueItem, empire: Empire): Int {
+    /** Alloys a queued hull costs when it leaves the yard; custom designs pay their effective (tier-upgraded) hull's price. */
+    internal fun alloyCostOf(item: BuildQueueItem, empire: Empire): Int {
         val design = item.designId?.let { id -> empire.customDesigns.firstOrNull { it.id == id } }
-        val hull = design?.hull ?: GameData.hullForShip(item.itemId)?.id
+        if (design != null) {
+            // Roadmap 1.8: a Heavy/Nova hull frame costs its upgrade tier's alloy price.
+            return GameData.effectiveHull(design.hull, design.hullTier, empire.researchedTechs.toSet()).alloyCost
+        }
+        val hull = GameData.hullForShip(item.itemId)?.id
         return hull?.let { GameData.SHIP_HULLS[it]?.alloyCost } ?: 0
     }
 
@@ -1327,6 +1331,8 @@ object GameEngine {
             var totalEpGain = 4
             var totalRpGain = 20
             var alloysSpent = 0
+            // Roadmap 1.4: strategic resources (neutronium/xenon/antimatter) spent on gated ship components.
+            val resourceSpent = mutableMapOf<String, Int>()
             // Research points earned while no project was selected wait here until one is.
             var bankedRp = emp.researchPoints
             val stalledShips = mutableListOf<String>()
@@ -1594,19 +1600,41 @@ object GameEngine {
                                 }
                                 BuildItemType.SHIP -> {
                                     // Hulls are paid in alloys when they leave the yard; an unpaid hull waits fully assembled.
+                                    val design = curBuild.designId?.let { id -> emp.customDesigns.firstOrNull { it.id == id } }
                                     val alloyCost = alloyCostOf(curBuild, emp)
-                                    val shipName = curBuild.designId?.let { id -> emp.customDesigns.firstOrNull { it.id == id }?.name }
-                                        ?: GameData.shipDisplayName(curBuild.itemId)
-                                    if (emp.alloys + totalAlloysGain - alloysSpent >= alloyCost) {
+                                    val shipName = design?.name ?: GameData.shipDisplayName(curBuild.itemId)
+                                    // Roadmap 1.4: gated components consume strategic resources on commissioning.
+                                    val neededResources = mutableMapOf<String, Int>()
+                                    design?.components?.forEach { cid ->
+                                        GameData.SHIP_COMPONENTS.firstOrNull { it.id == cid }?.let { comp ->
+                                            comp.requiredResource?.let { neededResources.merge(it, comp.resourceCost, Int::plus) }
+                                        }
+                                    }
+                                    val missing = mutableListOf<String>()
+                                    if (emp.alloys + totalAlloysGain - alloysSpent < alloyCost) {
+                                        missing.add("$alloyCost Alloys (${emp.alloys + totalAlloysGain - alloysSpent} available)")
+                                    }
+                                    neededResources.forEach { (res, need) ->
+                                        val stock = (when (res.lowercase()) {
+                                            "neutronium" -> emp.neutronium + totalNeutroniumGain
+                                            "xenon" -> emp.xenon + totalXenonGain
+                                            "antimatter" -> emp.antimatter + totalAntimatterGain
+                                            else -> 0
+                                        }) - (resourceSpent[res] ?: 0)
+                                        if (stock < need) missing.add("$need ${res.replaceFirstChar { it.uppercase() }} ($stock available)")
+                                    }
+                                    if (missing.isEmpty()) {
                                         alloysSpent += alloyCost
+                                        neededResources.forEach { (res, need) -> resourceSpent.merge(res, need, Int::plus) }
                                         val shipKey = curBuild.designId ?: curBuild.itemId
                                         fleets = addShipToSystemFleet(fleets, emp.id, sys, shipKey)
                                         logs.add("Turn $nextTurn: Commissioned $shipName at ${planet.name}.")
-                                        summary.add("${planet.name}: Commissioned $shipName (-$alloyCost Alloys)")
+                                        val resourceNote = neededResources.entries.joinToString("") { " -${it.value} ${it.key.replaceFirstChar { c -> c.uppercase() }}" }
+                                        summary.add("${planet.name}: Commissioned $shipName (-$alloyCost Alloys$resourceNote)")
                                     } else {
                                         completed = false
                                         curBuild = curBuild.copy(progress = curBuild.cost)
-                                        stalledShips.add("${planet.name}: $shipName waits for $alloyCost Alloys (${emp.alloys + totalAlloysGain - alloysSpent} available)")
+                                        stalledShips.add("${planet.name}: $shipName waits for ${missing.joinToString(" & ")}")
                                     }
                                 }
                                 BuildItemType.TERRAFORM -> {
@@ -1754,8 +1782,13 @@ object GameEngine {
             val empFleets = fleets.filter { it.empireId == emp.id }
             val fleetUpkeepRaw = empFleets.sumOf { f ->
                 f.ships.sumOf { s ->
-                    val hull = HullSize.entries.firstOrNull { it.name.equals(s.designId, true) }
-                    (hull?.let { GameData.SHIP_HULLS[it]?.upkeepBc } ?: 2) * s.count
+                    // Roadmap 1.8: custom designs pay the upkeep of their effective (tier-upgraded) hull.
+                    val custom = emp.customDesigns.firstOrNull { it.id == s.designId }
+                    val upkeep = custom?.let {
+                        GameData.effectiveHull(it.hull, it.hullTier, emp.researchedTechs.toSet()).upkeepBc
+                    } ?: HullSize.entries.firstOrNull { it.name.equals(s.designId, true) }?.let { GameData.SHIP_HULLS[it]?.upkeepBc }
+                        ?: 2
+                    upkeep * s.count
                 }
             }
             // Command limit (roadmap #18): every warship beyond capacity burns +3 BC upkeep.
@@ -1833,9 +1866,9 @@ object GameEngine {
             emp = emp.copy(
                 bc = max(0, emp.bc + netBc),
                 alloys = emp.alloys + totalAlloysGain - alloysSpent,
-                neutronium = emp.neutronium + totalNeutroniumGain,
-                xenon = emp.xenon + totalXenonGain,
-                antimatter = emp.antimatter + totalAntimatterGain,
+                neutronium = emp.neutronium + totalNeutroniumGain - (resourceSpent["neutronium"] ?: 0),
+                xenon = emp.xenon + totalXenonGain - (resourceSpent["xenon"] ?: 0),
+                antimatter = emp.antimatter + totalAntimatterGain - (resourceSpent["antimatter"] ?: 0),
                 espionagePoints = emp.espionagePoints + epGain,
                 leaders = updatedLeaders,
                 currentTechId = updatedTechId,
