@@ -215,6 +215,8 @@ export interface TacticalUnit {
   attack: number;
   defense: number;
   range: number;
+  speed: number;
+  hasMoved: boolean;
   hasActed: boolean;
 }
 

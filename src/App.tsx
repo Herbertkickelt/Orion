@@ -82,6 +82,8 @@ function buildCombatState(state: GameState, systemId: string, attackerId: string
       attack,
       defense,
       range: 3,
+      speed: Math.max(1, design?.speed ?? (hullDef?.id === 'scout' || hullDef?.id === 'destroyer' ? 3 : 2)),
+      hasMoved: false,
       hasActed: false
     });
   });
@@ -106,6 +108,8 @@ function buildCombatState(state: GameState, systemId: string, attackerId: string
         attack,
         defense,
         range: 3,
+        speed: Math.max(1, design?.speed ?? (hullDef?.id === 'scout' || hullDef?.id === 'destroyer' ? 3 : 2)),
+        hasMoved: false,
         hasActed: false
       });
     });
@@ -127,6 +131,8 @@ function buildCombatState(state: GameState, systemId: string, attackerId: string
         attack: sbAttack,
         defense: sbDefense,
         range: 4,
+        speed: 0,
+        hasMoved: false,
         hasActed: false
       });
     }
@@ -619,7 +625,11 @@ export default function App() {
       )}
 
       {gameState.activeCombat && (
-        <TacticalCombatModal combat={gameState.activeCombat} onResolveCombat={handleResolveCombat} />
+        <TacticalCombatModal
+          combat={gameState.activeCombat}
+          playerEmpireId={gameState.playerEmpireId}
+          onResolveCombat={handleResolveCombat}
+        />
       )}
 
       {gameState.activeInvasion && (

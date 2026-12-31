@@ -3308,12 +3308,26 @@ object GameEngine {
     fun moveTacticalUnit(combat: CombatState, unitId: String, targetX: Int, targetY: Int): CombatState {
         if (combat.isFinished) return combat
         val unit = combat.units.firstOrNull { it.id == unitId } ?: return combat
-        if (unit.hasMoved || unit.empStunned || unit.speed <= 0) return combat
-        if (targetX !in 0..9 || targetY !in 0..6) return combat
-        if (combat.units.any { it.x == targetX && it.y == targetY }) return combat
+        if (unit.hasMoved) {
+            return combat.copy(log = combat.log + "${unit.name}: Movement already used this turn.")
+        }
+        if (unit.empStunned) {
+            return combat.copy(log = combat.log + "${unit.name}: Cannot move while EMP-stunned.")
+        }
+        if (unit.speed <= 0) {
+            return combat.copy(log = combat.log + "${unit.name}: This hull has no movement speed.")
+        }
+        if (targetX !in 0..9 || targetY !in 0..6) {
+            return combat.copy(log = combat.log + "${unit.name}: Movement target outside the tactical grid.")
+        }
+        if (combat.units.any { it.x == targetX && it.y == targetY }) {
+            return combat.copy(log = combat.log + "${unit.name}: Movement cell ($targetX, $targetY) is occupied.")
+        }
 
         val dist = max(abs(targetX - unit.x), abs(targetY - unit.y))
-        if (dist > unit.speed) return combat
+        if (dist > unit.speed) {
+            return combat.copy(log = combat.log + "${unit.name}: Target out of movement range (Dist $dist > SPD ${unit.speed}).")
+        }
 
         val newFacing = facingIndexToward(unit.x, unit.y, targetX, targetY)
         val updated = combat.units.map {

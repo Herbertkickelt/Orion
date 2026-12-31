@@ -5,13 +5,17 @@ import { Crosshair, Shield, Zap, Play, Award } from 'lucide-react';
 
 interface TacticalCombatModalProps {
   combat: CombatState;
+  playerEmpireId: string;
   onResolveCombat: (winner: string) => void;
 }
 
-export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat, onResolveCombat }) => {
+export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat, playerEmpireId, onResolveCombat }) => {
   // Units come from the actual fleets engaged in this battle (built in App).
+  const enemyEmpireId = playerEmpireId === combat.attackerEmpireId
+    ? combat.defenderEmpireId
+    : combat.attackerEmpireId;
   const [units, setUnits] = useState<TacticalUnit[]>(combat.units);
-  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(combat.units.find(u => u.empireId === combat.attackerEmpireId)?.id ?? null);
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(combat.units.find(u => u.empireId === playerEmpireId)?.id ?? null);
   const [combatLog, setCombatLog] = useState<string[]>([
     'Tactical combat engagement initiated on tactical grid.',
     'Select a fleet unit and target enemy vessels to fire beam weapons.'
@@ -27,7 +31,17 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
     const attacker = units.find(u => u.id === selectedUnitId);
     const defender = units.find(u => u.id === targetUnitId);
 
-    if (!attacker || !defender || attacker.empireId === defender.empireId || attacker.hasActed) return;
+    if (!attacker || !defender || attacker.empireId === defender.empireId) return;
+    if (attacker.hasActed) {
+      setCombatLog(prev => [...prev, `${attacker.name}: This ship has already fired this turn.`]);
+      return;
+    }
+
+    const distance = Math.max(Math.abs(attacker.x - defender.x), Math.abs(attacker.y - defender.y));
+    if (distance > attacker.range) {
+      setCombatLog(prev => [...prev, `${attacker.name}: ${defender.name} is out of range (${distance}/${attacker.range}). Move closer.`]);
+      return;
+    }
 
     soundManager.playLaser();
     soundManager.playExplosion();
@@ -48,44 +62,111 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
     ]);
 
     // Check win condition
-    const remainingAttackers = updatedUnits.filter(u => u.empireId === combat.attackerEmpireId);
-    const remainingDefenders = updatedUnits.filter(u => u.empireId === combat.defenderEmpireId);
+    const remainingPlayers = updatedUnits.filter(u => u.empireId === playerEmpireId);
+    const remainingEnemies = updatedUnits.filter(u => u.empireId === enemyEmpireId);
 
-    if (remainingDefenders.length === 0) {
-      setWinner(combat.attackerEmpireId);
+    if (remainingEnemies.length === 0) {
+      setWinner(playerEmpireId);
       soundManager.playVictory();
-    } else if (remainingAttackers.length === 0) {
-      setWinner(combat.defenderEmpireId);
+    } else if (remainingPlayers.length === 0) {
+      setWinner(enemyEmpireId);
     } else {
-      setSelectedUnitId(null);
+      setSelectedUnitId(updatedUnits.find(u => u.empireId === playerEmpireId && !u.hasActed)?.id ?? null);
     }
   };
 
-  // Ending the turn resets the attacker and lets the defenders return fire.
+  const handleMoveUnit = (targetX: number, targetY: number) => {
+    if (!selectedUnitId) return;
+    const unit = units.find(u => u.id === selectedUnitId);
+    if (!unit) return;
+    if (unit.hasMoved) {
+      setCombatLog(prev => [...prev, `${unit.name}: Movement already used this turn.`]);
+      return;
+    }
+    if (unit.speed <= 0) {
+      setCombatLog(prev => [...prev, `${unit.name}: This unit cannot move.`]);
+      return;
+    }
+    const distance = Math.max(Math.abs(targetX - unit.x), Math.abs(targetY - unit.y));
+    if (distance === 0 || distance > unit.speed) {
+      setCombatLog(prev => [...prev, `${unit.name}: Destination out of movement range (${distance}/${unit.speed}).`]);
+      return;
+    }
+    if (units.some(u => u.x === targetX && u.y === targetY)) {
+      setCombatLog(prev => [...prev, `${unit.name}: Destination is occupied.`]);
+      return;
+    }
+
+    soundManager.playClick();
+    setUnits(prev => prev.map(u =>
+      u.id === unit.id ? { ...u, x: targetX, y: targetY, hasMoved: true } : u
+    ));
+    setCombatLog(prev => [...prev, `${unit.name} moved to (${targetX + 1}, ${targetY + 1}).`]);
+  };
+
+  // Ending the turn resets the player's units and lets the enemy respond.
   const handleEndTurn = () => {
     soundManager.playClick();
-    let nextUnits = units.map(u => ({ ...u, hasActed: false }));
+    let nextUnits = units.map(u => ({ ...u, hasActed: false, hasMoved: false }));
     const log: string[] = [];
 
-    const defenders = nextUnits.filter(u => u.empireId === combat.defenderEmpireId);
-    const attackers = nextUnits.filter(u => u.empireId === combat.attackerEmpireId);
-    if (defenders.length > 0 && attackers.length > 0) {
+    const enemyUnitIds = nextUnits.filter(u => u.empireId === enemyEmpireId).map(u => u.id);
+    if (enemyUnitIds.length > 0 && nextUnits.some(u => u.empireId === playerEmpireId)) {
       soundManager.playLaser();
-      defenders.forEach(defender => {
-        const target = attackers[Math.floor(Math.random() * attackers.length)];
-        const damage = damageRoll(defender, target);
-        target.hp = Math.max(0, target.hp - damage);
-        log.push(`Turn ${turn}: ${defender.name} returns fire at ${target.name} for ${damage} damage! (${target.hp}/${target.maxHp} HP remaining)`);
-      });
-      nextUnits = nextUnits.filter(u => u.hp > 0);
+      enemyUnitIds.forEach(enemyUnitId => {
+        let enemy = nextUnits.find(u => u.id === enemyUnitId);
+        const targets = nextUnits.filter(u => u.empireId === playerEmpireId);
+        if (!enemy || targets.length === 0) return;
 
-      const remainingAttackers = nextUnits.filter(u => u.empireId === combat.attackerEmpireId);
-      const remainingDefenders = nextUnits.filter(u => u.empireId === combat.defenderEmpireId);
-      if (remainingDefenders.length === 0) {
-        setWinner(combat.attackerEmpireId);
+        const startingEnemy = enemy;
+        const distanceToEnemy = (unit: TacticalUnit) =>
+          Math.max(Math.abs(unit.x - startingEnemy.x), Math.abs(unit.y - startingEnemy.y));
+        let target = targets.reduce((nearest, candidate) =>
+          distanceToEnemy(candidate) < distanceToEnemy(nearest) ? candidate : nearest
+        );
+        let distance = Math.max(Math.abs(target.x - enemy.x), Math.abs(target.y - enemy.y));
+
+        if (distance > enemy.range && enemy.speed > 0) {
+          let bestCell: { x: number; y: number; distance: number } | null = null;
+          for (let x = 0; x < 10; x++) {
+            for (let y = 0; y < 7; y++) {
+              const travel = Math.max(Math.abs(x - enemy.x), Math.abs(y - enemy.y));
+              const remaining = Math.max(Math.abs(x - target.x), Math.abs(y - target.y));
+              if (travel === 0 || travel > enemy.speed || remaining >= distance) continue;
+              if (nextUnits.some(u => u.id !== enemyUnitId && u.x === x && u.y === y)) continue;
+              if (!bestCell || remaining < bestCell.distance) bestCell = { x, y, distance: remaining };
+            }
+          }
+          if (bestCell) {
+            const movedEnemy = { ...enemy, x: bestCell.x, y: bestCell.y };
+            enemy = movedEnemy;
+            nextUnits = nextUnits.map(u => u.id === enemyUnitId ? movedEnemy : u);
+            distance = Math.max(Math.abs(target.x - enemy.x), Math.abs(target.y - enemy.y));
+            log.push(`${enemy.name} maneuvers toward the fleet.`);
+          }
+        }
+
+        if (distance > enemy.range) {
+          log.push(`${enemy.name} cannot reach a player ship this turn.`);
+          return;
+        }
+
+        target = nextUnits.find(u => u.id === target.id) ?? target;
+        const damage = damageRoll(enemy, target);
+        const newHp = Math.max(0, target.hp - damage);
+        nextUnits = nextUnits
+          .map(u => u.id === target.id ? { ...u, hp: newHp } : u)
+          .filter(u => u.hp > 0);
+        log.push(`Turn ${turn}: ${enemy.name} fires at ${target.name} for ${damage} damage! (${newHp}/${target.maxHp} HP remaining)`);
+      });
+
+      const remainingPlayers = nextUnits.filter(u => u.empireId === playerEmpireId);
+      const remainingEnemies = nextUnits.filter(u => u.empireId === enemyEmpireId);
+      if (remainingEnemies.length === 0) {
+        setWinner(playerEmpireId);
         soundManager.playVictory();
-      } else if (remainingAttackers.length === 0) {
-        setWinner(combat.defenderEmpireId);
+      } else if (remainingPlayers.length === 0) {
+        setWinner(enemyEmpireId);
       }
     }
 
@@ -93,7 +174,7 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
     setCombatLog(prev => [...prev, 'Turn advanced.', ...log]);
     setTurn(prev => prev + 1);
     if (!winner) {
-      setSelectedUnitId(nextUnits.find(u => u.empireId === combat.attackerEmpireId)?.id ?? null);
+      setSelectedUnitId(nextUnits.find(u => u.empireId === playerEmpireId)?.id ?? null);
     }
   };
 
@@ -111,51 +192,60 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
         </div>
 
         {/* Tactical Grid Visualizer */}
-        <div className="bg-slate-950 rounded-2xl border border-slate-800 p-6 h-72 relative flex items-center justify-between overflow-hidden">
+        <div className="bg-slate-950 rounded-2xl border border-slate-800 p-3 h-72 relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] bg-[size:24px_24px] opacity-40" />
 
-          {/* Grid units */}
-          <div className="absolute inset-0 flex items-center justify-around px-12">
-            {/* Attacker side */}
-            <div className="space-y-4">
-              <div className="text-xs font-mono text-cyan-400 uppercase tracking-widest mb-2">Attacking Armada</div>
-              {units.filter(u => u.empireId === combat.attackerEmpireId).map(u => (
-                <button
-                  key={u.id}
-                  onClick={() => { soundManager.playClick(); setSelectedUnitId(u.id); }}
-                  className={`p-3 rounded-xl border text-left transition-all flex items-center gap-3 ${
-                    selectedUnitId === u.id ? 'bg-cyan-600/30 border-cyan-500 ring-2 ring-cyan-500/50' : 'bg-slate-900 border-slate-800'
-                  } ${u.hasActed ? 'opacity-50' : ''}`}
-                >
-                  <Zap className="w-5 h-5 text-cyan-400" />
-                  <div>
-                    <div className="font-bold text-xs text-white">{u.name}</div>
-                    <div className="text-[10px] font-mono text-slate-400">HP: {u.hp} / {u.maxHp} · ATK: {u.attack}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
+          <div className="relative grid h-full w-full grid-cols-10 grid-rows-7 gap-1">
+            {Array.from({ length: 70 }, (_, index) => {
+              const x = index % 10;
+              const y = Math.floor(index / 10);
+              const unit = units.find(u => u.x === x && u.y === y);
+              const selected = unit?.id === selectedUnitId;
+              const selectedUnit = units.find(u => u.id === selectedUnitId);
+              const distance = selectedUnit
+                ? Math.max(Math.abs(x - selectedUnit.x), Math.abs(y - selectedUnit.y))
+                : 0;
+              const canMoveHere = !unit && selectedUnit?.empireId === playerEmpireId &&
+                !selectedUnit.hasMoved && selectedUnit.speed > 0 &&
+                distance > 0 && distance <= selectedUnit.speed;
+              const isPlayerUnit = unit?.empireId === playerEmpireId;
 
-            {/* VS divider */}
-            <div className="text-slate-600 font-mono text-sm font-bold tracking-widest">VS</div>
-
-            {/* Defender side */}
-            <div className="space-y-4">
-              <div className="text-xs font-mono text-red-400 uppercase tracking-widest mb-2">System Defenses</div>
-              {units.filter(u => u.empireId === combat.defenderEmpireId).map(u => (
+              return (
                 <button
-                  key={u.id}
-                  onClick={() => handleUnitAction(u.id)}
-                  className="p-3 rounded-xl border border-red-500/40 bg-red-950/20 text-left transition-all flex items-center gap-3 hover:bg-red-900/30"
+                  key={`${x}-${y}`}
+                  title={unit ? `${unit.name} · HP ${unit.hp}/${unit.maxHp}` : `Cell ${x + 1}, ${y + 1}`}
+                  aria-label={unit ? `${unit.name} at ${x + 1}, ${y + 1}` : `Move to ${x + 1}, ${y + 1}`}
+                  onClick={() => {
+                    if (winner) return;
+                    if (!unit) {
+                      handleMoveUnit(x, y);
+                    } else if (isPlayerUnit) {
+                      soundManager.playClick();
+                      setSelectedUnitId(unit.id);
+                    } else {
+                      handleUnitAction(unit.id);
+                    }
+                  }}
+                  className={`min-w-0 rounded-md border transition-colors flex flex-col items-center justify-center overflow-hidden ${
+                    selected ? 'ring-2 ring-cyan-300 border-cyan-300 bg-cyan-500/30' :
+                    unit ? isPlayerUnit ? 'border-cyan-500/60 bg-cyan-950/80' : 'border-red-500/60 bg-red-950/80' :
+                    canMoveHere ? 'border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/40' :
+                    'border-slate-800/80 bg-slate-900/50 hover:bg-slate-800/80'
+                  } ${unit && unit.hasActed ? 'opacity-50' : ''}`}
                 >
-                  <Shield className="w-5 h-5 text-red-400" />
-                  <div>
-                    <div className="font-bold text-xs text-white">{u.name}</div>
-                    <div className="text-[10px] font-mono text-slate-400">HP: {u.hp} / {u.maxHp} · DEF: {u.defense}</div>
-                  </div>
+                  {unit && (
+                    <>
+                      {isPlayerUnit
+                        ? <Zap className="w-3 h-3 text-cyan-300 shrink-0" />
+                        : <Shield className="w-3 h-3 text-red-300 shrink-0" />}
+                      <span className="w-full truncate px-0.5 text-[8px] leading-tight text-slate-100">
+                        {unit.name.split(' (')[0]}
+                      </span>
+                    </>
+                  )}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
 
@@ -172,7 +262,13 @@ export const TacticalCombatModal: React.FC<TacticalCombatModalProps> = ({ combat
         {/* Action Controls */}
         <div className="flex items-center justify-between pt-2">
           <div className="text-xs font-mono text-slate-400">
-            {selectedUnitId ? 'Unit selected. Click enemy unit on right to attack.' : 'Select an attacking unit.'}
+            {selectedUnitId
+              ? (() => {
+                  const unit = units.find(u => u.id === selectedUnitId);
+                  if (!unit) return 'Select an attacking ship.';
+                  return `${unit.name}: ${unit.hasMoved ? 'MOVED' : `MOVE ${unit.speed}`} · ${unit.hasActed ? 'FIRED' : 'READY'} — click a highlighted cell to move or an enemy in range to fire.`;
+                })()
+              : 'Select an attacking ship.'}
           </div>
 
           {winner ? (
